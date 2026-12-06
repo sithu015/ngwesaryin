@@ -20,6 +20,7 @@
 // [phase6.2] Service Worker byte bump so iOS Safari ignores cross-origin/extension Script error.
 // [phase6.3] Service Worker byte bump: batched precache & non-blocking Google Fonts for iOS Standalone PWA.
 // [phase7] Service Worker Web Push (push, notificationclick, pushsubscriptionchange) & badge support.
+// [phase8] Service Worker byte bump for unwrapped Passkey errors, stale asset prune, and staging Google OAuth authDomain.
 const APP_VERSION = 'v7.6.85';
 const CACHE_NAME = 'ngwesaryin-live-' + APP_VERSION;
 // [v7.6.34] ATOMIC GENERATIONS — bump CACHE_NAME on EVERY release.
@@ -134,6 +135,25 @@ self.addEventListener('install', (event) => {
           await cache.addAll(list.slice(i, i + BATCH_SIZE));
         }
       }
+      await Promise.all([
+        cache.put('/index.html', res.clone()),
+        fetch('/', { cache: 'no-store' })
+          .then((rootRes) => (rootRes && rootRes.ok ? cache.put('/', rootRes) : undefined))
+          .catch(() => {}),
+      ]);
+      const existingKeys = await cache.keys();
+      await Promise.all(
+        existingKeys
+          .filter((req) => {
+            try {
+              const p = new URL(req.url).pathname;
+              return p.startsWith('/assets/') && !urls.has(p);
+            } catch {
+              return false;
+            }
+          })
+          .map((req) => cache.delete(req)),
+      );
       await self.skipWaiting();
     })().catch(async (err) => {
       console.warn('Precache failed — keeping the previous build:', err);

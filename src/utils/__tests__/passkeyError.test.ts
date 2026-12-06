@@ -56,5 +56,7 @@ describe('passkeyError helpers', () => {
     expect(authSrc).toContain('normalizePasskeyClientErrorCode');
     expect(loginSrc).toContain('formatPasskeyActionError');
     expect(acctSrc).toContain('formatPasskeyActionError');
+    const swSrc = readFileSync(resolve(process.cwd(), 'public/sw.js'), 'utf8');
+    expect(swSrc).toContain('[phase8]');
   });
 });

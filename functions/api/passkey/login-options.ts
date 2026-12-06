@@ -20,7 +20,7 @@ export const onRequestPost = async (context: {
       return jsonResponse({ error: 'SERVER_NOT_CONFIGURED' }, 500);
     }
 
-    const originCfg = resolvePasskeyOriginAndRpId(request.url, request.headers.get('origin'));
+    const originCfg = resolvePasskeyOriginAndRpId(request.url, request.headers.get('origin'), env);
     if (!('rpID' in originCfg)) {
       return jsonResponse({ error: originCfg.error, message: originCfg.message }, 400);
     }

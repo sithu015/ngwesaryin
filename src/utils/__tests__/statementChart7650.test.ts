@@ -129,7 +129,7 @@ describe('Dashboard one-row header + Hero gap (v7.6.51 items 2, 4, 5)', () => {
 
 describe('Quick Access one row of 6 (v7.6.51 item 3)', () => {
   it('grid is 6 columns with 6 compact chips, all targets unchanged', () => {
-    expect(DASH_SRC).toContain('grid grid-cols-6 gap-1');
+    expect(DASH_SRC).toContain('grid grid-cols-3 sm:grid-cols-6 gap-1');
     expect(count(DASH_SRC, 'px-1 py-1.5 rounded-xl bg-')).toBe(6);
     expect(count(DASH_SRC, 'w-6 h-6 rounded-lg')).toBe(6);
     for (const tab of ['budget', 'reports', 'compare', 'education', 'feedback', 'plans']) {

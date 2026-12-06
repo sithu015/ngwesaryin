@@ -538,16 +538,23 @@ export const SyncStatusDrawer: React.FC<SyncStatusDrawerProps> = ({
                 otherwise the tracker opens underneath it and looks
                 dead. No other button changes behaviour. */}
             {onOpenDatabaseTracker && (
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  onOpenDatabaseTracker();
-                }}
-                className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold transition-all cursor-pointer"
-              >
-                {pick('Sync အသေးစိတ် အပြည့်အစုံ ကြည့်မည်', 'View full sync details', lang)}
-              </button>
+              <details className="relative">
+                <summary className="list-none px-3 py-2 rounded-xl bg-slate-200/80 hover:bg-slate-200 text-slate-700 font-bold transition-all cursor-pointer select-none">
+                  {pick('⚙️ စက်ပိုင်းစစ်ဆေးချက်', '⚙️ Advanced', lang)}
+                </summary>
+                <div className="absolute right-0 bottom-full mb-2 w-52 bg-white border border-slate-200 rounded-xl shadow-lg p-2 z-10">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onOpenDatabaseTracker();
+                    }}
+                    className="w-full px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs transition-all cursor-pointer text-left"
+                  >
+                    {pick('Sync အသေးစိတ် ကြည့်မည်', 'View full sync details', lang)}
+                  </button>
+                </div>
+              </details>
             )}
             <button
               type="button"

@@ -3,7 +3,7 @@ import {
   ArrowDownLeft, ArrowUpRight, HandCoins, AlertCircle,
   Calendar, ChevronRight, ChevronDown, RefreshCw,
   Wallet, Scale, Crown, MessageCircle, GraduationCap, BarChart3,
-  Eye, EyeOff,
+  Eye, EyeOff, Flame, Trophy, HelpCircle,
 } from 'lucide-react';
 import { BudgetConfig, Category, Debt, FuelLog, PlanType, Transaction, Wallet as WalletType } from '../types';
 import { formatMMK, formatLakhs, formatShortDate, isOverdue, getAmountDisplayMode } from '../utils/formatters';
@@ -13,6 +13,8 @@ import { MultiWalletSelector } from './MultiWalletSelector';
 import { SmartCalendarCard } from './SmartCalendarCard';
 import { Toast } from './Toast';
 import { useAuth } from '../context/AuthContext';
+import { usePreferences } from '../context/PreferencesContext';
+import { computeDailyStreak } from '../features/achievements/badges';
 import { buildWalletMap, isWalletMatch, isTransferTransaction, convertTxToMMK as sharedConvertTxToMMK, isSharedWallet } from '../utils/walletBalance';
 import { calculateFinancialHealth, isReconcileTransaction, type FinancialHealthTier } from '../utils/financialHealth';
 import { FinancialHealthModal } from './FinancialHealthModal';
@@ -76,7 +78,12 @@ export const Dashboard: React.FC<DashboardProps> = ({
   // [v7.6.46] Hero hide-balance eye: LOCAL state, mirroring the
   // Records card's eye exactly — independent per tab, not shared,
   // not persisted. Toggles only this Hero card's amounts.
+  const { hideBalances: globalHideBalances, setHideBalances: setGlobalHideBalances, openHelp } = usePreferences();
   const [heroBalanceHidden, setHeroBalanceHidden] = useState(false);
+  useEffect(() => {
+    setHeroBalanceHidden(globalHideBalances);
+  }, [globalHideBalances]);
+  const dailyStreak = useMemo(() => computeDailyStreak(transactions), [transactions]);
   const [customRange, setCustomRange] = useState<{ from: string; to: string } | null>(null);
   const [isPeriodDropdownOpen, setIsPeriodDropdownOpen] = useState(false);
   const [tempFrom, setTempFrom] = useState('');
@@ -428,11 +435,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
           for Premium / claimed / over-30-day accounts. */}
       <TrialStrip plan={plan} lang={lang} onOpenUpgrade={onOpenUpgrade} />
       {/* HEADER */}
-      {/* [v7.6.50] One row: date + wallet pill. The wallet-count
-          subline is removed (the pill already shows the count); the
-          period dropdown + sync button moved into the Hero row, and
-          the Dashboard search button is removed (the Navbar search
-          opens the same Global Search on every tab). */}
       <div className="flex items-center justify-between gap-1.5">
         <div className="min-w-0 flex-1">
           <div className="text-sm font-bold tracking-tight text-slate-900 truncate">{todayStr}</div>
@@ -448,6 +450,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
           />
         </div>
       </div>
+
+      {/* Desktop Adaptive 2-Column Workspace (1-column stack on Mobile/Portrait Tablet) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 lg:gap-5 items-start">
+      <div className="lg:col-span-7 space-y-2.5 min-w-0">
 
       {/* [v7.5.60 S11] Empty-state guide (text only — no demo data):
           a brand-new account sees 0s everywhere with no idea what to do. */}
@@ -534,7 +540,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
           </div>
           <button
             type="button"
-            onClick={() => setHeroBalanceHidden(!heroBalanceHidden)}
+            onClick={() => {
+              const next = !heroBalanceHidden;
+              setHeroBalanceHidden(!heroBalanceHidden);
+              setGlobalHideBalances(next);
+            }}
             className="min-h-[44px] min-w-[44px] p-2.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-white transition-colors cursor-pointer flex items-center justify-center shrink-0"
             aria-label={heroBalanceHidden ? pick('လက်ကျန်ကို ပြမည်', 'Show balance', lang) : pick('လက်ကျန်ကို ဝှက်မည်', 'Hide balance', lang)}
             title={heroBalanceHidden ? pick('လက်ကျန်ကို ပြမည်', 'Show balance', lang) : pick('လက်ကျန်ကို ဝှက်မည်', 'Hide balance', lang)}
@@ -624,7 +634,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
         {/* [v7.6.50] One row of 6 compact chips (was 2 rows of 3):
             smaller icons, full labels kept, no sideways scroll. */}
-        <div className="grid grid-cols-6 gap-1">
+        <div className="grid grid-cols-3 sm:grid-cols-6 gap-1">
           {/* 1. Budget */}
           <button type="button" onClick={() => onSelectTab('budget')}
             className="flex flex-col items-center gap-1 px-1 py-1.5 rounded-xl bg-emerald-50/70 hover:bg-emerald-100 border border-emerald-200/70 transition-all active:scale-95 cursor-pointer">
@@ -694,6 +704,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
         </div>
       </div>
 
+      </div>
+      <div className="lg:col-span-5 space-y-2.5 min-w-0">
+
       {/* SMART CALENDAR — [v7.5.55] scoped transactions/wallets so the
           calendar respects the same wallet scope as the rest of Dashboard. */}
       <SmartCalendarCard
@@ -733,8 +746,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
                       {debt.dueDate ? ' · ' + (overdue ? '⚠️ ' : '') + formatShortDate(debt.dueDate) : ''}
                     </div>
                   </div>
-                  <div className={'text-xs font-bold font-mono shrink-0 ' + (overdue ? 'text-rose-700' : 'text-slate-800')} title={formatMMK(rem)}>
-                    {formatLakhs(rem, lang)}
+                  <div className={'text-xs font-bold font-mono shrink-0 ' + (overdue ? 'text-rose-700' : 'text-slate-800')} title={heroBalanceHidden ? undefined : formatMMK(rem)}>
+                    {heroBalanceHidden ? '••••' : formatLakhs(rem, lang)}
                   </div>
                 </button>
               );
@@ -742,6 +755,45 @@ export const Dashboard: React.FC<DashboardProps> = ({
           </div>
         </div>
       )}
+
+      {/* HABIT STREAK & CONTEXTUAL HELP BAR */}
+      <div className="rounded-2xl bg-gradient-to-r from-amber-50/90 via-emerald-50/80 to-white border border-amber-200/80 p-3 flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={() => onSelectTab('badges')}
+          className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer group"
+        >
+          <div className="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-700 border border-amber-300/60 flex items-center justify-center shrink-0">
+            <Flame className="w-4 h-4 fill-amber-500 text-amber-600" />
+          </div>
+          <div className="min-w-0">
+            <div className="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
+              <span>
+                {lang === 'my'
+                  ? `${dailyStreak.currentStreak} ရက်ဆက်တိုက် ဇွဲကောင်း`
+                  : `${dailyStreak.currentStreak}-Day Habit Streak`}
+              </span>
+              <Trophy className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+            </div>
+            <div className="text-[11px] text-slate-600 truncate group-hover:text-emerald-700 transition-colors">
+              {dailyStreak.todayLogged
+                ? pick('ယနေ့ စာရင်းမှတ်ပြီး • ဆုတံဆိပ်များ ကြည့်ရန် နှိပ်ပါ', 'Logged today • Tap to view milestone badges', lang)
+                : pick('ဆုတံဆိပ်များ ကြည့်ရှုရန် နှိပ်ပါ →', 'Tap to view habit badges & rewards →', lang)}
+            </div>
+          </div>
+        </button>
+        <button
+          type="button"
+          onClick={() => openHelp('overview')}
+          className="px-2.5 py-2 rounded-xl bg-white hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 text-xs font-bold text-emerald-800 flex items-center gap-1 shrink-0 cursor-pointer transition-colors"
+          title={pick('အသုံးပြုနည်း အကူအညီ', 'Quick help for this page', lang)}
+        >
+          <HelpCircle className="w-3.5 h-3.5 text-emerald-600" />
+          <span>{pick('အကူအညီ', 'Help', lang)}</span>
+        </button>
+      </div>
+      </div>
+      </div>
       {/* [v7.5.2] Currency Breakdown Modal (drill-down) */}
       {showCurrencyBreakdown && (
         <div

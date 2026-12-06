@@ -49,84 +49,16 @@ function inferGeoFromTimeZone(): { country: string; countryCode: string; city: s
 }
 
 /**
- * Fetch IP & Geo information safely with fallback
+ * Infer Country & City from local device TimeZone (privacy-safe: avoids leaking client IP to third-party geo APIs).
  */
 async function fetchGeoLocation(): Promise<{
   country: string;
   countryCode: string;
   city: string;
   ip?: string;
-  // [v7.5.64 C-10] True when the location is a local fallback (both IP
-  // lookups failed), not a measured lookup.
   geoInferred?: boolean;
 }> {
-  // 1. Check cache
-  const cached = localStorage.getItem('ngwe_geo_cache');
-  if (cached) {
-    try {
-      const { data, timestamp } = JSON.parse(cached);
-      if (Date.now() - timestamp < 24 * 60 * 60 * 1000) {
-        return data;
-      }
-    } catch {}
-  }
-
-  // 2. Cache miss, fetch
-  let result: any = null;
-  try {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 3000);
-
-    const res = await fetch('https://ipapi.co/json/', {
-      signal: controller.signal,
-    });
-    clearTimeout(timeoutId);
-
-    if (res.ok) {
-      const data = await res.json();
-      if (data.country_name) {
-        result = {
-          country: data.country_name || 'Myanmar',
-          countryCode: data.country_code || 'MM',
-          city: data.city || 'Yangon',
-          ip: data.ip || undefined,
-          geoInferred: false,
-        };
-      }
-    }
-  } catch {
-    // Try secondary API if ipapi.co fails or is blocked
-    try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 2500);
-      const res = await fetch('https://ip-api.com/json/?fields=country,countryCode,city,query', {
-        signal: controller.signal,
-      });
-      clearTimeout(timeoutId);
-      if (res.ok) {
-        const data = await res.json();
-        if (data.country) {
-          result = {
-            country: data.country,
-            countryCode: data.countryCode || 'MM',
-            city: data.city || 'Yangon',
-            ip: data.query || undefined,
-            geoInferred: false,
-          };
-        }
-      }
-    } catch {
-      // Fallback
-    }
-  }
-
-  if (!result) {
-    result = fetchGeoLocationFallback();
-  }
-
-  // 3. Save to cache
-  localStorage.setItem('ngwe_geo_cache', JSON.stringify({ data: result, timestamp: Date.now() }));
-  return result;
+  return fetchGeoLocationFallback();
 }
 
 function fetchGeoLocationFallback() {
@@ -135,23 +67,26 @@ function fetchGeoLocationFallback() {
     country: inferred.country,
     countryCode: inferred.countryCode,
     city: inferred.city,
-    // [v7.5.64 C-10] No IP lookup succeeded — this location is inferred
-    // from the device timezone (or the Myanmar default), not measured.
     geoInferred: true,
   };
 }
 
 /**
- * Detect Device & Browser
+ * Detect Device & Browser (includes iPadOS touch Macintosh & Android tablets)
  */
 function getDeviceAndBrowserInfo(): {
   device: 'mobile' | 'desktop' | 'tablet';
   browser: string;
 } {
-  const ua = navigator.userAgent.toLowerCase();
+  const ua = (navigator.userAgent || '').toLowerCase();
+  const isTouchMac =
+    typeof navigator !== 'undefined' &&
+    /macintosh/.test(ua) &&
+    (navigator.maxTouchPoints || 0) > 1;
+  const isAndroidTablet = ua.includes('android') && !ua.includes('mobile');
   let device: 'mobile' | 'desktop' | 'tablet' = 'desktop';
 
-  if (/ipad|tablet|playbook|silk/i.test(ua)) {
+  if (/ipad|tablet|playbook|silk/i.test(ua) || isTouchMac || isAndroidTablet) {
     device = 'tablet';
   } else if (/mobile|iphone|android|ipod/i.test(ua)) {
     device = 'mobile';

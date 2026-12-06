@@ -292,6 +292,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   const [isCategoryPickerOpen, setIsCategoryPickerOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [showMoreDetails, setShowMoreDetails] = useState(false);
   const [walletExpanded, setWalletExpanded] = useState(false);
   const [noteExpanded, setNoteExpanded] = useState(false);
 
@@ -456,6 +457,13 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
           const restoredSplits = splitRowsFromTransaction(editTransaction);
           setSplitEnabled(restoredSplits !== null);
           setSplitRows(restoredSplits || []);
+          setShowMoreDetails(
+            Boolean(
+              restoredSplits ||
+                (editTransaction.items && editTransaction.items.length > 0) ||
+                (editTransaction.shopName && editTransaction.shopName.trim()),
+            ),
+          );
           // [v7.6.64] Restored split rows start from the stored
           // triple: the amount is the saved total, not a typed value.
           splitEditOrderRef.current = {};
@@ -771,6 +779,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
         setShoppingItems([{ id: 'item_1', name: '', price: 0, quantity: 1, amount: 0 }]);
         setSplitEnabled(false);
         setSplitRows([]);
+        setShowMoreDetails(false);
         setNewSubName('');
         setVehicleOdometer('');
         // [v7.5.55] PSI resets to the 32 defaults on a new entry instead
@@ -2665,28 +2674,6 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
               setIsCategoryPickerOpen={setIsCategoryPickerOpen}
             />
 
-            <SplitEditor
-              lang={lang}
-              categories={categories}
-              splitSectionVisible={splitSectionVisible}
-              splitEnabled={splitEnabled}
-              toggleSplitSection={toggleSplitSection}
-              splitRows={splitRows}
-              setSplitPickerRow={setSplitPickerRow}
-              removeSplitRow={removeSplitRow}
-              updateSplitRow={updateSplitRow}
-              updateSplitRowItemName={updateSplitRowItemName}
-              updateSplitRowNumeric={updateSplitRowNumeric}
-              fillSplitRowRemainder={fillSplitRowRemainder}
-              addSplitRow={addSplitRow}
-              shopSuggestionsFor={shopSuggestionsFor}
-              knownUnits={knownUnits}
-              splitRowsTotal={splitRowsTotal}
-              splitRemaining={splitRemaining}
-              splitTotalAmount={splitTotalAmount}
-              isIncomeForm={isIncomeForm}
-            />
-
             {/* [v7.6.03] Tiles render in ONE row and ONLY once a
                 vehicle entry path is chosen (entryModel off
                 'general', via the top selector or the one-time
@@ -3059,42 +3046,6 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
               </>
             )}
 
-            {/* [v7.6.73] The separate income form never shows the
-                shopping list (rows, Price Compare link, note button,
-                hints and add button all vanish with it). State is
-                preserved; the save path gates it, not the render. */}
-            {!isIncomeForm && (
-              <ShoppingItemsSection
-                lang={lang}
-                entryModel={entryModel}
-                isTransferCategory={isTransferCategory}
-                splitEnabled={splitEnabled}
-                shoppingItems={shoppingItems}
-                shoppingListContainerRef={shoppingListContainerRef}
-                getPastPriceForItem={getPastPriceForItem}
-                findSimilarItemName={findSimilarItemName}
-                updateShoppingItem={updateShoppingItem}
-                removeShoppingItemRow={removeShoppingItemRow}
-                setIsShoppingPriceHistoryOpen={setIsShoppingPriceHistoryOpen}
-                onAutoGenerateShoppingNote={autoGenerateShoppingNote}
-                addShoppingItemRow={addShoppingItemRow}
-                knownUnits={knownUnits}
-              />
-            )}
-
-            {entryModel === "general" && !splitEnabled && latestPreviousPurchase && currentEffectivePrice > 0 && priceComparison && (
-              <div className="px-4 py-3 border-b border-slate-100">
-                <div className="flex items-center gap-2 text-xs flex-wrap">
-                  <History className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
-                  <span className="text-slate-500">{pick('ယခင်ဈေး', 'Prev', lang)}:</span>
-                  <button type="button" onClick={handleApplyPreviousPrice} className="font-bold text-indigo-700 underline font-mono">{formatMMK(latestPreviousPurchase.amount)}</button>
-                  {priceComparison.isHigher && (<span className="text-rose-600 font-bold flex items-center gap-0.5 ml-auto"><TrendingUp className="w-3 h-3" /> +{Math.round(priceComparison.percent)}%</span>)}
-                  {priceComparison.isLower && (<span className="text-emerald-600 font-bold flex items-center gap-0.5 ml-auto"><TrendingDown className="w-3 h-3" /> {Math.round(priceComparison.percent)}%</span>)}
-                  {priceComparison.isEqual && (<span className="text-slate-500 font-bold ml-auto flex items-center gap-0.5"><Minus className="w-3 h-3" /> {pick('တူညီ', 'Same', lang)}</span>)}
-                </div>
-              </div>
-            )}
-
             <button type="button" onClick={() => setWalletExpanded(!walletExpanded)} className="w-full flex items-center gap-3 px-4 py-3.5 border-b border-slate-100 hover:bg-slate-50 transition-colors text-left">
               <div className="w-10 h-10 rounded-xl flex items-center justify-center text-white shrink-0" style={{ backgroundColor: selectedWallet?.color || "#6366F1" }}><Wallet className="w-5 h-5" /></div>
               <div className="flex-1 min-w-0">
@@ -3157,32 +3108,6 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 that is silently discarded. The typed value stays
                 in state, never cleared — switching back to a
                 non-transfer category shows it again intact. */}
-            {entryModel === "general" && !splitEnabled && !isIncomeForm && !isTransferCategory && (
-              <div className="px-4 py-3 border-b border-slate-100 flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-emerald-50 flex items-center justify-center shrink-0">
-                  <Store className="w-5 h-5 text-emerald-600" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="text-xs font-bold text-slate-500">{pick('ဆိုင်အမည် (Shop Name)', 'Shop Name', lang)}</div>
-                  <input
-                    type="text"
-                    list="shop-suggestions"
-                    autoComplete="off"
-                    value={shopName}
-                    onChange={(e) => { setShopName(e.target.value); setShopInput(e.target.value); }}
-                    placeholder={pick('ဆိုင်အမည် ရိုက်ထည့်ပါ သို့မဟုတ် ရွေးပါ', 'Type or select shop name', lang)}
-                    className="w-full text-sm font-bold bg-transparent border-0 focus:outline-none mt-0.5"
-                  />
-                  {isNewShopName && (
-                    <label className="flex items-start gap-2 mt-2 cursor-pointer select-none">
-                      <input type="checkbox" checked={publishShopOptIn} onChange={(e) => setPublishShopOptIn(e.target.checked)} className="w-4 h-4 accent-emerald-600 mt-0.5 shrink-0" />
-                      <span className="text-[11px] font-semibold text-slate-600">{pick('ဤဆိုင်အမည်ကို အများပြင် ဆိုင်လမ်းညွှန် (public directory) တွင် ထည့်သွင်းမည်', 'Add this shop to the public shop directory', lang)}</span>
-                    </label>
-                  )}
-                </div>
-              </div>
-            )}
-
             <div className="px-4 py-3 border-b border-slate-100">
               <button type="button" onClick={() => setNoteExpanded(!noteExpanded)} className="w-full flex items-center gap-3 text-left">
                 <div className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center shrink-0"><FileText className="w-5 h-5 text-slate-600" /></div>
@@ -3215,6 +3140,119 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                   className="w-full mt-2 text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus:outline-none"
                 />
               </div>
+            )}
+
+            {/* 5-Second Quick Entry Progressive Disclosure Drawer for Advanced Sections */}
+            {entryModel === 'general' && !isTransferCategory && (
+              <div className="px-4 py-2.5 border-b border-slate-100 bg-slate-50/70">
+                <button
+                  type="button"
+                  onClick={() => setShowMoreDetails((v) => !v)}
+                  aria-expanded={showMoreDetails}
+                  className="w-full flex items-center justify-between gap-2 py-1 text-xs font-bold text-slate-700 hover:text-emerald-800 transition-colors cursor-pointer"
+                >
+                  <span className="flex items-center gap-2 min-w-0">
+                    <Sparkles className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <span className="truncate">
+                      {isIncomeForm
+                        ? pick('ကဏ္ဍခွဲထည့်ရန် (ရွေးချယ်ခွင့်)', 'More details (Split income)', lang)
+                        : pick('အသေးစိတ် ထပ်ဖြည့်ရန် (ပစ္စည်းစာရင်း · ဆိုင် · ခွဲထည့်)', 'More details (Items · Shop · Split)', lang)}
+                    </span>
+                  </span>
+                  <span className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 shrink-0">
+                    {(splitEnabled || shoppingItems.some((i) => i.name.trim()) || shopName.trim()) && (
+                      <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                    )}
+                    <span>{showMoreDetails ? pick('ပိတ်ရန်', 'Hide', lang) : pick('ဖွင့်ရန်', 'Show', lang)}</span>
+                    {showMoreDetails ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                  </span>
+                </button>
+              </div>
+            )}
+
+            {showMoreDetails && (
+              <>
+                <SplitEditor
+                  lang={lang}
+                  categories={categories}
+                  splitSectionVisible={splitSectionVisible}
+                  splitEnabled={splitEnabled}
+                  toggleSplitSection={toggleSplitSection}
+                  splitRows={splitRows}
+                  setSplitPickerRow={setSplitPickerRow}
+                  removeSplitRow={removeSplitRow}
+                  updateSplitRow={updateSplitRow}
+                  updateSplitRowItemName={updateSplitRowItemName}
+                  updateSplitRowNumeric={updateSplitRowNumeric}
+                  fillSplitRowRemainder={fillSplitRowRemainder}
+                  addSplitRow={addSplitRow}
+                  shopSuggestionsFor={shopSuggestionsFor}
+                  knownUnits={knownUnits}
+                  splitRowsTotal={splitRowsTotal}
+                  splitRemaining={splitRemaining}
+                  splitTotalAmount={splitTotalAmount}
+                  isIncomeForm={isIncomeForm}
+                />
+
+                {/* [v7.6.73] The separate income form never shows the shopping list */}
+                {!isIncomeForm && (
+                  <ShoppingItemsSection
+                    lang={lang}
+                    entryModel={entryModel}
+                    isTransferCategory={isTransferCategory}
+                    splitEnabled={splitEnabled}
+                    shoppingItems={shoppingItems}
+                    shoppingListContainerRef={shoppingListContainerRef}
+                    getPastPriceForItem={getPastPriceForItem}
+                    findSimilarItemName={findSimilarItemName}
+                    updateShoppingItem={updateShoppingItem}
+                    removeShoppingItemRow={removeShoppingItemRow}
+                    setIsShoppingPriceHistoryOpen={setIsShoppingPriceHistoryOpen}
+                    onAutoGenerateShoppingNote={autoGenerateShoppingNote}
+                    addShoppingItemRow={addShoppingItemRow}
+                    knownUnits={knownUnits}
+                  />
+                )}
+
+                {entryModel === "general" && !splitEnabled && latestPreviousPurchase && currentEffectivePrice > 0 && priceComparison && (
+                  <div className="px-4 py-3 border-b border-slate-100">
+                    <div className="flex items-center gap-2 text-xs flex-wrap">
+                      <History className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                      <span className="text-slate-500">{pick('ယခင်ဈေး', 'Prev', lang)}:</span>
+                      <button type="button" onClick={handleApplyPreviousPrice} className="font-bold text-indigo-700 underline font-mono">{formatMMK(latestPreviousPurchase.amount)}</button>
+                      {priceComparison.isHigher && (<span className="text-rose-600 font-bold flex items-center gap-0.5 ml-auto"><TrendingUp className="w-3 h-3" /> +{Math.round(priceComparison.percent)}%</span>)}
+                      {priceComparison.isLower && (<span className="text-emerald-600 font-bold flex items-center gap-0.5 ml-auto"><TrendingDown className="w-3 h-3" /> {Math.round(priceComparison.percent)}%</span>)}
+                      {priceComparison.isEqual && (<span className="text-slate-500 font-bold ml-auto flex items-center gap-0.5"><Minus className="w-3 h-3" /> {pick('တူညီ', 'Same', lang)}</span>)}
+                    </div>
+                  </div>
+                )}
+
+                {entryModel === "general" && !splitEnabled && !isIncomeForm && !isTransferCategory && (
+                  <div className="px-4 py-3 border-b border-slate-100 flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-emerald-50 flex items-center justify-center shrink-0">
+                      <Store className="w-5 h-5 text-emerald-600" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="text-xs font-bold text-slate-500">{pick('ဆိုင်အမည် (Shop Name)', 'Shop Name', lang)}</div>
+                      <input
+                        type="text"
+                        list="shop-suggestions"
+                        autoComplete="off"
+                        value={shopName}
+                        onChange={(e) => { setShopName(e.target.value); setShopInput(e.target.value); }}
+                        placeholder={pick('ဆိုင်အမည် ရိုက်ထည့်ပါ သို့မဟုတ် ရွေးပါ', 'Type or select shop name', lang)}
+                        className="w-full text-sm font-bold bg-transparent border-0 focus:outline-none mt-0.5"
+                      />
+                      {isNewShopName && (
+                        <label className="flex items-start gap-2 mt-2 cursor-pointer select-none">
+                          <input type="checkbox" checked={publishShopOptIn} onChange={(e) => setPublishShopOptIn(e.target.checked)} className="w-4 h-4 accent-emerald-600 mt-0.5 shrink-0" />
+                          <span className="text-[11px] font-semibold text-slate-600">{pick('ဤဆိုင်အမည်ကို အများပြင် ဆိုင်လမ်းညွှန် (public directory) တွင် ထည့်သွင်းမည်', 'Add this shop to the public shop directory', lang)}</span>
+                        </label>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </>
             )}
 
             {!isActionAllowed && (

@@ -96,7 +96,7 @@ export const TransactionSyncDetailModal: React.FC<TransactionSyncDetailModalProp
           </div>
           <div>
             <h3 className="font-bold text-slate-900 text-base">
-              {pick('မှတ်တမ်း Database စင့်ခ် အခြေအနေ', 'Transaction Sync Status', lang)}
+              {pick('မှတ်တမ်း သိမ်းဆည်းမှု အခြေအနေ', 'Record Backup Status', lang)}
             </h3>
             <p className="text-xs text-slate-500 font-mono break-all">ID: {transaction.id}</p>
           </div>
@@ -132,19 +132,24 @@ export const TransactionSyncDetailModal: React.FC<TransactionSyncDetailModalProp
           </div>
         </div>
 
-        {/* Error Tracker Section (if failed or pending) */}
+        {/* Plain Reassuring Reason Box */}
         {syncInfo.errorMessage && (
-          <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-xs space-y-1.5 text-rose-950">
-            <div className="font-bold flex items-center gap-1.5 text-rose-800">
+          <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs space-y-2 text-amber-950">
+            <div className="font-bold flex items-center gap-1.5 text-amber-900">
               <ShieldAlert className="w-4 h-4 shrink-0" />
-              <span>{pick('Error Tracker (အကြောင်းရင်း):', 'Error Tracker Reason:', lang)}</span>
+              <span>{pick('Cloud သို့ မပို့နိုင်သေးသည့် အကြောင်းရင်း', 'Why cloud backup is waiting', lang)}</span>
             </div>
-            <p className="font-mono text-[11px] bg-white/90 p-2 rounded-xl border border-rose-200 text-rose-900 break-all">
-              {syncInfo.errorMessage}
+            <p className="text-[11px] text-amber-800 leading-relaxed">
+              {pick('စိတ်မပူပါနှင့် — ဤမှတ်တမ်းသည် သင့်ဖုန်း/စက်ထဲတွင် လုံခြုံစွာ ရှိနေပါသည်။ အင်တာနက် သို့မဟုတ် ဆာဗာ အဆင်ပြေသည့်အခါ အလိုအလျောက် Cloud သို့ ပို့ပေးပါမည်။', 'Your record is safely saved on this device and will upload automatically as soon as the connection settles.', lang)}
             </p>
-            <p className="text-[10px] text-rose-700">
-              {pick('💡 မှတ်ချက်။ ။ Free tier Quota ပြည့်နေခြင်း (သို့) ကွန်ရက်ချိတ်ဆက်မှု မတည်ငြိမ်ခြင်းကြောင့် ဤမှတ်တမ်းသည် Cloud Database ထဲသို့ မရောက်သေးဘဲ စက်တွင်း (Local) ၌သာ ရှိနေပါသည်။', '💡 Note: Due to free tier quota limit or network timeout, this record is stored locally and has not yet reached the cloud database.', lang)}
-            </p>
+            <details className="pt-1">
+              <summary className="text-[10px] font-semibold text-amber-700 cursor-pointer hover:underline">
+                {pick('စက်ပိုင်းဆိုင်ရာ အသေးစိတ် (Technical Detail)', 'Technical Detail', lang)}
+              </summary>
+              <p className="mt-1.5 font-mono text-[10px] bg-white/90 p-2 rounded-xl border border-amber-200 text-slate-700 break-all">
+                {syncInfo.errorMessage}
+              </p>
+            </details>
           </div>
         )}
 
@@ -152,7 +157,7 @@ export const TransactionSyncDetailModal: React.FC<TransactionSyncDetailModalProp
           <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs flex items-center gap-2 text-emerald-900">
             <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
             <span>
-              {pick('ဤမှတ်တမ်းသည် Google Cloud Firestore Database ထဲသို့ အောင်မြင်စွာ ရောက်ရှိပြီးဖြစ်ပါသည်။ စက်မည်သည့်ဘက်မှမဆို ဤဒေတာကို တိကျစွာ ရယူနိုင်ပါသည်။', 'This transaction is successfully confirmed in the Google Cloud Firestore database.', lang)}
+              {pick('ဤမှတ်တမ်းသည် Cloud ထဲသို့ လုံခြုံစွာ Backup သိမ်းဆည်းပြီး ဖြစ်ပါသည်။ မည်သည့်စက်မှမဆို အချိန်မရွေး ကြည့်ရှုနိုင်ပါသည်။', 'This record is safely backed up to your cloud account and available across all your devices.', lang)}
             </span>
           </div>
         )}

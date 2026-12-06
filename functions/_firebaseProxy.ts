@@ -15,13 +15,22 @@ const FORWARDED_REQUEST_HEADERS = [
  * to `https://ngwesaryin.firebaseapp.com` so Google SSO runs on the first-party
  * `ngwesaryin` domain without third-party storage blocks or `firebaseapp.com` ISP blocks.
  */
-export async function proxyToFirebaseHosting(request: Request): Promise<Response> {
+function resolveUpstreamHost(env?: { FIREBASE_AUTH_DOMAIN?: string }): string {
+  const domain = (env?.FIREBASE_AUTH_DOMAIN || '').trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+  return domain ? `https://${domain}` : UPSTREAM_FIREBASE_HOST;
+}
+
+export async function proxyToFirebaseHosting(
+  request: Request,
+  env?: { FIREBASE_AUTH_DOMAIN?: string },
+): Promise<Response> {
   const incomingUrl = new URL(request.url);
   if (!incomingUrl.pathname.startsWith("/__/")) {
     return new Response("Not Found", { status: 404 });
   }
 
-  const targetUrl = new URL(incomingUrl.pathname + incomingUrl.search, UPSTREAM_FIREBASE_HOST);
+  const upstreamHost = resolveUpstreamHost(env);
+  const targetUrl = new URL(incomingUrl.pathname + incomingUrl.search, upstreamHost);
   const forwardHeaders = new Headers();
   for (const name of FORWARDED_REQUEST_HEADERS) {
     const val = request.headers.get(name);
@@ -47,8 +56,8 @@ export async function proxyToFirebaseHosting(request: Request): Promise<Response
   responseHeaders.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains; preload");
 
   const location = responseHeaders.get("location");
-  if (location && location.startsWith(UPSTREAM_FIREBASE_HOST)) {
-    responseHeaders.set("location", incomingUrl.origin + location.slice(UPSTREAM_FIREBASE_HOST.length));
+  if (location && location.startsWith(upstreamHost)) {
+    responseHeaders.set("location", incomingUrl.origin + location.slice(upstreamHost.length));
   }
 
   return new Response(upstreamRes.body, {

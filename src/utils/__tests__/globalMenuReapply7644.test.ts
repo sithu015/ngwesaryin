@@ -160,12 +160,13 @@ describe('global button + combined modal wiring (v7.6.44)', () => {
 
   it('App threads the global handler into ShopsView', () => {
     const src = SRC('../../App.tsx');
+    const hookSrc = SRC('../../hooks/useShopMenuPrompts.ts');
     expect(src).toContain('handleReapplyAllShopMenus');
     expect(src).toContain('onReapplyAllShopMenus={handleReapplyAllShopMenus}');
-    expect(src).toContain('buildGlobalMenuSections');
+    expect(hookSrc).toContain('buildGlobalMenuSections');
     expect(src).toContain('handleGlobalMenuPromptApply');
     expect(src).toContain('handleGlobalMenuPromptSkip');
-    expect(src).toContain('globalMenuBuildRef');
+    expect(hookSrc).toContain('globalMenuBuildRef');
   });
 
   it('App renders the combined modal and keeps the single-shop modal guarded', () => {
@@ -189,12 +190,10 @@ describe('global button + combined modal wiring (v7.6.44)', () => {
 
   it('the per-shop button and handler use the shared synthesis (P2c), labels kept', () => {
     const app = SRC('../../App.tsx');
+    const hookSrc = SRC('../../hooks/useShopMenuPrompts.ts');
     expect(app).toContain('handleReapplyShopMenu');
     expect(app).toContain('onReapplyShopMenu={handleReapplyShopMenu}');
-    // [v7.6.56] The handler's tx-only loop is replaced by the shared
-    // collectLatestItemsByShop (standalone visits, fuel, labor) —
-    // the button label and the onReapplyMenu prop contract stay.
-    expect(app).toContain('collectLatestItemsByShop(transactions, suggestions, vehicleMaintenance, fuelLogs)');
+    expect(hookSrc).toContain('collectLatestItemsByShop(transactions, suggestions, vehicleMaintenance, fuelLogs)');
     const card = SRC('../../components/shops/ShopCard.tsx');
     expect(card).toContain('Menu ပြန် Update');
     expect(card).toContain('onReapplyMenu');

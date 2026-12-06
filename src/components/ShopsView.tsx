@@ -46,6 +46,8 @@ import { labelOf, pick, pickTpl, textOf } from '../utils/i18nText';
 
 interface ShopsViewProps {
   shops: ShopContact[];
+  externalPublicShops?: PublicShop[];
+  externalPublicShopsLoaded?: boolean;
   lang: Lang;
   plan?: string;
   onOpenUpgradeModal?: () => void;
@@ -77,6 +79,8 @@ interface ShopsViewProps {
 
 export const ShopsView: React.FC<ShopsViewProps> = ({
   shops: privateShops,
+  externalPublicShops,
+  externalPublicShopsLoaded,
   lang,
   plan = 'free',
   onOpenUpgradeModal,
@@ -99,9 +103,17 @@ export const ShopsView: React.FC<ShopsViewProps> = ({
   // Directory Type: 'public' (collaborative community) or 'private' (private directory)
   const [directoryType, setDirectoryType] = useState<'public' | 'private'>('public');
 
-  // Community Collaborative Shops List from Firestore
-  const [publicShops, setPublicShops] = useState<PublicShop[]>([]);
-  const [loadingPublic, setLoadingPublic] = useState(true);
+  // Community Collaborative Shops List from Firestore (shared with App when provided)
+  const [localPublicShops, setLocalPublicShops] = useState<PublicShop[]>([]);
+  const [localLoadingPublic, setLocalLoadingPublic] = useState(true);
+  const usingExternalPublicShops = externalPublicShops !== undefined;
+  const publicShops = useMemo(() => {
+    const source = usingExternalPublicShops ? externalPublicShops! : localPublicShops;
+    return [...source].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  }, [usingExternalPublicShops, externalPublicShops, localPublicShops]);
+  const loadingPublic = usingExternalPublicShops
+    ? !(externalPublicShopsLoaded ?? false)
+    : localLoadingPublic;
 
   // [v7.5.85 FIX 1] "ကိုယ်ပိုင်" = MY shops — the Private tab shows the
   // user's private shops PLUS the public shops they added (a shop moved
@@ -280,8 +292,9 @@ export const ShopsView: React.FC<ShopsViewProps> = ({
   const askConfirm = (message: string) =>
     new Promise<boolean>((resolve) => setConfirmState({ message, resolve }));
 
-  // Real-time Firestore Subscription for Community Directory
+  // Real-time Firestore Subscription for Community Directory (fallback when standalone)
   useEffect(() => {
+    if (usingExternalPublicShops) return;
     let unsubscribe = () => {};
     try {
       const q = query(collection(db, 'public_shops'));
@@ -293,20 +306,20 @@ export const ShopsView: React.FC<ShopsViewProps> = ({
             ...d.data(),
           })) as PublicShop[];
           list.sort((a, b) => b.createdAt - a.createdAt);
-          setPublicShops(list);
-          setLoadingPublic(false);
+          setLocalPublicShops(list);
+          setLocalLoadingPublic(false);
         },
         (err) => {
           handleFirestoreError(err, OperationType.LIST, 'public_shops');
-          setLoadingPublic(false);
+          setLocalLoadingPublic(false);
         }
       );
     } catch (e) {
       console.error(e);
-      setLoadingPublic(false);
+      setLocalLoadingPublic(false);
     }
     return () => unsubscribe();
-  }, []);
+  }, [usingExternalPublicShops]);
 
   // Save voted IDs
   useEffect(() => {

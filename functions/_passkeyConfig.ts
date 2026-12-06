@@ -1,7 +1,11 @@
 export interface PasskeyEnv {
   FIREBASE_CLIENT_EMAIL?: string;
   FIREBASE_PRIVATE_KEY?: string;
+  FIREBASE_PROJECT_ID?: string;
+  FIRESTORE_DATABASE_ID?: string;
+  FIREBASE_AUTH_DOMAIN?: string;
   PASSKEY_CHALLENGE_SECRET?: string;
+  PASSKEY_ALLOWED_ORIGINS?: string;
   FIRESTORE_EMULATOR_HOST?: string;
   FIREBASE_AUTH_EMULATOR_HOST?: string;
 }
@@ -53,6 +57,7 @@ const DEV_ORIGINS = new Set([
 export function resolvePasskeyOriginAndRpId(
   requestUrl: string,
   originHeader?: string | null,
+  env?: PasskeyEnv,
 ): PasskeyOriginConfig | PasskeyOriginError {
   const candidate = (originHeader || new URL(requestUrl).origin).trim().replace(/\/+$/, '');
   if (PROD_ORIGINS.has(candidate)) {
@@ -61,6 +66,21 @@ export function resolvePasskeyOriginAndRpId(
       origin: candidate,
       rpID: 'ngwesaryin.cc.cd',
       rpName: 'NgweSarYin',
+    };
+  }
+  const extraOrigins = new Set(
+    String(env?.PASSKEY_ALLOWED_ORIGINS || '')
+      .split(',')
+      .map((o) => o.trim().replace(/\/+$/, ''))
+      .filter(Boolean),
+  );
+  if (extraOrigins.has(candidate)) {
+    const hostname = new URL(candidate).hostname;
+    return {
+      ok: true,
+      origin: candidate,
+      rpID: hostname,
+      rpName: 'NgweSarYin (Dev)',
     };
   }
   if (DEV_ORIGINS.has(candidate)) {

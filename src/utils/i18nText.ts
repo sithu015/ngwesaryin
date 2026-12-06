@@ -1,13 +1,46 @@
 // [v7.6.85] Four-language text selection. Pair/template tables live in
-// src/data/i18nTables.ts (generated). my/en render from the call-site
-// arguments verbatim (byte-identical to the old ternary); th/zh render from
-// the table. A missing table entry is a GENERATION bug: it falls back to
-// English with a dev-only warning and must be caught by the census-diff gate.
+// src/data/i18nTables.ts (789KB). my/en render from the call-site arguments
+// verbatim without loading th/zh lookup maps; th/zh tables load on demand via
+// ensureLocaleTablesLoaded() and notify subscribers when ready.
 import type { Lang } from './i18n';
-import { PAIRS as PAIR_TABLE, TEMPLATE_TABLE } from '../data/i18nTables';
 
-// Re-exported for the coverage pin test (src/data/__tests__/i18nTables.test.ts).
-export { TEMPLATE_TABLE };
+type PairMap = ReadonlyMap<string, readonly [string, string]>;
+type TemplateMap = ReadonlyMap<string, { readonly th: string; readonly zh: string }>;
+
+let activePairs: PairMap | null = null;
+let activeTemplates: TemplateMap | null = null;
+let loadPromise: Promise<boolean> | null = null;
+const readyListeners = new Set<() => void>();
+
+export function seedLocaleTablesForTest(pairs: PairMap, templates: TemplateMap): void {
+  activePairs = pairs;
+  activeTemplates = templates;
+}
+
+export function subscribeLocaleTablesReady(listener: () => void): () => void {
+  readyListeners.add(listener);
+  return () => {
+    readyListeners.delete(listener);
+  };
+}
+
+export async function ensureLocaleTablesLoaded(lang?: Lang): Promise<boolean> {
+  if (lang === 'my' || lang === 'en') return true;
+  if (activePairs && activeTemplates) return true;
+  if (!loadPromise) {
+    loadPromise = import('../data/i18nTables')
+      .then((mod) => {
+        activePairs = mod.PAIRS;
+        activeTemplates = mod.TEMPLATE_TABLE;
+        readyListeners.forEach((cb) => {
+          try { cb(); } catch {}
+        });
+        return true;
+      })
+      .catch(() => false);
+  }
+  return loadPromise;
+}
 
 // Table keys are my + '\u0000' + en (the generated module's key shape).
 const keyOf = (my: string, en: string): string => my + '\u0000' + en;
@@ -21,9 +54,9 @@ function missing(kind: string, my: string, en: string): void {
 export function pick(my: string, en: string, lang: Lang): string {
   if (lang === 'my') return my;
   if (lang === 'en') return en;
-  const hit = PAIR_TABLE.get(keyOf(my, en));
+  const hit = activePairs?.get(keyOf(my, en));
   if (hit) return lang === 'th' ? hit[0] : hit[1];
-  missing('pair', my, en);
+  if (activePairs) missing('pair', my, en);
   return en;
 }
 
@@ -32,10 +65,10 @@ export function pickTpl(myTpl: string, enTpl: string, lang: Lang, ...args: unkno
   if (lang === 'my') tpl = myTpl;
   else if (lang === 'en') tpl = enTpl;
   else {
-    const hit = TEMPLATE_TABLE.get(keyOf(myTpl, enTpl));
+    const hit = activeTemplates?.get(keyOf(myTpl, enTpl));
     if (hit) tpl = lang === 'th' ? hit.th : hit.zh;
     else {
-      missing('template', myTpl, enTpl);
+      if (activeTemplates) missing('template', myTpl, enTpl);
       tpl = enTpl;
     }
   }

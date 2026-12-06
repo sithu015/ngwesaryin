@@ -924,7 +924,8 @@ describe('v7.6.56 wiring pins (source text)', () => {
 
   it('the global menu derivation and both re-apply paths read fuel logs (P2a/P2b)', () => {
     const app = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
-    expect(app).toContain('collectLatestItemsByShop(transactions, suggestions, vehicleMaintenance, fuelLogs)');
+    const hook = readFileSync(new URL('../hooks/useShopMenuPrompts.ts', import.meta.url), 'utf8');
+    expect(hook).toContain('collectLatestItemsByShop(transactions, suggestions, vehicleMaintenance, fuelLogs)');
     expect(app).toContain('fuelLogs,');
     const menu = readFileSync(new URL('../utils/shopMenuUpdate.ts', import.meta.url), 'utf8');
     expect(menu).toContain('fuelLogs?: FuelLog[]');

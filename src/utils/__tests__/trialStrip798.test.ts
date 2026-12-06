@@ -258,7 +258,7 @@ describe('Left alone: PlanBanner unmounted, Navbar chip untouched (v7.5.98)', ()
     expect(NAV_SRC).not.toContain('Free Premium');
     expect(NAV_SRC).not.toContain('trial');
     expect(NAV_SRC).toContain('usageChip');
-    expect(NAV_SRC).toContain('hidden md:inline-flex');
+    expect(NAV_SRC).toContain('hidden lg:inline-flex');
   });
 });
 

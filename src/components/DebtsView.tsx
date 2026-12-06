@@ -6,6 +6,7 @@ import { buildWalletMap, getMatchingWalletIds } from '../utils/walletBalance';
 import { getPickedWallets, getSingleSelectedWalletId } from '../utils/walletSelectionLabel';
 import { convertToMMK, formatCurrency } from '../utils/currency';
 import { useAuth } from '../context/AuthContext';
+import { usePreferences } from '../context/PreferencesContext';
 import { HeadingInfoButton, useHeadingInfo } from './HeadingInfo';
 import type { Lang } from '../utils/i18n';
 import { labelOf, nameOf, pick, pickTpl } from '../utils/i18nText';
@@ -71,6 +72,7 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
   } | null>(null);
 
   const { user } = useAuth();
+  const { hideBalances } = usePreferences();
 
   // [v7.5.60 M-12] Shared debts are read-only for collaborators (same
   // rule as the handlers' canMutateSharedDebt): only the wallet owner
@@ -408,8 +410,8 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
           <div className="mt-4">
             {/* [v7.5.60 S-40] DISPLAY in lakhs (input stays full kyat);
                 the exact kyat value is the title tooltip. */}
-            <div className="text-2xl sm:text-3xl font-bold text-emerald-700 tracking-tight" title={formatMMK(totalReceivable)}>
-              {formatLakhs(totalReceivable, lang)}
+            <div className="text-2xl sm:text-3xl font-bold text-emerald-700 tracking-tight" title={hideBalances ? undefined : formatMMK(totalReceivable)}>
+              {hideBalances ? '••••' : formatLakhs(totalReceivable, lang)}
             </div>
             <div className="text-xs text-slate-500 mt-1 font-medium">
               {activeDebts.filter((d) => d.type === 'receivable').length}{' '}
@@ -442,8 +444,8 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
           <div className="mt-4">
             {/* [v7.5.60 S-40] DISPLAY in lakhs (input stays full kyat);
                 the exact kyat value is the title tooltip. */}
-            <div className="text-2xl sm:text-3xl font-bold text-rose-700 tracking-tight" title={formatMMK(totalPayable)}>
-              {formatLakhs(totalPayable, lang)}
+            <div className="text-2xl sm:text-3xl font-bold text-rose-700 tracking-tight" title={hideBalances ? undefined : formatMMK(totalPayable)}>
+              {hideBalances ? '••••' : formatLakhs(totalPayable, lang)}
             </div>
             <div className="text-xs text-slate-500 mt-1 font-medium">
               {activeDebts.filter((d) => d.type === 'payable').length}{' '}
@@ -527,8 +529,8 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                   <span className="text-xs font-bold text-slate-700 min-w-0 truncate">
                     👤 {group.personName} · {group.debts.length} {pick('ခု', 'debts', lang)}
                   </span>
-                  <span className="text-xs font-bold text-slate-500 shrink-0" title={formatMMK(group.totalRemainingMMK)}>
-                    {pick('စုစုပေါင်း ကျန်ငွေ:', 'Total remaining:', lang)} {formatLakhs(group.totalRemainingMMK, lang)}
+                  <span className="text-xs font-bold text-slate-500 shrink-0" title={hideBalances ? undefined : formatMMK(group.totalRemainingMMK)}>
+                    {pick('စုစုပေါင်း ကျန်ငွေ:', 'Total remaining:', lang)} {hideBalances ? '••••' : formatLakhs(group.totalRemainingMMK, lang)}
                   </span>
                 </div>
               )}
@@ -622,9 +624,9 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                                   ? 'text-emerald-700'
                                   : 'text-rose-700'
                               }`}
-                              title={formatMMK(convertDebtAmountToMMK(debt, debt.status === 'settled' ? debt.totalAmount : remaining))}
+                              title={hideBalances ? undefined : formatMMK(convertDebtAmountToMMK(debt, debt.status === 'settled' ? debt.totalAmount : remaining))}
                             >
-                              {formatLakhs(convertDebtAmountToMMK(debt, debt.status === 'settled' ? debt.totalAmount : remaining), lang)}
+                              {hideBalances ? '••••' : formatLakhs(convertDebtAmountToMMK(debt, debt.status === 'settled' ? debt.totalAmount : remaining), lang)}
                             </span>
                             <span className="text-slate-300">•</span>
                             <span
@@ -635,8 +637,8 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                             </span>
                           </div>
 
-                          <div className="text-[11px] text-slate-400 font-mono shrink-0" title={formatMMK(convertDebtAmountToMMK(debt, debt.totalAmount))}>
-                            {pick('မူလ:', 'Total:', lang)} {formatLakhs(convertDebtAmountToMMK(debt, debt.totalAmount), lang)}
+                          <div className="text-[11px] text-slate-400 font-mono shrink-0" title={hideBalances ? undefined : formatMMK(convertDebtAmountToMMK(debt, debt.totalAmount))}>
+                            {pick('မူလ:', 'Total:', lang)} {hideBalances ? '••••' : formatLakhs(convertDebtAmountToMMK(debt, debt.totalAmount), lang)}
                           </div>
                         </div>
 
@@ -672,11 +674,11 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                   {/* Progress Bar */}
                   <div className="mt-3 space-y-1">
                     <div className="flex items-center justify-between text-xs text-slate-500">
-                      <span title={formatMMK(convertDebtAmountToMMK(debt, debt.paidAmount))}>
-                        {pick('ဆပ်ပြီးငွေ:', 'Paid:', lang)} {formatLakhs(convertDebtAmountToMMK(debt, debt.paidAmount), lang)} ({percentPaid}%)
+                      <span title={hideBalances ? undefined : formatMMK(convertDebtAmountToMMK(debt, debt.paidAmount))}>
+                        {pick('ဆပ်ပြီးငွေ:', 'Paid:', lang)} {hideBalances ? '••••' : formatLakhs(convertDebtAmountToMMK(debt, debt.paidAmount), lang)} ({percentPaid}%)
                       </span>
-                      <span title={formatMMK(convertDebtAmountToMMK(debt, remaining))}>
-                        {pick('ကျန်ငွေ:', 'Left:', lang)} {formatLakhs(convertDebtAmountToMMK(debt, remaining), lang)}
+                      <span title={hideBalances ? undefined : formatMMK(convertDebtAmountToMMK(debt, remaining))}>
+                        {pick('ကျန်ငွေ:', 'Left:', lang)} {hideBalances ? '••••' : formatLakhs(convertDebtAmountToMMK(debt, remaining), lang)}
                       </span>
                     </div>
                     <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
@@ -818,9 +820,9 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
                                 </span>
                                 <span
                                   className={`font-bold whitespace-nowrap shrink-0 ${isReceivable ? 'text-emerald-700' : 'text-rose-700'}`}
-                                  title={debtCurrency(debt) === 'MMK' ? formatMMK(rep.amount) : undefined}
+                                  title={!hideBalances && debtCurrency(debt) === 'MMK' ? formatMMK(rep.amount) : undefined}
                                 >
-                                  {isReceivable ? '+' : '-'}{debtCurrency(debt) === 'MMK' ? formatLakhs(rep.amount, lang) : formatCurrency(rep.amount, debtCurrency(debt))}
+                                  {hideBalances ? '••••' : `${isReceivable ? '+' : '-'}${debtCurrency(debt) === 'MMK' ? formatLakhs(rep.amount, lang) : formatCurrency(rep.amount, debtCurrency(debt))}`}
                                 </span>
                                 <div className="flex items-center gap-1">
                                   {rep.transactionId && (

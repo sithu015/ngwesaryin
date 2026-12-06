@@ -1,7 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Crown, ShieldCheck, Search, Cloud, User as UserIcon, Lock, Bell, Share2, WifiOff, X } from 'lucide-react';
+import { Crown, ShieldCheck, Search, Cloud, User as UserIcon, Lock, Bell, Share2, WifiOff, X, Eye, EyeOff, HelpCircle } from 'lucide-react';
 import { PlanType } from '../types';
 import { useAuth } from '../context/AuthContext';
+import { usePreferences } from '../context/PreferencesContext';
 import {
   resolvePremiumExpiryIso,
   getPremiumDaysLeft,
@@ -52,6 +53,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenShareApp,
 }) => {
   const { user, isGuest, isSyncing, isAdmin } = useAuth();
+  const { hideBalances, toggleHideBalances, openHelp } = usePreferences();
   const { isInstalled, isStandalone } = usePWAInstall();
   const [showLogoPicker, setShowLogoPicker] = useState(false);
   const logoPickerRef = useRef<HTMLDivElement>(null);
@@ -138,10 +140,10 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs">
-      <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-14 sm:h-18 gap-1 sm:gap-3">
+      <div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8">
+        <div className="flex items-center justify-between h-14 sm:h-18 gap-1.5 sm:gap-2">
           {/* Left: Logo & Brand */}
-          <div className="flex items-center gap-1.5 sm:gap-3 min-w-0">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 flex-1 overflow-hidden">
             {/* [v7.5.84] Top Menu button removed — the bottom-nav "မီနူး"
                 button is the single entry point to the sidebar. */}
             {/* Fortune Logo with Quick Auspicious Switcher */}
@@ -270,9 +272,9 @@ export const Navbar: React.FC<NavbarProps> = ({
               )}
             </div>
 
-            <div className="min-w-0 shrink-0 flex items-center gap-1 sm:gap-2">
+            <div className="min-w-0 flex-1 flex items-center gap-1 sm:gap-2 overflow-hidden">
               <span
-                className="hidden min-[400px]:inline font-extrabold text-xs sm:text-lg text-slate-900 tracking-tight whitespace-nowrap cursor-pointer"
+                className="hidden min-[400px]:inline font-extrabold text-xs sm:text-lg text-slate-900 tracking-tight whitespace-nowrap truncate cursor-pointer"
                 onClick={() => setActiveTab('dashboard')}
                 title={pick('ပင်မ စာမျက်နှာ ပြန်ရန်', 'Go to Dashboard', lang)}
               >
@@ -329,7 +331,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   Hidden on phones (Navbar is crowded there). */}
               {usageChip && (
                 <span
-                  className="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200 whitespace-nowrap shrink-0"
+                  className="hidden lg:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200 whitespace-nowrap shrink-0"
                   title={usageChip}
                 >
                   {usageChip}
@@ -375,21 +377,55 @@ export const Navbar: React.FC<NavbarProps> = ({
               </button>
             )}
 
-            {/* 1.5. Share App Button */}
+            {/* 1.5. Share App Button (Desktop — remains in NavRail/Sidebar on tablet & phones) */}
             {onOpenShareApp && (
               <button
                 id="navbar-share-btn"
                 type="button"
                 onClick={onOpenShareApp}
-                className="min-h-11 min-w-11 p-1.5 sm:px-2.5 sm:py-1.5 text-xs font-medium rounded-xl text-emerald-700 hover:text-emerald-900 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-all cursor-pointer active:scale-95 flex items-center justify-center gap-1.5 shrink-0"
+                className="hidden lg:flex min-h-11 min-w-11 p-1.5 sm:px-2.5 sm:py-1.5 text-xs font-medium rounded-xl text-emerald-700 hover:text-emerald-900 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-all cursor-pointer active:scale-95 items-center justify-center gap-1.5 shrink-0"
                 title={pick('အက်ပ် မျှဝေရန်', 'Share App', lang)}
               >
                 <Share2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span className="hidden md:inline font-bold">
+                <span className="hidden lg:inline font-bold">
                   {pick('မျှဝေရန်', 'Share', lang)}
                 </span>
               </button>
             )}
+
+            {/* 1.6. 1-Tap Global Privacy Eye */}
+            <button
+              id="navbar-privacy-btn"
+              type="button"
+              onClick={toggleHideBalances}
+              className={`min-h-10 min-w-10 sm:min-h-11 sm:min-w-11 p-1.5 sm:px-2.5 sm:py-1.5 text-xs font-semibold rounded-xl border transition-all cursor-pointer active:scale-95 flex items-center justify-center gap-1.5 shrink-0 ${
+                hideBalances
+                  ? 'bg-slate-900 text-white border-slate-900'
+                  : 'bg-slate-100 hover:bg-slate-200/80 text-slate-600 hover:text-slate-900 border-slate-200/80'
+              }`}
+              aria-label={hideBalances ? pick('ငွေပမာဏ ပြမည်', 'Show all amounts', lang) : pick('ငွေပမာဏ ဝှက်မည်', 'Hide all amounts', lang)}
+              title={hideBalances ? pick('ငွေပမာဏ ပြမည်', 'Show all amounts', lang) : pick('ငွေပမာဏ ဝှက်မည်', 'Hide all amounts', lang)}
+            >
+              {hideBalances ? <EyeOff className="w-4 h-4 shrink-0" /> : <Eye className="w-4 h-4 shrink-0" />}
+              <span className="hidden xl:inline font-bold">
+                {hideBalances ? pick('ဝှက်ထား', 'Hidden', lang) : pick('ကာကွယ်', 'Hide', lang)}
+              </span>
+            </button>
+
+            {/* 1.7. Contextual Help Trigger */}
+            <button
+              id="navbar-help-btn"
+              type="button"
+              onClick={() => openHelp()}
+              className="min-h-10 min-w-10 sm:min-h-11 sm:min-w-11 p-1.5 sm:px-2.5 sm:py-1.5 text-xs font-bold rounded-xl text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-all cursor-pointer active:scale-95 flex items-center justify-center gap-1.5 shrink-0"
+              aria-label={pick('အကူအညီ', 'Help & Guide', lang)}
+              title={pick('ဒီစာမျက်နှာ အသုံးပြုပုံ အကူအညီ', 'Help for this screen', lang)}
+            >
+              <HelpCircle className="w-4 h-4 text-emerald-700 shrink-0" />
+              <span className="hidden xl:inline">
+                {pick('အကူအညီ', 'Help', lang)}
+              </span>
+            </button>
 
             {/* 2. Quick Search Trigger (Always visible) */}
             <button
@@ -399,10 +435,10 @@ export const Navbar: React.FC<NavbarProps> = ({
               title={pickTpl('မှတ်တမ်းများ ရှာဖွေရန် ({0})', 'Search records, debts, notes ({0})', lang, isWindows ? 'Ctrl+K' : '⌘K')}
             >
               <Search className="w-4 h-4 text-slate-600 shrink-0" />
-              <span className="hidden md:inline">
+              <span className="hidden lg:inline">
                 {pick('ရှာဖွေရန်', 'Search', lang)}
               </span>
-              <kbd className="hidden lg:inline-block px-1.5 py-0.2 text-[10px] font-mono text-slate-500 bg-white border border-slate-200 rounded">
+              <kbd className="hidden xl:inline-block px-1.5 py-0.2 text-[10px] font-mono text-slate-500 bg-white border border-slate-200 rounded">
                 {isWindows ? 'Ctrl+K' : '⌘K'}
               </kbd>
             </button>

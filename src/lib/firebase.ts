@@ -13,7 +13,7 @@ import {
   deleteDoc,
   updateDoc,
 } from 'firebase/firestore';
-import firebaseConfig from '@/firebase-applet-config.json';
+import { baseFirebaseConfig as firebaseConfig } from './firebaseClientConfig';
 import { generateEntityId } from '../utils/identity';
 
 export const FIRST_PARTY_AUTH_HOSTS = new Set([
@@ -31,7 +31,10 @@ export function resolveAuthDomain(
   hostname: string | undefined = typeof window !== 'undefined' ? window.location?.hostname : undefined,
   fallbackAuthDomain: string = firebaseConfig.authDomain,
 ): string {
-  const envOverride = (import.meta as any)?.env?.VITE_AUTH_DOMAIN;
+  const envOverride =
+    typeof import.meta !== 'undefined' && import.meta.env
+      ? import.meta.env.VITE_AUTH_DOMAIN
+      : undefined;
   if (typeof envOverride === 'string' && envOverride.trim()) {
     return envOverride.trim();
   }
@@ -173,10 +176,26 @@ googleProvider.setCustomParameters({
 });
 
 // [dev-local] Connect Auth & Firestore to local Firebase Emulators when enabled
-if ((import.meta as any)?.env?.VITE_USE_FIREBASE_EMULATOR === 'true') {
-  const firestoreHost = ((import.meta as any)?.env?.VITE_FIRESTORE_EMULATOR_HOST || '127.0.0.1').trim();
-  const firestorePort = Number((import.meta as any)?.env?.VITE_FIRESTORE_EMULATOR_PORT || 8181);
-  const authUrl = ((import.meta as any)?.env?.VITE_AUTH_EMULATOR_URL || 'http://127.0.0.1:9099').trim();
+const useFirebaseEmulator =
+  typeof import.meta !== 'undefined' &&
+  import.meta.env &&
+  import.meta.env.VITE_USE_FIREBASE_EMULATOR === 'true';
+if (useFirebaseEmulator) {
+  const rawFsHost =
+    typeof import.meta !== 'undefined' && import.meta.env
+      ? import.meta.env.VITE_FIRESTORE_EMULATOR_HOST
+      : undefined;
+  const rawFsPort =
+    typeof import.meta !== 'undefined' && import.meta.env
+      ? import.meta.env.VITE_FIRESTORE_EMULATOR_PORT
+      : undefined;
+  const rawAuthUrl =
+    typeof import.meta !== 'undefined' && import.meta.env
+      ? import.meta.env.VITE_AUTH_EMULATOR_URL
+      : undefined;
+  const firestoreHost = String(rawFsHost || '127.0.0.1').trim();
+  const firestorePort = Number(rawFsPort || 8181);
+  const authUrl = String(rawAuthUrl || 'http://127.0.0.1:9099').trim();
   try {
     connectFirestoreEmulator(db, firestoreHost, firestorePort);
     connectAuthEmulator(auth, authUrl, { disableWarnings: true });

@@ -967,7 +967,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-emerald-600 font-bold">✓</span>
-                  <span>{pick('Firebase Firestore ဖြင့် အလိုအလျောက် Cloud Backup ပြုလုပ်ခြင်း', 'Automatic real-time cloud backup on Google Cloud', lang)}</span>
+                  <span>{pick('Google Cloud ဖြင့် အလိုအလျောက် လုံခြုံစွာ Backup သိမ်းဆည်းပေးခြင်း', 'Automatic real-time cloud backup on Google Cloud', lang)}</span>
                 </li>
               </ul>
             </div>

@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { X, Sparkles, History, Calendar, Clock, CheckCircle2, ShieldCheck, RefreshCw, Zap, Award } from 'lucide-react';
-import { VERSION_HISTORY, CURRENT_APP_VERSION, CURRENT_BUILD_NUMBER, VersionItem } from '../data/versionHistory';
+import { CURRENT_APP_VERSION, CURRENT_BUILD_NUMBER, LATEST_VERSION_ENTRY, type VersionItem } from '../data/versionMeta';
 import { applyAppUpdate, applyUpdateFallback } from '../lib/applyAppUpdate';
 import type { Lang } from '../utils/i18n';
 import { versionText } from '../utils/versionText';
@@ -29,10 +29,26 @@ export const VersionHistoryModal: React.FC<VersionHistoryModalProps> = ({
   // no cache wipe (see handleForceUpdate).
   const [forcingUpdate, setForcingUpdate] = useState(false);
   const [forceFailed, setForceFailed] = useState(false);
+  const [historyList, setHistoryList] = useState<VersionItem[]>(() => [LATEST_VERSION_ENTRY]);
+
+  useEffect(() => {
+    if (!isOpen || historyList.length > 1) return;
+    let cancelled = false;
+    import('../data/versionHistory')
+      .then((mod) => {
+        if (!cancelled && Array.isArray(mod.VERSION_HISTORY)) {
+          setHistoryList(mod.VERSION_HISTORY);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, historyList.length]);
 
   if (!isOpen) return null;
 
-  const filteredVersions = VERSION_HISTORY.filter((item) => {
+  const filteredVersions = historyList.filter((item) => {
     if (filter === 'all') return true;
     if (filter === 'major') return item.tag === 'major' || item.tag === 'current';
     if (filter === 'security') return item.tag === 'security';
@@ -225,7 +241,7 @@ export const VersionHistoryModal: React.FC<VersionHistoryModalProps> = ({
                 {pick('နောက်ဆုံးပေါ် ဗားရှင်း', 'Latest Release', lang)}
               </div>
               <div className="text-[11px] text-emerald-800">
-                {pickTpl('စတင်ချိန်မှ စုစုပေါင်း Update {0} ကြိမ်', '{0} releases from launch to current', lang, VERSION_HISTORY.length)}
+                {pickTpl('စတင်ချိန်မှ စုစုပေါင်း Update {0} ကြိမ်', '{0} releases from launch to current', lang, historyList.length)}
               </div>
             </div>
           </div>
@@ -280,7 +296,7 @@ export const VersionHistoryModal: React.FC<VersionHistoryModalProps> = ({
                 : 'bg-white text-slate-600 hover:bg-slate-200/70 border border-slate-200'
             }`}
           >
-            {pick('အားလုံး', 'All Releases', lang)} ({VERSION_HISTORY.length})
+            {pick('အားလုံး', 'All Releases', lang)} ({historyList.length})
           </button>
           <button
             type="button"

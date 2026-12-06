@@ -106,7 +106,7 @@ export const QuotaExceededNotificationBanner: React.FC<QuotaExceededNotification
   if (!hasQuotaError && !successMsg && !errorMsg) return null;
 
   return (
-    <div className="w-full bg-rose-600 text-white px-4 py-2 shadow-md border-b border-rose-700 animate-fadeIn">
+    <div className="w-full bg-amber-600 text-white px-4 py-2 shadow-sm border-b border-amber-700 animate-fadeIn">
       <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
         <div className="flex items-center gap-3 text-left">
           <div className="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
@@ -115,17 +115,17 @@ export const QuotaExceededNotificationBanner: React.FC<QuotaExceededNotification
           <div>
             <h4 className="font-bold text-xs sm:text-sm">
               {successMsg
-                ? (pick('ချိတ်ဆက်မှု အောင်မြင်သည်', 'Delivery Confirmed', lang))
+                ? (pick('Cloud Backup ချိတ်ဆက်မှု အောင်မြင်သည်', 'Cloud Backup Confirmed', lang))
                 : errorMsg
-                ? (pick('❌ ဒေတာ မရောက်သေးပါ', '❌ Data Not Delivered', lang))
+                ? (pick('Cloud သို့ ပို့ရန် စောင့်ဆိုင်းနေဆဲ ဖြစ်သည်', 'Waiting for Cloud Backup', lang))
                 : isOffline
                 ? (pick('📶 အင်တာနက် ချိတ်ဆက်မှု မရှိပါ', '📶 No internet connection', lang))
-                : (pick('⚠️ Firestore နေ့စဉ် ရေးခွင့် (Quota) ပြည့်သွားပါပြီ', '⚠️ Daily Firestore write quota exhausted', lang))}
+                : (pick('⏳ Cloud Backup ယာယီ စောင့်ဆိုင်းနေပါသည်', '⏳ Cloud backup is paused temporarily', lang))}
             </h4>
-            <p className="text-[11px] sm:text-xs text-rose-100 opacity-95 break-words">
+            <p className="text-[11px] sm:text-xs text-amber-50 opacity-95 break-words">
               {successMsg || errorMsg || (isOffline
-                ? (pick('အင်တာနက် ပြတ်နေပါသည် — ဒေတာများ စက်ထဲတွင် သိမ်းထားပြီး အင်တာနက်ရတာနဲ့ အလိုအလျောက် ပို့ပါမည်။', 'You are offline — records are saved on this device and will sync automatically when you are back online.', lang))
-                : (pick('ယနေ့အတွက် Cloud သို့ ရေးခွင့် ကုန်သွားပါပြီ — ဒေတာများ စက်ထဲတွင် သိမ်းထားပြီး quota ပြန်စတာနဲ့ အလိုအလျောက် ပို့ပါမည်။ Retry ဖြင့် ထပ်မံ စစ်ဆေးနိုင်ပါသည်။', 'Today’s write quota is exhausted — records are saved on this device and will sync automatically once the quota resets. Retry to re-check.', lang)))}
+                ? (pick('အင်တာနက် ပြတ်နေပါသည် — စာရင်းများ ဖုန်းထဲတွင် လုံခြုံစွာ သိမ်းထားပြီး အင်တာနက်ရတာနဲ့ အလိုအလျောက် ပို့ပေးပါမည်။', 'You are offline — records are safe on this device and will back up automatically when back online.', lang))
+                : (pick('သင့်စာရင်းများ ဖုန်းထဲတွင် လုံခြုံစွာ သိမ်းထားပြီး ဖြစ်ပါသည်။ ယာယီ ကန့်သတ်ချက် ပြန်ပွင့်တာနဲ့ အလိုအလျောက် Cloud သို့ ပို့ပေးပါမည်။', 'Your records are safe on this device and will back up automatically once capacity resets. Tap Retry anytime to check.', lang)))}
             </p>
           </div>
         </div>

@@ -47,48 +47,30 @@ import { isReconcileTransaction } from './utils/financialHealth'; // [v7.6.73] R
 import { Navbar } from './components/Navbar';
 import { Sidebar } from './components/Sidebar';
 import { Dashboard } from './components/Dashboard';
-import { TransactionsView } from './components/TransactionsView';
-import { DebtsView } from './components/DebtsView';
-import { WalletsView } from './components/WalletsView';
-import { CategoriesView } from './components/CategoriesView';
-import { TransactionDetailModal } from './components/TransactionDetailModal';
 import { AdBanner } from './components/AdBanner';
 import { HeadingInfoButton, useHeadingInfo } from './components/HeadingInfo';
-import { dispatchOpenShopForm, loadShopDetailReminders, shopReminderId, useShopDetailReminders, addShopDetailReminder, dismissShopDetailReminder, loadShopDetailDismissedKeys, pruneShopDetailReminders, dispatchOpenShopsNeedsDetails, normalizeShopName, isShopNameNeedingDetails, SHOP_DETAILS_SAVED_EVENT, type ShopDetailsSavedDetail } from './utils/shopDetailsReminders';
+import { dispatchOpenShopForm, loadShopDetailReminders, shopReminderId, useShopDetailReminders, addShopDetailReminder, dismissShopDetailReminder, loadShopDetailDismissedKeys, dispatchOpenShopsNeedsDetails, isShopNameNeedingDetails } from './utils/shopDetailsReminders';
 import { ShopDetailsPromptModal } from './components/ShopDetailsPromptModal';
 // [v7.5.82] Shop menu auto-update prompt (shopping-list entries).
 import { ShopMenuUpdatePromptModal } from './components/ShopMenuUpdatePromptModal';
 // [v7.6.44] ONE combined "refresh all menus" prompt.
-import { GlobalMenuUpdatePromptModal, type GlobalMenuApplySelection } from './components/GlobalMenuUpdatePromptModal';
-import {
-  applyResolvedMenuUpdate,
-  buildGlobalMenuSections,
-  buildMenuPromptRows,
-  buildVehicleMenuCandidate,
-  collectLatestItemsByShop,
-  computeMenuDiff,
-  deriveGlobalMenuPending,
-  resolveMenuShop,
-  resolveMenuShopById,
-  shouldOfferMenuUpdate,
-  stashedMenuWaitNames,
-  updateStashedCandidateForSavedShop,
-  type MenuUpdateRow,
-  type GlobalMenuSection,
-  type ResolvedMenuShop,
-  type ShopMenuStore,
-  type StashedMenuCandidate,
-} from './utils/shopMenuUpdate';
-import { submitShopPriceAlert } from './utils/shopPriceAlerts';
+import { GlobalMenuUpdatePromptModal } from './components/GlobalMenuUpdatePromptModal';
+import { buildVehicleMenuCandidate, stashedMenuWaitNames } from './utils/shopMenuUpdate';
+import { useShopMenuPrompts } from './hooks/useShopMenuPrompts';
+import { TransactionDetailModal } from './components/TransactionDetailModal';
 import { collectSharedUnits, missingSharedUnits, publishSharedUnits } from './utils/sharedUnits';
 import { LoginScreen } from './components/LoginScreen';
 import { FortuneLogo, LogoStyle } from './components/FortuneLogo';
 import { ClayFloatingCoinButton } from './components/ClayIllustrations';
-import { LayoutDashboard, ArrowLeftRight, Search, Cloud, KeyRound, Trash2, Download, Upload, Menu, Store } from 'lucide-react';
+import { LayoutDashboard, ArrowLeftRight, Search, Cloud, KeyRound, Trash2, Download, Upload, Menu, Store, PieChart, Shield } from 'lucide-react';
+import { DesktopNavRail } from './components/DesktopNavRail';
+import { GuestSummaryCard } from './components/GuestSummaryCard';
+import { usePreferences } from './context/PreferencesContext';
+import { evaluateAchievements } from './features/achievements/badges';
 import { SubCategory, PinLockSettings } from './types';
 import { useAuth, parseExpiryTime } from './context/AuthContext';
-import { doc, collection, onSnapshot, writeBatch, query, getDoc } from 'firebase/firestore';
-import { db, cleanForFirestore, handleFirestoreError, OperationType, isQuotaExhausted, pauseNetworkDueToQuota, safeSetDoc, safeDeleteDoc, safeUpdateDoc } from './lib/firebase';
+import { doc, collection, onSnapshot, writeBatch, query } from 'firebase/firestore';
+import { db, cleanForFirestore, handleFirestoreError, OperationType, isQuotaExhausted, pauseNetworkDueToQuota, safeSetDoc, safeDeleteDoc } from './lib/firebase';
 import { syncQueue } from './lib/syncQueue';
 import { recordSyncOperationStart, finishSyncOperation } from './lib/syncOperationLogger';
 import { PinLockScreen } from './components/PinLockScreen';
@@ -125,7 +107,6 @@ import { syncExistingPushScheduleIfSubscribed } from './lib/pushSubscriptionServ
 import { useActiveSystemMessages } from './lib/adminBroadcastService';
 // [v7.6.07] Split-aware budget badge math (same as NotificationModal).
 import { getSplitAttribution, splitAmountMatching } from './utils/transactionSplits';
-import { getAllItemSuggestions } from './utils/itemIntelligence';
 // [v7.6.15] Fuel-log join for the Records rows + search-hit detail view.
 import { findFuelLogForTransaction, findMaintenanceLogForTransaction } from './utils/fuelRowLine';
 import { getLocalDateString } from './utils/dateUtils';
@@ -172,10 +153,14 @@ import {
   unmarkWalletDeleted,
   isWalletDeleted,
 } from './utils/deletedMarkers';
-import { pick, pickTpl } from './utils/i18nText';
+import { pick, pickTpl, ensureLocaleTablesLoaded, subscribeLocaleTablesReady } from './utils/i18nText';
 
 // Lazy loaded heavy/secondary components
 const AdminPanel = lazyWithRetry(() => import('./components/AdminPanel').then(m => ({ default: m.AdminPanel })));
+const TransactionsView = lazyWithRetry(() => import('./components/TransactionsView').then(m => ({ default: m.TransactionsView })));
+const DebtsView = lazyWithRetry(() => import('./components/DebtsView').then(m => ({ default: m.DebtsView })));
+const WalletsView = lazyWithRetry(() => import('./components/WalletsView').then(m => ({ default: m.WalletsView })));
+const CategoriesView = lazyWithRetry(() => import('./components/CategoriesView').then(m => ({ default: m.CategoriesView })));
 const AnalyticsView = lazyWithRetry(() => import('./components/AnalyticsView').then(m => ({ default: m.AnalyticsView })));
 // [v7.6.09] Savings pots render below the guest lock card too (the
 // lock branch below) — pots are tracking-only and open to everyone.
@@ -201,6 +186,9 @@ const DatabaseSyncTrackerModal = lazyWithRetry(() => import('./components/Databa
 const SyncHealthModal = lazyWithRetry(() => import('./components/SyncHealthModal').then(m => ({ default: m.SyncHealthModal })));
 const SyncStatusDrawer = lazyWithRetry(() => import('./components/SyncStatusDrawer').then(m => ({ default: m.SyncStatusDrawer })));
 const EducationView = lazyWithRetry(() => import('./components/EducationView').then(m => ({ default: m.EducationView })));
+const BadgesView = lazyWithRetry(() => import('./components/BadgesView').then(m => ({ default: m.BadgesView })));
+const ContextualHelpSheet = lazyWithRetry(() => import('./components/ContextualHelpSheet').then(m => ({ default: m.ContextualHelpSheet })));
+const SpotlightTutorialModal = lazyWithRetry(() => import('./components/SpotlightTutorialModal').then(m => ({ default: m.SpotlightTutorialModal })));
 
 // [v6.7e] Local date helper (avoids UTC offset bugs)
 const getTodayLocalStr = (): string => {
@@ -299,6 +287,18 @@ export default function App() {
     pendingDeletionInfo,
   } = useAuth();
 
+  const {
+    powerModules,
+    syncPowerModulesFromExistingData,
+    setActiveTopicHint,
+    helpOpen,
+    tutorialOpen,
+    hasSeenTutorial,
+    openTutorial,
+  } = usePreferences();
+  const [isPrivacyCurtainActive, setIsPrivacyCurtainActive] = useState(false);
+  const backgroundHiddenAtRef = useRef<number | null>(null);
+
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   // [v7.6.64] Heading explanation behind an info icon (plans page).
   const plansInfo = useHeadingInfo();
@@ -355,6 +355,16 @@ export default function App() {
   // falls through to 'my' (the default), never to English by accident.
   const [langRaw, setLangRaw] = usePersistedState<Lang>('ngwe_lang', 'my');
   const lang: Lang = isLang(langRaw) ? langRaw : 'my';
+  const [, setLocaleRevision] = useState(0);
+
+  // Lazy-load the 789KB th/zh translation maps only when a user selects th or zh.
+  useEffect(() => {
+    const unsub = subscribeLocaleTablesReady(() => setLocaleRevision((n) => n + 1));
+    if (lang === 'th' || lang === 'zh') {
+      void ensureLocaleTablesLoaded(lang);
+    }
+    return unsub;
+  }, [lang]);
 
   // [v7.6.85] documentElement.lang for rendering + screen readers:
   // zh maps to zh-CN (Simplified Han variant selection); my/en/th map
@@ -406,6 +416,7 @@ export default function App() {
   const visitedTabsRef = useRef<Set<string>>(new Set(['dashboard']));
   const prevTabRef = useRef<string>('dashboard');
   useEffect(() => {
+    setActiveTopicHint(activeTab);
     setVisitedTabs((prev) => (prev[activeTab] ? prev : { ...prev, [activeTab]: true }));
     const prev = prevTabRef.current;
     if (prev === activeTab) return;
@@ -431,12 +442,17 @@ export default function App() {
   const [debts, setDebts] = usePersistedState<Debt[]>('ngwe_debts', []);
   const [wallets, setWallets] = usePersistedState<Wallet[]>('ngwe_wallets', INITIAL_WALLETS);
   const [shops, setShops] = usePersistedState<ShopContact[]>('ngwe_shops', []);
-  const [publicShops, setPublicShops] = useState<Array<{ id: string; name: string }>>([]);
-  // [v7.5.87] Full public shop docs (menus included) for Price
-  // Compare's other-shop prices. Same bare-collection query as the
-  // id+name listener above and as ShopsView's own subscription, so
-  // the Firestore SDK shares the underlying stream (no extra reads).
+  // Loaded on demand (when Shops, Analytics/Compare, or TransactionModal opens)
+  // rather than opening two 1,178-doc public_shops listeners on every cold boot.
   const [publicShopsFull, setPublicShopsFull] = useState<PublicShop[]>([]);
+  const [publicShopsLoaded, setPublicShopsLoaded] = useState(false);
+  const publicShops = useMemo(
+    () =>
+      publicShopsFull
+        .filter((s) => s.name)
+        .map((s) => ({ id: s.id, name: s.name })),
+    [publicShopsFull]
+  );
   // [v7.6.24] Shared custom units (public_units): a unit typed once
   // by anyone appears as a select option for everyone. Same
   // bare-collection subscription as the public shops above, so the
@@ -456,6 +472,14 @@ export default function App() {
   
   const [categories, setCategories] = usePersistedState<Category[]>('ngwe_categories', INITIAL_CATEGORIES);
   const [budgets, setBudgets] = usePersistedState<BudgetConfig[]>('ngwe_budgets', INITIAL_BUDGETS);
+
+  useEffect(() => {
+    syncPowerModulesFromExistingData({
+      vehicles: vehicles.length,
+      fuelLogs: fuelLogs.length,
+      shops: shops.length,
+    });
+  }, [vehicles.length, fuelLogs.length, shops.length, syncPowerModulesFromExistingData]);
 
   // Modals state
   const [isTxModalOpen, setIsTxModalOpen] = useState(false);
@@ -700,91 +724,6 @@ export default function App() {
   }, []);
   // [v7.5.78 C] Shop-details reminders (TransactionModal "Later" choice).
   const shopDetailReminders = useShopDetailReminders();
-  const [shopDetailsPromptName, setShopDetailsPromptName] = useState<string | null>(null);
-  // [v7.5.91 D1] Re-validation sweep — a reminder for a shop that NOW
-  // has details (phone or address) disappears without the user opening
-  // it. Runs whenever either shop list changes; prune only writes when
-  // something actually dropped, so this never loops.
-  useEffect(() => {
-    pruneShopDetailReminders([...shops, ...publicShopsFull]);
-  }, [shops, publicShopsFull]);
-  // [v7.5.82] Shop menu auto-update prompt (shopping-list entries).
-  // Hosted here, not in TransactionModal, for the same reason as the
-  // details prompt above: the transaction modal unmounts on save.
-  // [v7.6.44] The state is a union: one shop's prompt, or the ONE
-  // combined "refresh all menus" prompt (sections per shop).
-  const [menuPrompt, setMenuPrompt] = useState<{
-    shopId: string;
-    shopName: string;
-    isPublic: boolean;
-    shop: ShopContact | PublicShop;
-    rows: MenuUpdateRow[];
-  } | {
-    global: true;
-    sections: GlobalMenuSection[];
-    checkedCount: number;
-    upToDateCount: number;
-    skippedPublicCount: number;
-  } | null>(null);
-  const [menuPromptError, setMenuPromptError] = useState<string | null>(null);
-  const [isApplyingMenuUpdate, setIsApplyingMenuUpdate] = useState(false);
-  // The details names that arrived while a menu candidate was
-  // resolving or a prompt was open. A LIST ([v7.6.41]: one save can
-  // name several unknown shops — one per split row), deduped by
-  // folded name; consumed one at a time by flushPendingShopDetails()
-  // when the menu prompt closes (or when no menu prompt opens at
-  // all). A ref, not state: nothing renders from it.
-  const pendingDetailsNamesRef = useRef<string[]>([]);
-  // Flags the details callback reads synchronously: the candidate
-  // handler runs first (same tick, TransactionModal), so these are set
-  // before onShopNeedsDetails fires and the name gets stashed instead
-  // of opening a second prompt on top of the menu prompt.
-  const menuCandidatePendingRef = useRef(false);
-  const menuPromptOpenRef = useRef(false);
-  // [v7.6.44] True while the global re-check is building its sections
-  // (async) — a second tap during the build is ignored instead of
-  // queueing a duplicate combined prompt.
-  const globalMenuBuildRef = useRef(false);
-  // [v7.6.41] True while a ShopDetailsPromptModal is open (set
-  // synchronously wherever the prompt is opened, cleared by its
-  // close handlers) — a second details name arriving in the same
-  // tick must queue instead of overwriting the open one.
-  const detailsPromptOpenRef = useRef(false);
-  // [v7.5.85 FIX 2] Menu candidates whose shop did not resolve yet
-  // (a just-typed NEW shop exists in neither list at save time — it
-  // is created right after, via the details prompt). A LIST
-  // ([v7.6.41]: one save can stash several, one per row shop);
-  // each entry is cleared only when its prompt opens. If a shop
-  // never appears its entry sits harmlessly until overwritten.
-  const stashedMenuCandidatesRef = useRef<StashedMenuCandidate[]>([]);
-  // [v7.6.41] Menu candidates waiting for the prompt, in arrival
-  // order — one save can produce several (one per row shop), and a
-  // menu re-apply tap enqueues one more. Drained one at a time by
-  // drainMenuQueue(); a candidate whose shop does not resolve yet
-  // moves to the stash list instead of being dropped.
-  const menuCandidateQueueRef = useRef<StashedMenuCandidate[]>([]);
-  // [v7.6.41] A queue drain is already running — a second caller
-  // only sets menuQueueDrainRequestedRef; the running drain picks
-  // the new items up (or re-runs) so no candidate is ever lost to
-  // two saves racing one async resolution.
-  const menuQueueDrainingRef = useRef(false);
-  const menuQueueDrainRequestedRef = useRef(false);
-  // [v7.5.90 F2] Bumped whenever the details-saved listener REWRITES
-  // the stash (a rename in the details form). The retry effect below
-  // watches it: the shop list may already have changed BEFORE the
-  // save event arrives — a private save updates the local list before
-  // its cloud write resolves — so the retry may already have run,
-  // and missed, with the OLD name. The bump re-runs it after the
-  // rewrite, when the shop exists under its NEW name.
-  const [stashedCandidateSeq, setStashedCandidateSeq] = useState(0);
-  // [v7.5.85 FIX 2] Full public doc (menu included) for a public
-  // id+name hit — shared by the candidate handler, the stash retry
-  // effect, and the apply-time re-resolution below.
-  const fetchPublicMenuShop = useCallback(async (shopId: string): Promise<PublicShop | null> => {
-    const snap = await getDoc(doc(db, 'public_shops', shopId));
-    if (!snap.exists()) return null;
-    return { id: snap.id, ...(snap.data() as Omit<PublicShop, 'id'>) } as PublicShop;
-  }, []);
   const [readNotificationIds, setReadNotificationIds] = useState<string[]>(() => {
     try {
       const saved = safeGetItem('ngwe_read_notifications');
@@ -1390,6 +1329,28 @@ export default function App() {
     const [isLocked, setIsLocked] = useState(() => shouldLockWithSettings(readPinSettingsFromStorage()));
 
     useEffect(() => {
+      if (!pinSettings.isEnabled || !pinSettings.pin) {
+        setIsPrivacyCurtainActive(false);
+        return;
+      }
+      const handleVisibility = () => {
+        if (document.visibilityState === 'hidden') {
+          backgroundHiddenAtRef.current = Date.now();
+          setIsPrivacyCurtainActive(true);
+        } else {
+          const hiddenForMs = backgroundHiddenAtRef.current ? Date.now() - backgroundHiddenAtRef.current : 0;
+          backgroundHiddenAtRef.current = null;
+          if (hiddenForMs > 120_000) {
+            setIsLocked(true);
+          }
+          setIsPrivacyCurtainActive(false);
+        }
+      };
+      document.addEventListener('visibilitychange', handleVisibility);
+      return () => document.removeEventListener('visibilitychange', handleVisibility);
+    }, [pinSettings.isEnabled, pinSettings.pin]);
+
+    useEffect(() => {
       if (typeof window === 'undefined') return;
       const onScopeChanged = (e: Event) => {
         const detail = (e as CustomEvent<{ nextScope?: string | null }>).detail;
@@ -1556,674 +1517,6 @@ export default function App() {
   const showToast = (msg: string, type: ToastType = 'success') => {
     setToastType(type);
     setToastMessage(msg);
-  };
-
-  // [v7.6.70] Name the shops whose menu update is WAITING on shop
-  // details: a stashed candidate is invisible by itself, so a
-  // two-shop save reads as "only one shop updated". One shop uses
-  // the singular wording; several are joined with a Myanmar comma.
-  const showStashedMenuWaitToast = (names: string[]) => {
-    if (names.length === 0) return;
-    if (names.length === 1) {
-      showToast(
-        pickTpl('{0} ဆိုင်ရဲ့ Menu Update က စောင့်နေပါတယ် — ဆိုင်အသေးစိတ် ဖြည့်ပြီးမှ Update လုပ်လို့ရပါမယ်။', 'Menu update for {0} is waiting — fill in the shop details to update it.', lang, names[0]),
-        'warning',
-      );
-    } else {
-      showToast(
-        pickTpl('{0} ဆိုင်တွေရဲ့ Menu Update က စောင့်နေပါတယ် — ဆိုင်အသေးစိတ် ဖြည့်ပြီးမှ Update လုပ်လို့ရပါမယ်။', 'Menu updates for {1} are waiting — fill in the shop details to update them.', lang, names.join('၊ '), names.join(', ')),
-        'warning',
-      );
-    }
-  };
-
-  // [v7.5.82] DETAILS-PROMPT SEQUENCING — the details prompt must NOT
-  // stack on top of the menu prompt. A details name that arrives while
-  // a menu candidate is resolving or a prompt is open is queued in
-  // pendingDetailsNamesRef; names are shown (re-checked) one at a
-  // time, only after the menu prompt closes — or immediately, when
-  // no menu prompt opens. [v7.6.41] The queue holds EVERY distinct
-  // name (one save can name several shops); a name that no longer
-  // needs details is skipped and the next one is tried, so one
-  // filled shop never swallows the prompt for the next.
-  const flushPendingShopDetails = () => {
-    while (pendingDetailsNamesRef.current.length > 0) {
-      const name = pendingDetailsNamesRef.current.shift()!;
-      // Re-check: the shop's details may have been filled meanwhile.
-      // [v7.5.89 A1] The FULL public docs are passed (not the id+name
-      // list): a public shop WITH phone/address must suppress the
-      // prompt here, exactly as at capture time in TransactionModal.
-      // [v7.5.91 D3] A dismissed name never re-prompts.
-      if (isShopNameNeedingDetails(name, shops, publicShopsFull, loadShopDetailDismissedKeys())) {
-        detailsPromptOpenRef.current = true;
-        setShopDetailsPromptName(name);
-        return;
-      }
-    }
-  };
-
-  const handleShopNeedsDetails = (name: string) => {
-    const key = normalizeShopName(name);
-    if (!key) return;
-    if (menuCandidatePendingRef.current || menuPromptOpenRef.current || detailsPromptOpenRef.current) {
-      const queued = pendingDetailsNamesRef.current;
-      if (!queued.some((n) => normalizeShopName(n) === key)) queued.push(name.trim());
-    } else {
-      detailsPromptOpenRef.current = true;
-      setShopDetailsPromptName(name);
-    }
-  };
-
-  // [v7.5.82] Shop menu auto-update — resolve the typed shop name the
-  // SAME way the details prompt matches it: trim + case-insensitive
-  // (normalizeShopName, shopDetailsReminders.ts), so the menu prompt
-  // and the details prompt agree on which shop a name means. If the
-  // name matches BOTH a public and a private shop, the PUBLIC shop
-  // wins: the shared menu is the point of the feature, and updating
-  // the private menu would hide the new price from everyone else.
-  // If no shop resolves, or nothing differs, or the gate refuses
-  // (guest + public shop) → auto-skip silently, no prompt, no notice.
-  //
-  // [v7.6.41] ONE shared resolution path for every candidate source
-  // (save path, stash retry, menu re-apply): resolve → diff → open,
-  // returning what happened so the caller can stash / drop / stop.
-  // A candidate that carries a shop id resolves by id first
-  // (rename-proof — the v7.5.89 A5 rule, public first then private);
-  // otherwise by name, public-first. Opening a prompt supersedes
-  // any stashed candidate for the SAME shop.
-  type MenuPromptOutcome = 'opened' | 'unresolved' | 'nodiff';
-  const openMenuPrompt = async (candidate: StashedMenuCandidate): Promise<MenuPromptOutcome> => {
-    const key = normalizeShopName(candidate.shopName);
-    if (!key || !candidate.items || candidate.items.length === 0) return 'nodiff';
-    // [v7.5.85 FIX 2] Shared resolution (public-first, full public
-    // doc via getDoc; a failed public fetch falls back to the
-    // private namesake — v7.5.89 A6).
-    let resolved: ResolvedMenuShop | null = null;
-    if (candidate.shopId) {
-      resolved =
-        (await resolveMenuShopById(candidate.shopId, true, shops, fetchPublicMenuShop)) ??
-        (await resolveMenuShopById(candidate.shopId, false, shops, fetchPublicMenuShop));
-    }
-    if (!resolved) {
-      resolved = await resolveMenuShop(candidate.shopName, publicShops, shops, fetchPublicMenuShop);
-    }
-    if (!resolved) return 'unresolved';
-    const rows = buildMenuPromptRows(candidate.items, resolved, !!user);
-    if (!rows) return 'nodiff';
-    setMenuPromptError(null);
-    setMenuPrompt({
-      shopId: resolved.shop.id,
-      shopName: resolved.shop.name,
-      isPublic: resolved.isPublic,
-      shop: resolved.shop as ShopContact | PublicShop,
-      rows,
-    });
-    menuPromptOpenRef.current = true;
-    // A prompt opened for this shop supersedes its stashed
-    // candidate (a stash for a DIFFERENT shop is left alone).
-    stashedMenuCandidatesRef.current = stashedMenuCandidatesRef.current.filter(
-      (c) => normalizeShopName(c.shopName) !== key,
-    );
-    // The pending flag stays up until the prompt closes — the close
-    // handlers drain the queue and flush the stashed details names.
-    return 'opened';
-  };
-
-  /** Stash a candidate whose shop does not exist yet (replacing any
-   *  stash for the same folded name — today's overwrite semantics,
-   *  extended to the list). The stash retry effect re-runs the SAME
-   *  resolution + gating when the shop appears. */
-  const stashMenuCandidate = (candidate: StashedMenuCandidate) => {
-    const key = normalizeShopName(candidate.shopName);
-    stashedMenuCandidatesRef.current = [
-      ...stashedMenuCandidatesRef.current.filter((c) => normalizeShopName(c.shopName) !== key),
-      candidate,
-    ];
-  };
-
-  /** Drain the candidate queue one prompt at a time. When the queue
-   *  empties (and no prompt opened), the pending flag drops and the
-   *  queued details names flush — the same ending the single-
-   *  candidate handler always had. Re-entrant-safe: a second caller
-   *  while a drain is running only flags a re-run. */
-  const drainMenuQueue = () => {
-    if (menuPromptOpenRef.current) return;
-    if (menuQueueDrainingRef.current) {
-      menuQueueDrainRequestedRef.current = true;
-      return;
-    }
-    menuQueueDrainingRef.current = true;
-    (async () => {
-      try {
-        for (;;) {
-          if (menuPromptOpenRef.current) return;
-          const candidate = menuCandidateQueueRef.current.shift();
-          if (!candidate) return;
-          menuCandidatePendingRef.current = true;
-          const outcome = await openMenuPrompt(candidate);
-          if (outcome === 'opened') return;
-          if (outcome === 'unresolved') {
-            stashMenuCandidate(candidate);
-            // [v7.6.70] Stash-time notice: when this shop was already
-            // dismissed, no details prompt will ever open for it —
-            // name it now, or the wait stays invisible forever.
-            // Resolution, gating and stash semantics are unchanged.
-            showStashedMenuWaitToast(
-              stashedMenuWaitNames(
-                stashedMenuCandidatesRef.current.map((c) => c.shopName),
-                loadShopDetailDismissedKeys(),
-              ),
-            );
-          }
-          // 'nodiff': nothing differs or the gate refused — dropped.
-        }
-      } finally {
-        menuQueueDrainingRef.current = false;
-        if (!menuPromptOpenRef.current) {
-          menuCandidatePendingRef.current = false;
-          flushPendingShopDetails();
-        }
-        if (menuQueueDrainRequestedRef.current) {
-          menuQueueDrainRequestedRef.current = false;
-          drainMenuQueue();
-        }
-      }
-    })();
-  };
-
-  // [v7.5.82] Called AFTER a successful save with the entry's menu
-  // candidates — one per row shop ([v7.6.41]; unsplit entries send
-  // one). Enqueued synchronously so the details callback firing
-  // right after (same tick) sees the pending flag up and stashes
-  // its names instead of opening a second prompt.
-  const handleShopMenuUpdateCandidates = (candidates: { shopName: string; items: TransactionItem[] }[]) => {
-    menuCandidatePendingRef.current = true;
-    for (const c of candidates) {
-      const key = normalizeShopName(c.shopName);
-      if (!key || !c.items || c.items.length === 0) continue;
-      menuCandidateQueueRef.current.push({ shopName: c.shopName.trim(), items: c.items });
-    }
-    drainMenuQueue();
-  };
-
-  // [v7.5.85 FIX 2] STASH RETRY — candidates stashed because their
-  // shop did not exist yet are retried when either shop list changes
-  // (the new shop arriving via the details prompt is the usual
-  // trigger), re-running the SAME resolution + gating as the
-  // candidate handler. Skipped while the menu prompt is open or the
-  // details prompt is still up (the effect re-runs when the details
-  // prompt closes, so the retry is deferred, not lost). [v7.6.41]
-  // The stash is a LIST: every entry is tried in order until one
-  // opens a prompt; an entry that still does not resolve, or whose
-  // rows show nothing, stays stashed (today's parity — it sits
-  // harmlessly until the next candidate overwrites it).
-  useEffect(() => {
-    const stashes = stashedMenuCandidatesRef.current;
-    if (stashes.length === 0) return;
-    if (menuPromptOpenRef.current) return;
-    if (shopDetailsPromptName) return;
-    // [v7.6.41] A queued drain takes precedence — opening from both
-    // the queue and the stash in the same tick could stack two
-    // prompts. The stash waits for the next trigger (any list
-    // change re-runs this effect).
-    if (menuCandidateQueueRef.current.length > 0 || menuQueueDrainingRef.current) return;
-    let cancelled = false;
-    (async () => {
-      menuCandidatePendingRef.current = true;
-      try {
-        for (const stashed of [...stashes]) {
-          if (cancelled) return;
-          // [v7.5.89 A5] A stashed candidate that carries a shop id
-          // resolves by id first (rename-proof); openMenuPrompt owns
-          // that order, plus the name fallback and the gating.
-          const outcome = await openMenuPrompt(stashed);
-          if (cancelled) return;
-          if (outcome === 'opened') return;
-        }
-      } finally {
-        if (!cancelled && !menuPromptOpenRef.current) {
-          menuCandidatePendingRef.current = false;
-          flushPendingShopDetails();
-        }
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-    // Retry when the watched lists change, the details prompt closes,
-    // or the user navigates (notably to Shops to check the menu).
-    // The navigation trigger matters: a stashed candidate whose public
-    // getDoc fetch failed has NO list change behind it (the shop is
-    // already listed), so without it the stash would sit until the
-    // next candidate overwrites it — a slow/failed fetch on mobile
-    // data must not lose the update. `user` is read from the closure
-    // of that render, which is current for the lists that just changed.
-    // [v7.5.90 F2] ... or the details-saved listener rewrote the stash
-    // (a rename in the details form) — see stashedCandidateSeq.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shops, publicShops, shopDetailsPromptName, activeTab, stashedCandidateSeq]);
-
-  // [v7.5.90 F2] A details-fill save that RENAMED the shop (X → Y)
-  // must move the stashed menu candidate with it: the stash still
-  // says X, the shop now exists only as Y, and the retry above would
-  // never resolve. ShopsView dispatches `ngwe:shop-details-saved`
-  // on every successful ShopModal save; when a stash's folded name
-  // matches the folded OLD name (or the folded details-prompt name —
-  // the prompt is cleared by Fill Now before the form opens, so the
-  // old name is the usual match) the stash is rewritten to the SAVED
-  // name with the saved id attached when ShopsView knows it. A save
-  // for a DIFFERENT shop never touches the stash, and with no stash
-  // this listener is a no-op. The seq bump re-runs the retry effect
-  // (see stashedCandidateSeq): the shop list may already have
-  // changed before this event arrives, so the retry may already have
-  // run — and missed — with the old name. [v7.6.41] The stash is a
-  // list: EVERY entry is mapped through the rewrite; the list is
-  // replaced (and the seq bumped) only when at least one entry
-  // actually changed.
-  useEffect(() => {
-    const onShopDetailsSaved = (e: Event) => {
-      const detail = (e as CustomEvent<ShopDetailsSavedDetail>).detail;
-      if (!detail) return;
-      const stashes = stashedMenuCandidatesRef.current;
-      if (stashes.length === 0) return;
-      let changed = false;
-      const next = stashes.map((stashed) => {
-        const rewritten = updateStashedCandidateForSavedShop(stashed, {
-          oldName: detail.oldName,
-          savedName: detail.savedName,
-          shopId: detail.shopId,
-          promptName: shopDetailsPromptName,
-        });
-        if (rewritten !== stashed) changed = true;
-        return rewritten;
-      });
-      if (changed) {
-        stashedMenuCandidatesRef.current = next;
-        setStashedCandidateSeq((s) => s + 1);
-      }
-    };
-    window.addEventListener(SHOP_DETAILS_SAVED_EVENT, onShopDetailsSaved);
-    return () => window.removeEventListener(SHOP_DETAILS_SAVED_EVENT, onShopDetailsSaved);
-  }, [shopDetailsPromptName]);
-
-  // [v7.6.44] Explicit store shared by the single-shop and the
-  // combined global apply paths — mirrors ShopsView's
-  // handleAddPricingItem exactly: public shops via safeUpdateDoc on
-  // public_shops, private shops via App's handleUpdateShop (the
-  // util's default store throws for private shops and must never be
-  // relied on).
-  const buildMenuPromptStore = (): ShopMenuStore => ({
-    updatePublicShopItems: async (shopId, items) =>
-      safeUpdateDoc(doc(db, 'public_shops', shopId), { items }),
-    updatePrivateShopItems: async (s, items) =>
-      handleUpdateShop({
-        ...(s as ShopContact),
-        items: items as ShopContact['items'],
-      }),
-  });
-
-  // [v7.5.82] Apply the checked menu rows. On write FAILURE the real
-  // error is shown in the modal and it STAYS OPEN so the user can retry
-  // or Skip — success is never claimed when the write failed.
-  const handleMenuPromptApply = async (selectedRows: MenuUpdateRow[]) => {
-    if (!menuPrompt || 'global' in menuPrompt) return;
-    setIsApplyingMenuUpdate(true);
-    setMenuPromptError(null);
-    try {
-      const contributorName = user
-        ? user.email || user.displayName || 'အသုံးပြုသူ'
-        : pick('ဧည့်သည်', 'Guest', lang);
-      // [v7.5.85 FIX 2] RE-RESOLVE AT APPLY — the prompt holds the
-      // shop SNAPSHOT from save time, but the shop may have been
-      // MOVED (private → public), RENAMED, or DELETED since.
-      // [v7.5.89 A5] Resolve by the prompt's shop ID first, so a
-      // rename between open and Apply still lands on the right doc
-      // (under its CURRENT name and items); fall back to the
-      // name-based resolution for a move, which changes the id.
-      // Build from the FRESH shop and its CURRENT items.
-      // If it is gone everywhere, show the error and write NOTHING:
-      // calling handleUpdateShop on a deleted private shop would
-      // RESURRECT it in Firestore (safeSetDoc merge) behind a false
-      // success toast, and the public copy would never get the prices.
-      const fresh =
-        (await resolveMenuShopById(menuPrompt.shopId, menuPrompt.isPublic, shops, fetchPublicMenuShop)) ??
-        (await resolveMenuShop(menuPrompt.shopName, publicShops, shops, fetchPublicMenuShop));
-      if (!fresh) {
-        setMenuPromptError(
-          pick('ဆိုင်ကို ရှာမတွေ့တော့ပါ — ရွှેષလိုက်ပြီ ဒါမှမဟုတ် ဖျက်လိုက်ပြီ ဖြစ်နိုင်ပါတယ်။', 'Shop not found anymore — it may have been moved or deleted.', lang)
-        );
-        return;
-      }
-      const store: ShopMenuStore = buildMenuPromptStore();
-      const result = await applyResolvedMenuUpdate(fresh, selectedRows, contributorName, store);
-      if (result === 'failed') {
-        setMenuPromptError(
-          pick('Menu Update မအောင်မြင်ပါ — ထပ်ကြိုးစားပေးပါ', 'Menu update failed — please try again', lang)
-        );
-        return;
-      }
-      // Large price jumps are flagged to the admin — fire-and-forget:
-      // a failed alert write must NEVER turn the menu update into a
-      // failure, and it never blocks closing the modal. (For a guest's
-      // private-shop update there is no signed-in user, so
-      // submitShopPriceAlert fail-closes to 'failed' — logged, not shown.)
-      for (const row of selectedRows) {
-        if (!row.isLargeDiff) continue;
-        submitShopPriceAlert({
-          shopId: fresh.shop.id,
-          shopName: fresh.shop.name,
-          itemName: row.itemName,
-          unit: row.unit,
-          oldPrice: row.oldPrice ?? 0,
-          newPrice: row.newPrice,
-        })
-          .then((res) => {
-            if (res !== 'submitted') {
-              console.warn('[shopMenuUpdate] price alert not submitted for', row.itemName);
-            }
-          })
-          .catch((err) => console.warn('[shopMenuUpdate] price alert failed:', err));
-      }
-      showToast(
-        pick('ဆိုင်ရဲ့ Menu ကို ဈေးနှုန်း အသစ် တင်ပေးပြီးပါပြီ ✓', 'Shop menu updated with the new prices ✓', lang)
-      );
-      setMenuPrompt(null);
-      menuPromptOpenRef.current = false;
-      menuCandidatePendingRef.current = false;
-      // [v7.6.41] The next queued candidate (if any) opens next; when
-      // the queue is empty the drain drops the pending flag and
-      // flushes the queued details names.
-      drainMenuQueue();
-    } finally {
-      setIsApplyingMenuUpdate(false);
-    }
-  };
-
-  const handleMenuPromptSkip = () => {
-    setMenuPrompt(null);
-    setMenuPromptError(null);
-    menuPromptOpenRef.current = false;
-    menuCandidatePendingRef.current = false;
-    // [v7.6.41] Same drain as Apply: the next queued candidate opens,
-    // else the queued details names flush.
-    drainMenuQueue();
-  };
-
-  // [v7.6.41] PART B — Menu re-apply from a shop card: rebuild THIS
-  // shop's menu diff from the user's OWN transactions (the entry
-  // shop OR a split row's shop — per-row attribution included) and
-  // offer it through the SAME prompt UI, SAME apply path and SAME
-  // gates as the save path. The candidate joins the SAME queue, so
-  // a prompt already open (or resolving) is never stacked on. The
-  // tap always answers: up-to-date / sign-in needed / no history /
-  // shop gone each get their own notice instead of silence.
-  const handleReapplyShopMenu = async (shop: ShopContact | PublicShop, isPublic: boolean) => {
-    // Resolve fresh (rename/move-proof): by the card's id first,
-    // then by name, public-first — the same order as the queue.
-    const resolved =
-      (await resolveMenuShopById(shop.id, isPublic, shops, fetchPublicMenuShop)) ??
-      (await resolveMenuShop(shop.name, publicShops, shops, fetchPublicMenuShop));
-    if (!resolved) {
-      showToast(
-        pick('ဆိုင်ကို ရှာမတွေ့ပါ — ရွှေ့လိုက်ပြီ ဒါမှမဟုတ် ဖျက်လိုက်ပြီ ဖြစ်နိုင်ပါတယ်။', 'Shop not found — it may have been moved or deleted.', lang),
-        'error',
-      );
-      return;
-    }
-    // Every purchased item attributed to THIS shop across all of
-    // the user's records, newest first, keeping only the LATEST
-    // price per name+unit (the diff itself dedupes the same way).
-    // [v7.6.56] Shared synthesis (P2c): the same
-    // collectLatestItemsByShop the global build uses, filtered to
-    // this shop — standalone visits, fuel visits and labor rows
-    // included, so the single-shop button can never drift from the
-    // global one (F4).
-    const suggestions = getAllItemSuggestions(transactions, categories);
-    const shopKey = normalizeShopName(resolved.shop.name);
-    const latestByShop = collectLatestItemsByShop(transactions, suggestions, vehicleMaintenance, fuelLogs);
-    const shopEntry = latestByShop.get(shopKey);
-    const items = shopEntry ? [...shopEntry.latest.values()] : [];
-    if (items.length === 0) {
-      showToast(
-        pick('ဤဆိုင်မှာ ဝယ်ခဲ့သည့် မှတ်တမ်း မရှိသေးပါ။', 'No purchase history for this shop yet.', lang),
-        'error',
-      );
-      return;
-    }
-    // Distinguish "already up to date" from "gate refused" BEFORE
-    // enqueueing; the queue's own diff re-checks the same gate when
-    // the prompt would open, so a stale enqueue just yields no prompt.
-    const diff = computeMenuDiff(resolved.shop.items || [], items);
-    if (diff.length === 0) {
-      showToast(
-        pick('ဆိုင်ရဲ့ Menu က ဈေးနှုန်း အသစ်နဲ့ ကိုက်ညီနေပါပြီ ✓', 'This shop menu is already up to date ✓', lang),
-      );
-      return;
-    }
-    if (
-      !shouldOfferMenuUpdate({
-        hasItems: true,
-        shopResolved: true,
-        isPublic: resolved.isPublic,
-        isSignedIn: !!user,
-        hasDiff: true,
-      })
-    ) {
-      showToast(
-        pick('အများပြင် ဆိုင်ရဲ့ Menu ကို အကောင့်ဝင်ပြီးမှ ပြန် Update လုပ်နိုင်ပါတယ်။', 'Sign in to update a public shop menu.', lang),
-        'error',
-      );
-      return;
-    }
-    menuCandidatePendingRef.current = true;
-    menuCandidateQueueRef.current.push({
-      shopName: resolved.shop.name,
-      shopId: resolved.shop.id,
-      items,
-    });
-    drainMenuQueue();
-  };
-
-  // [v7.6.44] PART C — Global Menu re-apply: ONE tap re-checks EVERY
-  // shop with purchase history and offers ALL of the changes in ONE
-  // combined prompt (per-shop sections, same selectable rows, same
-  // apply path, same gates as the single-shop prompt). The combined
-  // prompt is standalone — it does NOT join the single-shop queue
-  // (which would open one prompt per shop); instead it refuses to
-  // open while any prompt is already open, and its close handlers
-  // drain the queue so a save-path candidate queued meanwhile still
-  // opens next. Attribution is one newest-first pass over ALL
-  // transactions (entry shop + split-row shops, [v7.6.41]), keeping
-  // only the LATEST price per name+unit per shop — the same rule the
-  // per-shop handler applies shop by shop.
-  // [v7.6.46] Header-button pending state for "refresh all menus":
-  // derived synchronously from already-loaded data (Approach A) so
-  // the button shows colour only when work may exist. Memoized on
-  // the same inputs the click build reads; typing/search never
-  // retrigger it (those don't change these inputs). Doubt (a
-  // public-shop match the sync path can't check) stays coloured.
-  const globalMenuPendingState = useMemo(
-    () =>
-      deriveGlobalMenuPending({
-        transactions,
-        suggestions: getAllItemSuggestions(transactions, categories),
-        privateShops: shops,
-        publicShopNames: publicShops.map((s) => s.name),
-        isSignedIn: !!user,
-        // [v7.6.54] Maintenance logs feed the labor-row synthesis.
-        maintenanceLogs: vehicleMaintenance,
-        // [v7.6.56] Fuel logs feed the fuel-visit synthesis.
-        fuelLogs,
-      }),
-    [transactions, categories, shops, publicShops, user, vehicleMaintenance, fuelLogs],
-  );
-
-  const handleReapplyAllShopMenus = async () => {
-    if (globalMenuBuildRef.current) return;
-    if (menuPromptOpenRef.current) {
-      showToast(
-        pick('Menu prompt တစ်ခု ဖွင့်ထားပါတယ် — အဲဒါကို အရင်ပြီးမှ ပြန်နှိပ်ပါ။', 'A menu prompt is already open — finish it first, then try again.', lang),
-        'error',
-      );
-      return;
-    }
-    globalMenuBuildRef.current = true;
-    try {
-      const suggestions = getAllItemSuggestions(transactions, categories);
-      // [v7.6.46] Attribution loop extracted to collectLatestItemsByShop
-      // (shared with the header button's sync derivation — same helper,
-      // so the two can never drift apart).
-      // [v7.6.54] Maintenance logs feed the labor-row synthesis.
-      // [v7.6.56] Fuel logs feed the fuel-visit synthesis.
-      const latestByShop = collectLatestItemsByShop(transactions, suggestions, vehicleMaintenance, fuelLogs);
-      if (latestByShop.size === 0) {
-        showToast(
-          pick('ဝယ်ခဲ့သည့် မှတ်တမ်း မရှိသေးပါ။', 'No purchase history yet.', lang),
-          'error',
-        );
-        return;
-      }
-      // Resolve each attributed shop once (public-first, the same
-      // order as the single-shop path); names that match nothing
-      // (deleted / renamed shop) are skipped — there is no menu to
-      // update for them.
-      const entries: { resolved: ResolvedMenuShop; items: TransactionItem[] }[] = [];
-      for (const entry of latestByShop.values()) {
-        const items = [...entry.latest.values()];
-        if (items.length === 0) continue;
-        const resolved = await resolveMenuShop(entry.displayName, publicShops, shops, fetchPublicMenuShop);
-        if (!resolved) continue;
-        entries.push({ resolved, items });
-      }
-      const built = buildGlobalMenuSections(entries, !!user);
-      // A save-path prompt may have opened while this build was
-      // resolving — the combined prompt must never stack on it.
-      if (menuPromptOpenRef.current) {
-        showToast(
-          pick('Menu prompt တစ်ခု ဖွင့်သွားပါပြီ — အဲဒါကို အရင်ပြီးမှ ပြန်နှိပ်ပါ။', 'A menu prompt just opened — finish it first, then try again.', lang),
-          'error',
-        );
-        return;
-      }
-      if (built.sections.length === 0) {
-        if (built.skippedPublicCount > 0 && built.upToDateCount === 0 && built.checkedCount > 0) {
-          showToast(
-            pick('အများပြင် ဆိုင်တွေရဲ့ Menu ကို အကောင့်ဝင်ပြီးမှ ပြန် Update လုပ်နိုင်ပါတယ်။', 'Sign in to update public shop menus.', lang),
-            'error',
-          );
-        } else {
-          showToast(
-            pick('ဆိုင်အားလုံးရဲ့ Menu က ဈေးနှုန်း အသစ်နဲ့ ကိုက်ညီနေပါပြီ ✓', 'All shop menus are already up to date ✓', lang),
-          );
-        }
-        return;
-      }
-      setMenuPromptError(null);
-      setMenuPrompt({
-        global: true,
-        sections: built.sections,
-        checkedCount: built.checkedCount,
-        upToDateCount: built.upToDateCount,
-        skippedPublicCount: built.skippedPublicCount,
-      });
-      menuPromptOpenRef.current = true;
-    } finally {
-      globalMenuBuildRef.current = false;
-    }
-  };
-
-  // [v7.6.44] Apply the combined prompt: each section re-resolves
-  // FRESH (rename/move-proof, same as the single-shop apply) and
-  // writes through the SAME store + apply path; large-diff rows fire
-  // the SAME admin alert per row. Sections that apply are REMOVED
-  // from the open prompt so a retry after a partial failure only
-  // retries the shops that failed; a failed section keeps the modal
-  // open with the failing shop names shown.
-  const handleGlobalMenuPromptApply = async (selected: GlobalMenuApplySelection[]) => {
-    if (!menuPrompt || !('global' in menuPrompt)) return;
-    const openSections = menuPrompt.sections;
-    setIsApplyingMenuUpdate(true);
-    setMenuPromptError(null);
-    try {
-      const contributorName = user
-        ? user.email || user.displayName || 'အသုံးပြုသူ'
-        : pick('ဧည့်သည်', 'Guest', lang);
-      const store: ShopMenuStore = buildMenuPromptStore();
-      const failures: string[] = [];
-      const appliedIds = new Set<string>();
-      for (const section of selected) {
-        if (section.rows.length === 0) continue;
-        const fresh =
-          (await resolveMenuShopById(section.shopId, section.isPublic, shops, fetchPublicMenuShop)) ??
-          (await resolveMenuShop(section.shopName, publicShops, shops, fetchPublicMenuShop));
-        if (!fresh) {
-          failures.push(section.shopName);
-          continue;
-        }
-        const result = await applyResolvedMenuUpdate(fresh, section.rows, contributorName, store);
-        if (result !== 'applied') {
-          failures.push(section.shopName);
-          continue;
-        }
-        appliedIds.add(section.shopId);
-        for (const row of section.rows) {
-          if (!row.isLargeDiff) continue;
-          submitShopPriceAlert({
-            shopId: fresh.shop.id,
-            shopName: fresh.shop.name,
-            itemName: row.itemName,
-            unit: row.unit,
-            oldPrice: row.oldPrice ?? 0,
-            newPrice: row.newPrice,
-          })
-            .then((res) => {
-              if (res !== 'submitted') {
-                console.warn('[shopMenuUpdate] price alert not submitted for', row.itemName);
-              }
-            })
-            .catch((err) => console.warn('[shopMenuUpdate] price alert failed:', err));
-        }
-      }
-      if (appliedIds.size > 0) {
-        showToast(
-          pickTpl('ဆိုင် {0} ဆိုင်ရဲ့ Menu ကို ဈေးနှုန်း အသစ် တင်ပေးပြီးပါပြီ ✓', 'Updated menus for {0} {1} ✓', lang, appliedIds.size, appliedIds.size === 1 ? 'shop' : 'shops'),
-        );
-      }
-      if (failures.length > 0) {
-        setMenuPromptError(
-          pickTpl('ဆိုင်တွေကို Update လုပ်မရပါ — {0} — ထပ်ကြိုးစားပေးပါ၊ ဒါမှမဟုတ် မလုပ်တော့ ကို နှိပ်ပါ။', 'Could not update: {0} — please try again, or Skip.', lang, failures.join(', ')),
-        );
-        // Keep the failed sections open for retry; drop the applied
-        // ones so the retry only covers what failed.
-        const remaining = openSections.filter((s) => !appliedIds.has(s.shopId));
-        if (remaining.length > 0 && remaining.length !== openSections.length) {
-          setMenuPrompt({
-            global: true,
-            sections: remaining,
-            checkedCount: menuPrompt.checkedCount,
-            upToDateCount: menuPrompt.upToDateCount,
-            skippedPublicCount: menuPrompt.skippedPublicCount,
-          });
-        }
-        return;
-      }
-      setMenuPrompt(null);
-      menuPromptOpenRef.current = false;
-      menuCandidatePendingRef.current = false;
-      drainMenuQueue();
-    } finally {
-      setIsApplyingMenuUpdate(false);
-    }
-  };
-
-  const handleGlobalMenuPromptSkip = () => {
-    setMenuPrompt(null);
-    setMenuPromptError(null);
-    menuPromptOpenRef.current = false;
-    menuCandidatePendingRef.current = false;
-    // Same drain as the single-shop Skip: a queued save-path
-    // candidate opens next; otherwise the details names flush.
-    drainMenuQueue();
   };
 
   // [v7.5.60 G-M6] One Toast element rendered above EVERY return
@@ -2708,32 +2001,18 @@ export default function App() {
     }
   }, [debts.length, transactions.length]);
 
-  // [v7.5.36] Fetch public shops for Entry Form autocomplete
-  useEffect(() => {
-    const q = query(collection(db, 'public_shops'));
-    const unsub = onSnapshot(
-      q,
-      (snap) => {
-        const list = snap.docs.map((d) => ({
-          id: d.id,
-          name: (d.data() as any).name || '',
-        })).filter((s) => s.name);
-        setPublicShops(list);
-      },
-      () => {
-        // silent fail — public shops are optional
-      }
-    );
-    return () => unsub();
-  }, []);
+  // Lazy-subscribed public_shops stream: only activated once the user opens
+  // Shops, Analytics/Compare, or the Transaction entry modal (saves 1,178+ cold-boot doc reads).
+  const shouldLoadPublicShops = Boolean(
+    visitedTabs.shops ||
+      visitedTabs.analytics ||
+      visitedTabs.reports ||
+      visitedTabs.compare ||
+      isTxModalOpen
+  );
 
-  // [v7.5.87] Full public shop docs (menus included) for Price
-  // Compare's other-shop prices. Identical bare-collection query to
-  // the listener above and to ShopsView's subscription — the SDK
-  // shares the stream, so this adds no extra reads. On error the
-  // list stays empty and the shop section simply stays hidden (same
-  // as "no menu anywhere"); no new error UI, no loading state.
   useEffect(() => {
+    if (!shouldLoadPublicShops) return;
     const q = query(collection(db, 'public_shops'));
     const unsub = onSnapshot(
       q,
@@ -2743,13 +2022,15 @@ export default function App() {
           ...(d.data() as Omit<PublicShop, 'id'>),
         })) as PublicShop[];
         setPublicShopsFull(list);
+        setPublicShopsLoaded(true);
       },
       () => {
         setPublicShopsFull([]);
+        setPublicShopsLoaded(true);
       }
     );
     return () => unsub();
-  }, []);
+  }, [shouldLoadPublicShops]);
 
   // [v7.6.24] Shared custom units for the unit selects (see the
   // publicShopsFull listener above for the pattern). On error the
@@ -3702,54 +2983,6 @@ export default function App() {
     setTransactions,
   });
 
-  // [v7.6.56] Vehicles-tab Menu Update wiring (F1/F2/F9): the
-  // Vehicles-tab save path never built a menu candidate — only the
-  // entry form did (TransactionModal). These wrappers run the SAME
-  // candidate/prompt flow as the entry form, AFTER the save, from
-  // the modal payload: fuel from the station/type/price, maintenance
-  // from the workshop/rows/labor (license_renewal yields null from
-  // the builder, like the entry form). Candidate first, details
-  // prompt second — the entry form's order. Saved data is
-  // unchanged; only the prompt flow is added.
-  const handleSaveFuelLogWithMenu = (log: Partial<FuelLog>) => {
-    handleSaveFuelLog(log as FuelLog);
-    const candidate = buildVehicleMenuCandidate({
-      entryModel: 'fuel',
-      shopName: log.gasStation || '',
-      fuelType: log.fuelType,
-      fuelLiters: log.liters,
-      fuelPricePerLiter: log.pricePerLiter,
-    });
-    if (candidate) {
-      handleShopMenuUpdateCandidates([candidate]);
-      const shopName = candidate.shopName;
-      if (isShopNameNeedingDetails(shopName, shops, publicShopsFull, loadShopDetailDismissedKeys())) {
-        handleShopNeedsDetails(shopName);
-      }
-    }
-  };
-
-  const handleSaveMaintenanceWithMenu = (maint: Partial<VehicleMaintenance> & { items?: TransactionItem[] }) => {
-    handleSaveMaintenance(maint as VehicleMaintenance);
-    const candidate = buildVehicleMenuCandidate({
-      entryModel: 'vehicle_service',
-      shopName: maint.workshopName || '',
-      maintServiceType: maint.serviceType,
-      maintTitle: maint.title,
-      extraNote: maint.note,
-      finalAmount: maint.cost,
-      laborCost: maint.laborCost,
-      rows: maint.items,
-    });
-    if (candidate) {
-      handleShopMenuUpdateCandidates([candidate]);
-      const shopName = candidate.shopName;
-      if (isShopNameNeedingDetails(shopName, shops, publicShopsFull, loadShopDetailDismissedKeys())) {
-        handleShopNeedsDetails(shopName);
-      }
-    }
-  };
-
   const {
     handleOpenAddTx,
     handleOpenEditTx,
@@ -3902,6 +3135,140 @@ export default function App() {
     shops,
     setShops,
   });
+
+  const {
+    shopDetailsPromptName,
+    setShopDetailsPromptName,
+    menuPrompt,
+    menuPromptError,
+    isApplyingMenuUpdate,
+    detailsPromptOpenRef,
+    stashedMenuCandidatesRef,
+    showStashedMenuWaitToast,
+    flushPendingShopDetails,
+    handleShopNeedsDetails,
+    handleShopMenuUpdateCandidates,
+    handleMenuPromptApply,
+    handleMenuPromptSkip,
+    handleReapplyShopMenu,
+    globalMenuPendingState,
+    handleReapplyAllShopMenus,
+    handleGlobalMenuPromptApply,
+    handleGlobalMenuPromptSkip,
+  } = useShopMenuPrompts({
+    shops,
+    publicShops,
+    publicShopsFull,
+    transactions,
+    categories,
+    vehicleMaintenance,
+    fuelLogs,
+    user,
+    lang,
+    activeTab,
+    handleUpdateShop,
+    showToast,
+  });
+
+  const handleSaveFuelLogWithMenu = (log: Partial<FuelLog>) => {
+    handleSaveFuelLog(log as FuelLog);
+    const candidate = buildVehicleMenuCandidate({
+      entryModel: 'fuel',
+      shopName: log.gasStation || '',
+      fuelType: log.fuelType,
+      fuelLiters: log.liters,
+      fuelPricePerLiter: log.pricePerLiter,
+    });
+    if (candidate) {
+      handleShopMenuUpdateCandidates([candidate]);
+      const shopName = candidate.shopName;
+      if (isShopNameNeedingDetails(shopName, shops, publicShopsFull, loadShopDetailDismissedKeys())) {
+        handleShopNeedsDetails(shopName);
+      }
+    }
+  };
+
+  const handleSaveMaintenanceWithMenu = (maint: Partial<VehicleMaintenance> & { items?: TransactionItem[] }) => {
+    handleSaveMaintenance(maint as VehicleMaintenance);
+    const candidate = buildVehicleMenuCandidate({
+      entryModel: 'vehicle_service',
+      shopName: maint.workshopName || '',
+      maintServiceType: maint.serviceType,
+      maintTitle: maint.title,
+      extraNote: maint.note,
+      finalAmount: maint.cost,
+      laborCost: maint.laborCost,
+      rows: maint.items,
+    });
+    if (candidate) {
+      handleShopMenuUpdateCandidates([candidate]);
+      const shopName = candidate.shopName;
+      if (isShopNameNeedingDetails(shopName, shops, publicShopsFull, loadShopDetailDismissedKeys())) {
+        handleShopNeedsDetails(shopName);
+      }
+    }
+  };
+
+  const achievementsSummary = useMemo(
+    () =>
+      evaluateAchievements({
+        transactions,
+        debts,
+        wallets: computedWallets,
+        budgets,
+        isPinEnabled: Boolean(pinSettings.isEnabled && pinSettings.pin),
+        isCloudSignedIn: Boolean(user && plan !== 'guest'),
+      }),
+    [transactions, debts, computedWallets, budgets, pinSettings.isEnabled, pinSettings.pin, user, plan]
+  );
+
+  const badgeBootReadyRef = useRef(false);
+  useEffect(() => {
+    if (loading) return;
+    const report = evaluateAchievements(
+      {
+        transactions,
+        debts,
+        wallets: computedWallets,
+        budgets,
+        isPinEnabled: Boolean(pinSettings.isEnabled && pinSettings.pin),
+        isCloudSignedIn: Boolean(user && plan !== 'guest'),
+      },
+      { persistNewUnlocks: true }
+    );
+    if (!badgeBootReadyRef.current) {
+      badgeBootReadyRef.current = true;
+      return;
+    }
+    if (report.newlyUnlocked.length > 0) {
+      const first = report.newlyUnlocked[0];
+      const badgeTitle = lang === 'my' ? first.def.titleMy : first.def.titleEn;
+      showToastRef.current(
+        `${first.def.emoji} ${pick('ဆုတံဆိပ်သစ် ရရှိပြီ:', 'New Badge Unlocked:', lang)} ${badgeTitle}`,
+        'success'
+      );
+      import('canvas-confetti')
+        .then((mod) => mod.default({ particleCount: 45, spread: 60, origin: { y: 0.72 } }))
+        .catch(() => {});
+    }
+  }, [loading, transactions, debts, computedWallets, budgets, pinSettings.isEnabled, pinSettings.pin, user, plan, lang]);
+
+  const tutorialAutoShownRef = useRef(false);
+  useEffect(() => {
+    if (
+      !tutorialAutoShownRef.current &&
+      !loading &&
+      !firstLaunchPicker &&
+      !overlayPickerOpen &&
+      !isLocked &&
+      !hasSeenTutorial &&
+      !isAuthModalOpen &&
+      !isTxModalOpen
+    ) {
+      tutorialAutoShownRef.current = true;
+      openTutorial();
+    }
+  }, [loading, firstLaunchPicker, overlayPickerOpen, isLocked, hasSeenTutorial, isAuthModalOpen, isTxModalOpen, openTutorial]);
 
 
 
@@ -4090,7 +3457,16 @@ export default function App() {
     : [];
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex flex-col selection:bg-emerald-500 selection:text-white pb-24 relative">
+    <div className="min-h-screen min-h-dvh bg-[#F8FAFC] flex flex-col selection:bg-emerald-500 selection:text-white pb-24 md:pb-6 relative">
+      {isPrivacyCurtainActive && (
+        <div
+          className="fixed inset-0 z-[9999] bg-slate-900/95 backdrop-blur-xl flex flex-col items-center justify-center text-white p-6"
+          aria-hidden="true"
+        >
+          <Shield className="w-12 h-12 text-emerald-400 mb-3" />
+          <div className="text-base font-bold">{pick('ငွေစာရင်း — လုံခြုံရေးကာကွယ်ထားသည်', 'NgweSarYin — Privacy Shield Active', lang)}</div>
+        </div>
+      )}
       <QuotaExceededNotificationBanner lang={lang} onOpenSyncStatus={() => setIsSyncStatusDrawerOpen(true)} />
       <ConflictBanner lang={lang} />
       {!isOnline && (
@@ -4204,7 +3580,24 @@ export default function App() {
 
       {/* <PlanBanner /> Removed to save space as per user request */}
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div className="flex-1 w-full max-w-[1440px] mx-auto flex items-start">
+        <DesktopNavRail
+          activeTab={activeTab}
+          setActiveTab={setActiveTab}
+          onQuickAdd={() => handleOpenAddTx('expense', globalSingleWalletId)}
+          lang={lang}
+          counts={{
+            transactions: transactions.length,
+            wallets: computedWallets.length,
+            debts: debts.length,
+            vehicles: vehicles.length,
+            badgesUnlocked: achievementsSummary.unlockedCount,
+            badgesTotal: achievementsSummary.totalCount,
+          }}
+          shopReminderCount={shopDetailReminders.length}
+        />
+
+      <main className="flex-1 min-w-0 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-4">
         <React.Suspense fallback={
           <div className="flex flex-col items-center justify-center p-12 text-slate-400 gap-2">
             <div className="w-6 h-6 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
@@ -4248,6 +3641,7 @@ export default function App() {
         </div>
 
         <div className={activeTab === 'transactions' ? '' : 'hidden'}>
+          {visitedTabs.transactions && (
           <div className="space-y-4">
             <TransactionsView
               transactions={transactions}
@@ -4281,9 +3675,11 @@ export default function App() {
               onOpenUpgradeModal={() => setIsPremiumModalOpen(true)}
                   />
           </div>
+          )}
         </div>
 
         <div className={activeTab === 'categories' ? '' : 'hidden'}>
+          {visitedTabs.categories && (
           <div className="space-y-4">
             <CategoriesView
               categories={categories}
@@ -4305,6 +3701,7 @@ export default function App() {
               onOpenUpgradeModal={() => setIsPremiumModalOpen(true)}
                   />
           </div>
+          )}
         </div>
         <div className={activeTab === 'education' ? '' : 'hidden'}>
           {visitedTabs.education && (
@@ -4339,7 +3736,7 @@ export default function App() {
                   {pick('Google Account ဖြင့် ဝင်ရောက်မည်', 'Sign In with Google', lang)}
                 </button>
               </div>
-            ) : (
+            ) : visitedTabs.debts ? (
               <DebtsView
                 debts={debts}
                 wallets={computedWallets}
@@ -4366,7 +3763,7 @@ export default function App() {
                 onToggleStatus={handleToggleDebtStatus}
                 onOpenUpgradeModal={() => setIsPremiumModalOpen(true)}
                       />
-            )}
+            ) : null}
             <AdBanner
               plan={plan}
               lang={lang}
@@ -4377,6 +3774,7 @@ export default function App() {
         </div>
 
         <div className={activeTab === 'wallets' ? '' : 'hidden'}>
+          {visitedTabs.wallets && (
           <div className="space-y-4">
             <WalletsView
               wallets={computedWallets}
@@ -4399,12 +3797,6 @@ export default function App() {
               onShareWallet={handleShareWallet}
               onUnshareWallet={handleUnshareWallet}
               onUpdatePermissions={handleUpdateWalletPermissions}
-              // [v7.5.56] Ownership transfer + ShareWalletModal wiring:
-              // without onTransferOwnership the transfer button stays
-              // hidden; maxCollaborators comes from the limits table
-              // (single source of truth); onOpenSignIn opens sign-in
-              // for guests. WalletsView forwards the latter two plus
-              // currentUserEmail to ShareWalletModal.
               onTransferOwnership={handleTransferOwnership}
               maxCollaborators={limits.maxCollaborators}
               onOpenSignIn={() => setIsAuthModalOpen(true)}
@@ -4416,6 +3808,7 @@ export default function App() {
               onOpenUpgradeModal={() => setIsPremiumModalOpen(true)}
                   />
           </div>
+          )}
         </div>
 
         {/* [v7.5.75] Split: the old Analytics tab is now three
@@ -4431,13 +3824,16 @@ export default function App() {
           <div className="space-y-4">
             {plan === 'guest' || !limits.hasBudgets ? (
               <>
+              <GuestSummaryCard
+                transactions={transactions}
+                wallets={computedWallets}
+                categories={categories}
+                lang={lang}
+                onOpenSignIn={() => setIsAuthModalOpen(true)}
+              />
               {/* [v7.6.09] The lock covers Analysis / Compare Price /
-                  Budgets, but savings pots sit OUTSIDE it: pots are
-                  tracking-only (local data), so everyone sees them
-                  below the lock card. Signed-in users get the same
-                  section inside AnalyticsView's Budget tab instead —
-                  the two branches are exclusive, so it never doubles. */}
-              <div className="bg-white p-8 sm:p-12 rounded-3xl border border-slate-200 text-center space-y-4 shadow-xs max-w-lg mx-auto my-6">
+                  Budgets, but local summary & savings pots sit OUTSIDE it. */}
+              <div className="bg-white p-6 sm:p-10 rounded-3xl border border-slate-200 text-center space-y-4 shadow-xs max-w-lg mx-auto my-4">
                 <div className="w-16 h-16 rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center mx-auto text-2xl border border-amber-200 shadow-inner">
                   🔒
                 </div>
@@ -4522,6 +3918,7 @@ export default function App() {
         </div>
 
         <div className={activeTab === 'data_management' ? '' : 'hidden'}>
+          {visitedTabs.data_management && (
           <DataManagementView
             transactions={transactions}
             debts={debts}
@@ -4541,6 +3938,7 @@ export default function App() {
             onImportCsvTransactions={handleImportCsvTransactions}
             maxTransactions={limits.maxTransactions}
           />
+          )}
         </div>
 
         <div className={activeTab === 'plans' ? '' : 'hidden'}>
@@ -4796,6 +4194,8 @@ export default function App() {
           {visitedTabs.shops && (
             <ShopsView
               shops={shops}
+              externalPublicShops={publicShopsFull}
+              externalPublicShopsLoaded={publicShopsLoaded}
               lang={lang}
               plan={plan}
               sharedUnits={sharedUnits}
@@ -4836,8 +4236,26 @@ export default function App() {
             />
           )}
         </div>
+
+        <div className={activeTab === 'badges' ? '' : 'hidden'}>
+          {visitedTabs.badges && (
+            <BadgesView
+              transactions={transactions}
+              debts={debts}
+              wallets={computedWallets}
+              budgets={budgets}
+              isPinEnabled={Boolean(pinSettings.isEnabled && pinSettings.pin)}
+              isCloudSignedIn={Boolean(user && plan !== 'guest')}
+              lang={lang}
+              onQuickAdd={() => handleOpenAddTx('expense', globalSingleWalletId)}
+              onSelectTab={setActiveTab}
+              onOpenSecurity={handleLockApp}
+            />
+          )}
+        </div>
         </React.Suspense>
       </main>
+      </div>
 
       <footer className="border-t border-slate-200 bg-white py-4 mt-auto">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
@@ -4861,8 +4279,8 @@ export default function App() {
         </div>
       </footer>
 
-      {/* [v7.5.68 R5] Bottom bar: safe-area-aware offset; Guest LOCK badge moved clear of the icon; labels get roomier leading. */}
-      <div className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-40 w-[94%] max-w-md">
+      {/* [v7.5.68 R5] Bottom bar (Mobile only — Desktop/Tablet uses persistent DesktopNavRail): safe-area-aware offset */}
+      <div className="md:hidden fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-40 w-[94%] max-w-md">
         <div className="bg-white/95 backdrop-blur-md border border-slate-200/80 rounded-2xl px-3 sm:px-4 py-2.5 shadow-lg shadow-slate-900/5 flex items-center justify-between">
           <button
             onClick={() => handleBottomTabSelect('dashboard')}
@@ -4893,6 +4311,7 @@ export default function App() {
           <div className="-mt-6">
             <ClayFloatingCoinButton
               onClick={() => handleOpenAddTx('expense', globalSingleWalletId)}
+              lang={lang}
             />
           </div>
 
@@ -4905,6 +4324,7 @@ export default function App() {
               Shops WITH the needs-details filter ON (the badge is its
               own button, 28px hit area, so it does not also trigger
               the normal open). */}
+          {(powerModules.shops || shopDetailReminders.length > 0) ? (
           <div className="relative">
             <button
               onClick={() => handleBottomTabSelect('shops')}
@@ -4938,6 +4358,20 @@ export default function App() {
               </button>
             )}
           </div>
+          ) : (
+            <button
+              onClick={() => handleBottomTabSelect('budget')}
+              className={`flex flex-col items-center gap-0.5 px-3 py-2 rounded-xl transition-all cursor-pointer ${
+                activeTab === 'budget' || activeTab === 'budgets'
+                  ? 'text-emerald-700 font-semibold'
+                  : 'text-slate-500 hover:text-slate-700'
+              }`}
+              title="Budget"
+            >
+              <PieChart className="w-6 h-6" />
+              <span className="text-[10px] leading-[1.6]">{pick('ဘတ်ဂျက်', 'Budget', lang)}</span>
+            </button>
+          )}
 
           <button
             onClick={() => setIsSidebarOpen(true)}
@@ -5537,6 +4971,21 @@ export default function App() {
         onSelect={handleSelectLang}
         onClose={() => setOverlayPickerOpen(false)}
       />
+
+      <React.Suspense fallback={null}>
+        {helpOpen && (
+          <ContextualHelpSheet
+            lang={lang}
+            onOpenFullGuide={() => setIsUserGuideModalOpen(true)}
+          />
+        )}
+        {tutorialOpen && (
+          <SpotlightTutorialModal
+            lang={lang}
+            onStartQuickRecord={() => handleOpenAddTx('expense', globalSingleWalletId)}
+          />
+        )}
+      </React.Suspense>
     </div>
   );
 }

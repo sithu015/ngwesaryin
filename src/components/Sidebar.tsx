@@ -1,7 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { LayoutDashboard, Wallet, Tags, ArrowLeftRight, HandCoins, Crown, X, Search, Cloud, RefreshCw, WifiOff, User as UserIcon, Download, ShieldCheck, ChevronRight, Sliders, LogIn, Lock, BookOpen, Share2, Car, History, Database, Clock } from 'lucide-react';
+import { LayoutDashboard, Wallet, Tags, ArrowLeftRight, HandCoins, Crown, X, Search, Cloud, RefreshCw, WifiOff, User as UserIcon, Download, ShieldCheck, ChevronRight, Sliders, LogIn, Lock, BookOpen, Share2, Car, History, Database, Clock, Award, Sparkles, HelpCircle, Sun, Moon } from 'lucide-react';
 import { PlanType } from '../types';
 import { useAuth } from '../context/AuthContext';
+import { helpTopicForTab, usePreferences } from '../context/PreferencesContext';
 import { syncQueue } from '../lib/syncQueue';
 import { FortuneLogo } from './FortuneLogo';
 import { usePWAInstall } from '../hooks/usePWAInstall';
@@ -57,6 +58,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onManualSync,
 }) => {
   const { user, isGuest, isSyncing, isAdmin, logout, activeWorkspaceId } = useAuth();
+  const { themeMode, toggleThemeMode, openHelp, openTutorial } = usePreferences();
   const { isInstalled, isStandalone } = usePWAInstall();
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
   // [v7.6.56] "Cloud Synced" must not show while queue/dead-letter
@@ -477,6 +479,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </button>
             );
           })}
+
+          <button
+            type="button"
+            id="sidebar-tab-badges"
+            onClick={() => handleSelectNav('badges')}
+            className={`w-full flex items-center justify-between px-3.5 py-3 min-h-12 rounded-2xl text-xs sm:text-sm font-semibold transition-all cursor-pointer group border active:scale-[0.98] ${
+              activeTab === 'badges'
+                ? 'bg-emerald-700 text-white border-emerald-700 shadow-md'
+                : 'bg-amber-50/70 text-amber-950 border-amber-200/80 shadow-sm hover:bg-amber-100/70'
+            }`}
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${activeTab === 'badges' ? 'bg-white/20 text-white' : 'bg-amber-500/20 text-amber-700'}`}>
+                <Award className="w-4 h-4" />
+              </div>
+              <span className="leading-snug">{pick('🏆 ဆုတံဆိပ်နှင့် ဇွဲကောင်းမှတ်တမ်း', '🏆 Habit Badges & Streak', lang)}</span>
+            </div>
+            <ChevronRight className={`w-3.5 h-3.5 opacity-60 ${activeTab === 'badges' ? 'text-white' : 'text-amber-700'}`} />
+          </button>
         </div>
 
         {/* Bottom Actions & Utilities */}
@@ -523,6 +544,40 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <span className="text-sm font-bold">Admin</span>
               </button>
             )}
+          </div>
+
+          {/* Quick Theme, Tour & Contextual Help Row */}
+          <div className="grid grid-cols-3 gap-1.5 pb-1">
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                openHelp(helpTopicForTab(activeTab));
+              }}
+              className="py-2 px-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold text-[11px] flex items-center justify-center gap-1 cursor-pointer"
+            >
+              <HelpCircle className="w-3.5 h-3.5 shrink-0" />
+              <span>{pick('အကူအညီ', 'Help', lang)}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                openTutorial();
+              }}
+              className="py-2 px-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold text-[11px] flex items-center justify-center gap-1 cursor-pointer"
+            >
+              <Sparkles className="w-3.5 h-3.5 shrink-0" />
+              <span>{pick('Tour', 'Tour', lang)}</span>
+            </button>
+            <button
+              type="button"
+              onClick={toggleThemeMode}
+              className="py-2 px-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold text-[11px] flex items-center justify-center gap-1 cursor-pointer"
+            >
+              {themeMode === 'dark' ? <Sun className="w-3.5 h-3.5 text-amber-500 shrink-0" /> : <Moon className="w-3.5 h-3.5 text-indigo-600 shrink-0" />}
+              <span>{themeMode === 'dark' ? 'Light' : 'Dark'}</span>
+            </button>
           </div>
 
           {/* User Guide & Privacy Links */}

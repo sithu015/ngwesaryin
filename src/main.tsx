@@ -2,8 +2,10 @@ import { ErrorBoundary } from './ErrorBoundary.tsx';
 import { shouldIgnoreGlobalScriptError } from './utils/startupErrorGuard';
 import {StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
+import { LazyMotion, domAnimation } from 'motion/react';
 import App from './App.tsx';
 import { AuthProvider } from './context/AuthContext.tsx';
+import { PreferencesProvider } from './context/PreferencesContext.tsx';
 import './index.css';
 
 // Global error catcher for any unhandled startup errors
@@ -112,9 +114,6 @@ if (typeof window !== 'undefined' && 'serviceWorker' in navigator && !import.met
   navigator.serviceWorker.addEventListener('controllerchange', reloadForUpdate);
 
   window.addEventListener('load', () => {
-    const gfLink = document.getElementById('ngwe-google-fonts') as HTMLLinkElement | null;
-    if (gfLink) gfLink.media = 'all';
-
     setTimeout(() => {
     navigator.serviceWorker
       .register('/sw.js')
@@ -192,12 +191,12 @@ if (typeof window !== 'undefined') {
             window.scrollTo({ left: 0, top: window.scrollY, behavior: 'smooth' });
           }
 
-          // Force viewport scale normalization to 1.0 (Auto Zoom Out)
+          // Force viewport scale normalization to 1.0 without disabling pinch-zoom accessibility
           const metaViewport = document.querySelector('meta[name="viewport"]');
           if (metaViewport) {
             metaViewport.setAttribute(
               'content',
-              'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content'
+              'width=device-width, initial-scale=1.0, interactive-widget=resizes-content'
             );
           }
         }, 120);
@@ -214,9 +213,13 @@ if (rootElement) {
     root.render(
       <StrictMode>
         <ErrorBoundary>
-          <AuthProvider>
-            <App />
-          </AuthProvider>
+          <LazyMotion features={domAnimation}>
+            <AuthProvider>
+              <PreferencesProvider>
+                <App />
+              </PreferencesProvider>
+            </AuthProvider>
+          </LazyMotion>
         </ErrorBoundary>
       </StrictMode>,
     );

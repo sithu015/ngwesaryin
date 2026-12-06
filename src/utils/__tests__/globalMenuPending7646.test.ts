@@ -180,13 +180,12 @@ describe('deriveGlobalMenuPending (v7.6.46 Part E)', () => {
 
   it('App wires the derivation into ShopsView', () => {
     const appSrc = SRC('../../App.tsx');
-    expect(appSrc).toContain('deriveGlobalMenuPending');
+    const hookSrc = SRC('../../hooks/useShopMenuPrompts.ts');
+    expect(hookSrc).toContain('deriveGlobalMenuPending');
     expect(appSrc).toContain('globalMenuPending={globalMenuPendingState}');
-    expect(appSrc).toContain('collectLatestItemsByShop(transactions, suggestions, vehicleMaintenance, fuelLogs)');
-    expect(appSrc).toContain('maintenanceLogs: vehicleMaintenance');
-    // [v7.6.56] The memo feeds fuel logs into the derivation too
-    // (and recomputes when they change).
-    expect(appSrc).toContain('[transactions, categories, shops, publicShops, user, vehicleMaintenance, fuelLogs]');
+    expect(hookSrc).toContain('collectLatestItemsByShop(transactions, suggestions, vehicleMaintenance, fuelLogs)');
+    expect(hookSrc).toContain('maintenanceLogs: vehicleMaintenance');
+    expect(hookSrc).toContain('[transactions, categories, shops, publicShops, user, vehicleMaintenance, fuelLogs]');
   });
 });
 

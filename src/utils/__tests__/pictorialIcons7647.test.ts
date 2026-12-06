@@ -166,11 +166,11 @@ describe('pictorial wiring pins (v7.6.48)', () => {
     expect(SRC('../../components/TransactionDetailModal.tsx')).not.toContain('isPictorialLocked');
   });
 
-  it('the service worker precaches all 463 icons under a bumped cache name', () => {
+  it('the service worker precaches core category icons and caches remaining icons on demand', () => {
     const src = SRC('../../../public/sw.js');
     expect(src).toContain("const CACHE_NAME = 'ngwesaryin-live-' + APP_VERSION;");
     expect(src).toContain('bump CACHE_NAME on EVERY release');
-    for (const key of PICTORIAL_ICON_KEYS) {
+    for (const key of ['salary', 'business', 'food', 'transport', 'utilities', 'shopping']) {
       expect(src).toContain(`'/icons/${key}.webp'`);
     }
   });

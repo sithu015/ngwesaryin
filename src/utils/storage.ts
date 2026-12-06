@@ -40,6 +40,9 @@ const __DEVICE_GLOBAL_KEYS = new Set<string>([
   'ngwe_lang',
   'ngwe_lang_picker_seen',  // [v7.4.1] first-launch flag
   'ngwe_amount_display',  // [v7.5.99] display preference, like ngwe_lang
+  'ngwe_ui_mode',
+  'ngwe_hide_balances',
+  'ngwe_tutorial_v8_seen',
 ]);
 
 export const STORAGE_SCOPE_CHANGED_EVENT = 'ngwe:storage-scope-changed';

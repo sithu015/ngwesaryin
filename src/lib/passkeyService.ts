@@ -38,7 +38,16 @@ export function isPasskeySupportedOnHost(hostname?: string, isSecureContext?: bo
       ? Boolean(window.isSecureContext)
       : false;
   if (!cleanHost || !secure) return false;
-  return PASSKEY_SUPPORTED_HOSTS.has(cleanHost);
+  if (PASSKEY_SUPPORTED_HOSTS.has(cleanHost)) return true;
+  const rawAllowedHosts =
+    typeof import.meta !== 'undefined' && import.meta.env
+      ? import.meta.env.VITE_PASSKEY_ALLOWED_HOSTS
+      : undefined;
+  const extraHosts = String(rawAllowedHosts || '')
+    .split(',')
+    .map((h) => h.trim().toLowerCase())
+    .filter(Boolean);
+  return extraHosts.includes(cleanHost);
 }
 
 export function isPasskeySupportedOnCurrentHost(): boolean {

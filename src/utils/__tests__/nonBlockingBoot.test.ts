@@ -6,15 +6,13 @@ const ROOT = resolve(__dirname, '../../..');
 const readRepoFile = (relPath: string) => readFileSync(resolve(ROOT, relPath), 'utf8');
 
 describe('Non-Blocking Mobile & iOS Standalone PWA Boot', () => {
-  it('marks external Google Fonts link non-blocking with media="print" and upgrades after load in main.tsx', () => {
+  it('avoids external blocking Google Fonts stylesheets and preserves viewport accessibility', () => {
     const html = readRepoFile('index.html');
-    expect(html).toContain('id="ngwe-google-fonts"');
-    expect(html).toContain('rel="stylesheet" media="print"');
-    expect(html).not.toContain('onload="this.media=\'all\'"');
+    expect(html).not.toContain('fonts.googleapis.com');
+    expect(html).not.toContain('user-scalable=no');
 
     const mainSrc = readRepoFile('src/main.tsx');
-    expect(mainSrc).toContain("document.getElementById('ngwe-google-fonts')");
-    expect(mainSrc).toContain("gfLink.media = 'all'");
+    expect(mainSrc).not.toContain('user-scalable=no');
     expect(mainSrc).toContain('setTimeout(() => {');
   });
 

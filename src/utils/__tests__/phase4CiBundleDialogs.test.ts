@@ -39,10 +39,10 @@ describe('Phase 4 Step 4B: Bundle, dependency hygiene & CSP font link', () => {
     expect(readRepoFile('public/sw.js')).toContain('[phase4]');
   });
 
-  it('removes inline onload handler from Google Fonts stylesheet in index.html', () => {
+  it('removes unused external Google Fonts stylesheet in index.html', () => {
     const html = readRepoFile('index.html');
     expect(html).not.toContain('onload="this.media=\'all\'"');
-    expect(html).toContain('fonts.googleapis.com/css2?family=Outfit');
+    expect(html).not.toContain('fonts.googleapis.com/css2?family=Outfit');
   });
 
   it('lazy-loads secondary modals & EducationView and avoids mixed sharedWalletService imports', () => {

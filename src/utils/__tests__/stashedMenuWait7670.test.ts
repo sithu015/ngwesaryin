@@ -19,6 +19,7 @@ import {
 const read = (rel: string) =>
   readFileSync(new URL(rel, import.meta.url), 'utf8');
 const APP_SRC = read('../../App.tsx');
+const HOOK_SRC = read('../../hooks/useShopMenuPrompts.ts');
 const SW_SRC = read('../../../public/sw.js');
 const VERSION_JSON = JSON.parse(read('../../../public/version.json'));
 
@@ -82,20 +83,21 @@ describe('stashedMenuWaitNames (v7.6.70)', () => {
 
 describe('stashed-candidate notice wiring (v7.6.70 source)', () => {
   it('App imports the pure helper', () => {
-    expect(APP_SRC).toContain('stashedMenuWaitNames,');
+    expect(APP_SRC).toContain('stashedMenuWaitNames');
+    expect(HOOK_SRC).toContain('stashedMenuWaitNames,');
   });
 
   it('the drain names an already-dismissed shop right after stashing', () => {
-    const stashIdx = APP_SRC.indexOf('stashMenuCandidate(candidate);');
+    const stashIdx = HOOK_SRC.indexOf('stashMenuCandidate(candidate);');
     expect(stashIdx).toBeGreaterThan(-1);
-    const window = APP_SRC.slice(stashIdx, stashIdx + 600);
+    const window = HOOK_SRC.slice(stashIdx, stashIdx + 600);
     expect(window).toContain('stashedMenuWaitNames(');
     expect(window).toContain('loadShopDetailDismissedKeys()');
     expect(window).toContain('showStashedMenuWaitToast(');
   });
 
   it('both details-prompt dismiss handlers name the wait for the dismissed name', () => {
-    expect(APP_SRC.split('showStashedMenuWaitToast(').length - 1).toBe(3);
+    expect(HOOK_SRC.split('showStashedMenuWaitToast(').length + APP_SRC.split('showStashedMenuWaitToast(').length - 2).toBe(3);
     const laterIdx = APP_SRC.indexOf('onLater={(name) => {');
     const laterWindow = APP_SRC.slice(laterIdx, laterIdx + 800);
     expect(laterWindow).toContain('stashedMenuWaitNames(');
@@ -107,18 +109,18 @@ describe('stashed-candidate notice wiring (v7.6.70 source)', () => {
   });
 
   it('the toast wording names the shop, in both languages', () => {
-    expect(APP_SRC).toContain(
+    expect(HOOK_SRC).toContain(
       'ဆိုင်ရဲ့ Menu Update က စောင့်နေပါတယ် — ဆိုင်အသေးစိတ် ဖြည့်ပြီးမှ Update လုပ်လို့ရပါမယ်။',
     );
-    expect(APP_SRC).toContain(
+    expect(HOOK_SRC).toContain(
       'Menu update for {0} is waiting — fill in the shop details to update it.',
     );
   });
 
   it('resolution, gating and stash semantics are untouched', () => {
-    expect(APP_SRC).toContain('resolveMenuShop(candidate.shopName,');
-    expect(APP_SRC).toContain('shouldOfferMenuUpdate({');
-    expect(APP_SRC).toContain('const stashMenuCandidate = (candidate: StashedMenuCandidate) => {');
+    expect(HOOK_SRC).toContain('resolveMenuShop(candidate.shopName,');
+    expect(HOOK_SRC).toContain('shouldOfferMenuUpdate({');
+    expect(HOOK_SRC).toContain('const stashMenuCandidate = (candidate: StashedMenuCandidate) => {');
   });
 });
 

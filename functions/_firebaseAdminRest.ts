@@ -3,6 +3,16 @@ import { base64UrlDecode, base64UrlEncode, PasskeyEnv } from './_passkeyConfig';
 export const FIREBASE_PROJECT_ID = 'ngwesaryin';
 export const FIRESTORE_DATABASE_ID = 'ai-studio-incomeexpensedeb-8b430923-ad0a-45a6-9f38-4c9cb02bcf7e';
 
+export function resolveFirebaseProjectId(env?: PasskeyEnv): string {
+  const override = (env?.FIREBASE_PROJECT_ID || '').trim();
+  return override || FIREBASE_PROJECT_ID;
+}
+
+export function resolveFirestoreDatabaseId(env?: PasskeyEnv): string {
+  const override = (env?.FIRESTORE_DATABASE_ID || '').trim();
+  return override || FIRESTORE_DATABASE_ID;
+}
+
 const FIREBASE_JWKS_URL = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
 const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const CUSTOM_TOKEN_AUD = 'https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit';
@@ -239,10 +249,11 @@ export async function verifyFirebaseIdToken(
     );
     if (!validSig) return null;
 
+    const projectId = resolveFirebaseProjectId(env);
     const claims = JSON.parse(new TextDecoder().decode(base64UrlDecode(payloadB64))) as Record<string, any>;
     const nowSec = Math.floor(Date.now() / 1000);
-    if (claims.aud !== FIREBASE_PROJECT_ID) return null;
-    if (claims.iss !== `https://securetoken.google.com/${FIREBASE_PROJECT_ID}`) return null;
+    if (claims.aud !== projectId) return null;
+    if (claims.iss !== `https://securetoken.google.com/${projectId}`) return null;
     if (typeof claims.exp !== 'number' || nowSec >= claims.exp) return null;
     if (typeof claims.sub !== 'string' || !claims.sub) return null;
 
@@ -332,7 +343,9 @@ function firestoreDocUrl(docPath: string, env?: PasskeyEnv): string {
   const origin = emuHost
     ? `http://${emuHost.replace(/^https?:\/\//, '').replace(/\/+$/, '')}`
     : 'https://firestore.googleapis.com';
-  return `${origin}/v1/projects/${FIREBASE_PROJECT_ID}/databases/${FIRESTORE_DATABASE_ID}/documents/${clean}`;
+  const projectId = resolveFirebaseProjectId(env);
+  const databaseId = resolveFirestoreDatabaseId(env);
+  return `${origin}/v1/projects/${projectId}/databases/${databaseId}/documents/${clean}`;
 }
 
 export async function firestoreGetDoc(

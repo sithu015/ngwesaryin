@@ -338,7 +338,7 @@ describe('Categories, Wallets and banners (v7.6.35)', () => {
     expect(QUOTA_SRC).toContain('View Sync Status');
     expect(QUOTA_SRC).toContain('Retry & Verify Sync');
     expect(QUOTA_SRC).toContain('Sync Status ကြည့်ရန်');
-    expect(QUOTA_SRC).toContain('write quota is exhausted');
+    expect(QUOTA_SRC).toContain('Cloud backup is paused temporarily');
   });
 });
 

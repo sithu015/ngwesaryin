@@ -24,6 +24,7 @@ import { parseMyanmarNumber } from '../utils/myanmarDigits';
 import { ShareWalletModal } from './ShareWalletModal';
 import { WalletModal } from './WalletModal';
 import { useAuth } from '../context/AuthContext';
+import { usePreferences } from '../context/PreferencesContext';
 import type { Lang } from '../utils/i18n';
 import { nameOf, pick, pickTpl } from '../utils/i18nText';
 
@@ -104,6 +105,7 @@ export const WalletsView: React.FC<WalletsViewProps> = ({
   // toggle for shared wallets (never writes includeInTotals to the
   // shared doc).
   const { user, activeWorkspaceId, updateSharedWalletScopeOverride, sharedWalletScopeOverrides } = useAuth();
+  const { hideBalances } = usePreferences();
   const [showTransferModal, setShowTransferModal] = useState(false);
   const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
   const [walletToEdit, setWalletToEdit] = useState<Wallet | null>(null);
@@ -583,29 +585,29 @@ export const WalletsView: React.FC<WalletsViewProps> = ({
             {/* [v7.5.60 S-40] DISPLAY in lakhs (input stays full kyat);
                 the exact kyat value is the title tooltip.
                 [v7.5.68 R8] leading loosened — same descender clipping as the Dashboard hero. */}
-            <div className="text-3xl sm:text-4xl font-black mt-1 tracking-tight leading-[1.4]" title={formatMMK(totalIncludedMMK)}>
-              {formatLakhs(totalIncludedMMK, lang)}
+            <div className="text-3xl sm:text-4xl font-black mt-1 tracking-tight leading-[1.4]" title={hideBalances ? undefined : formatMMK(totalIncludedMMK)}>
+              {hideBalances ? '••••' : formatLakhs(totalIncludedMMK, lang)}
             </div>
 
             {/* [v7.5.56] "Of which shared" line on the banner total. */}
             {hasSharedWallets && (
-              <div className="mt-1 text-xs font-semibold text-indigo-300" title={formatMMK(totalSharedIncludedMMK)}>
+              <div className="mt-1 text-xs font-semibold text-indigo-300" title={hideBalances ? undefined : formatMMK(totalSharedIncludedMMK)}>
                 🤝{' '}
-                {pickTpl('ယင်းအထဲက မျှဝေထားသော အကောင့်: {0}', 'of which shared: {0}', lang, formatLakhs(totalSharedIncludedMMK, lang))}
+                {pickTpl('ယင်းအထဲက မျှဝေထားသော အကောင့်: {0}', 'of which shared: {0}', lang, hideBalances ? '••••' : formatLakhs(totalSharedIncludedMMK, lang))}
               </div>
             )}
 
             {/* If some wallets are excluded, show separate breakdown badge */}
             {excludedWallets.length > 0 && (
               <div className="mt-1.5 flex items-center gap-2 flex-wrap text-xs">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-500/30 font-semibold" title={formatMMK(totalExcludedMMK)}>
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-500/30 font-semibold" title={hideBalances ? undefined : formatMMK(totalExcludedMMK)}>
                   <span>🚫</span>
                   <span>
-                    {pickTpl('သီးသန့် (မရောပါ) {0} ခု: {1}', 'Excluded (Separate) {0} wallets: {1}', lang, excludedWallets.length, formatLakhs(totalExcludedMMK, lang))}
+                    {pickTpl('သီးသန့် (မရောပါ) {0} ခု: {1}', 'Excluded (Separate) {0} wallets: {1}', lang, excludedWallets.length, hideBalances ? '••••' : formatLakhs(totalExcludedMMK, lang))}
                   </span>
                 </span>
-                <span className="text-slate-400 text-[11px]" title={formatMMK(grandTotalAllMMK)}>
-                  {pickTpl('(အကောင့်အားလုံး စုစုပေါင်း: {0})', '(Combined All: {0})', lang, formatLakhs(grandTotalAllMMK, lang))}
+                <span className="text-slate-400 text-[11px]" title={hideBalances ? undefined : formatMMK(grandTotalAllMMK)}>
+                  {pickTpl('(အကောင့်အားလုံး စုစုပေါင်း: {0})', '(Combined All: {0})', lang, hideBalances ? '••••' : formatLakhs(grandTotalAllMMK, lang))}
                 </span>
               </div>
             )}
@@ -620,10 +622,10 @@ export const WalletsView: React.FC<WalletsViewProps> = ({
                     className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white/10 backdrop-blur-xs text-xs font-semibold text-slate-200 border border-white/15"
                   >
                     <span>{info.flag}</span>
-                    <span className="text-white font-bold" title={code === 'MMK' ? formatMMK(data.total) : undefined}>
-                      {code === 'MMK' ? formatLakhs(data.total, lang) : formatCurrency(data.total, code)}
+                    <span className="text-white font-bold" title={!hideBalances && code === 'MMK' ? formatMMK(data.total) : undefined}>
+                      {hideBalances ? '••••' : code === 'MMK' ? formatLakhs(data.total, lang) : formatCurrency(data.total, code)}
                     </span>
-                    {code !== 'MMK' && (
+                    {!hideBalances && code !== 'MMK' && (
                       <span className="text-[10px] text-emerald-300 opacity-90">
                         (≈ {(data.totalMMK / 1000000).toFixed(2)}M Ks)
                       </span>
@@ -1115,11 +1117,13 @@ export const WalletsView: React.FC<WalletsViewProps> = ({
                       wallets keep their own currency format. */}
                   <div
                     className={`text-xl font-black tracking-tight leading-tight ${balanceToneClassLight(convertToMMK(wallet.balance, wallet.currency, wallet.exchangeRate))}`}
-                    title={(wallet.currency || 'MMK') === 'MMK' ? formatMMK(wallet.balance) : undefined}
+                    title={!hideBalances && (wallet.currency || 'MMK') === 'MMK' ? formatMMK(wallet.balance) : undefined}
                   >
-                    {(wallet.currency || 'MMK') === 'MMK'
-                      ? formatLakhs(wallet.balance, lang)
-                      : formatCurrency(wallet.balance, wallet.currency)}
+                    {hideBalances
+                      ? '••••'
+                      : (wallet.currency || 'MMK') === 'MMK'
+                        ? formatLakhs(wallet.balance, lang)
+                        : formatCurrency(wallet.balance, wallet.currency)}
                   </div>
 
                 {/* [v7.5.56] This-month flow (compact single line) —
@@ -1144,13 +1148,13 @@ export const WalletsView: React.FC<WalletsViewProps> = ({
                         {pick('ဒီလ', 'This month', lang)}
                       </span>
                       {inflow > 0 && (
-                        <span className="text-emerald-600 font-bold font-mono text-[11px]" title={code === 'MMK' ? formatMMK(inflow) : undefined}>↗ +{fmtFlow(inflow)}</span>
+                        <span className="text-emerald-600 font-bold font-mono text-[11px]" title={!hideBalances && code === 'MMK' ? formatMMK(inflow) : undefined}>↗ {hideBalances ? '••••' : `+${fmtFlow(inflow)}`}</span>
                       )}
                       {outflow > 0 && (
-                        <span className="text-rose-600 font-bold font-mono text-[11px]" title={code === 'MMK' ? formatMMK(outflow) : undefined}>↘ -{fmtFlow(outflow)}</span>
+                        <span className="text-rose-600 font-bold font-mono text-[11px]" title={!hideBalances && code === 'MMK' ? formatMMK(outflow) : undefined}>↘ {hideBalances ? '••••' : `-${fmtFlow(outflow)}`}</span>
                       )}
-                      <span className={'font-bold font-mono text-[11px] ' + (net >= 0 ? 'text-emerald-700' : 'text-rose-700')} title={code === 'MMK' ? formatMMK(net) : undefined}>
-                        = {net >= 0 ? '+' : '-'}{fmtFlow(Math.abs(net))}
+                      <span className={'font-bold font-mono text-[11px] ' + (net >= 0 ? 'text-emerald-700' : 'text-rose-700')} title={!hideBalances && code === 'MMK' ? formatMMK(net) : undefined}>
+                        = {hideBalances ? '••••' : `${net >= 0 ? '+' : '-'}${fmtFlow(Math.abs(net))}`}
                       </span>
                     </>
                   );

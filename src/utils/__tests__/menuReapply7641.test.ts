@@ -50,30 +50,32 @@ describe('per-row shop form wiring (v7.6.41 A)', () => {
 
 describe('menu queue + details sequencing wiring (v7.6.41 A)', () => {
   const src = SRC('../../App.tsx');
+  const hookSrc = SRC('../../hooks/useShopMenuPrompts.ts');
 
   it('candidates flow through one queue drained one prompt at a time', () => {
-    expect(src).toContain('menuCandidateQueueRef');
-    expect(src).toContain('const drainMenuQueue');
-    expect(src).toContain('const openMenuPrompt');
-    expect(src).toContain('handleShopMenuUpdateCandidates');
+    expect(hookSrc).toContain('menuCandidateQueueRef');
+    expect(hookSrc).toContain('const drainMenuQueue');
+    expect(hookSrc).toContain('const openMenuPrompt');
+    expect(hookSrc).toContain('handleShopMenuUpdateCandidates');
     expect(src).toContain('onShopMenuUpdateCandidates={handleShopMenuUpdateCandidates}');
   });
 
   it('the stash is a list and the retry iterates it', () => {
     expect(src).toContain('stashedMenuCandidatesRef');
+    expect(hookSrc).toContain('stashedMenuCandidatesRef');
     expect(src).not.toContain('stashedMenuCandidateRef.current = null');
     expect(src).not.toContain('pendingShopDetailsNameRef');
-    expect(src).toContain('for (const stashed of [...stashes])');
+    expect(hookSrc).toContain('for (const stashed of [...stashes])');
   });
 
   it('details names queue as a deduped list and flush one at a time', () => {
-    expect(src).toContain('pendingDetailsNamesRef');
+    expect(hookSrc).toContain('pendingDetailsNamesRef');
     expect(src).toContain('detailsPromptOpenRef');
     expect(src).toContain('flushPendingShopDetails');
   });
 
   it('prompt close handlers drain the queue instead of only flushing details', () => {
-    expect(src).toContain('drainMenuQueue();');
+    expect(hookSrc).toContain('drainMenuQueue();');
   });
 
   it('the shared gate is untouched: guest + public shop is refused', () => {
@@ -148,12 +150,13 @@ describe('menu re-apply button wiring (v7.6.41 B)', () => {
 
   it('App rebuilds the diff from the user transactions through the same queue', () => {
     const src = SRC('../../App.tsx');
+    const hookSrc = SRC('../../hooks/useShopMenuPrompts.ts');
     expect(src).toContain('handleReapplyShopMenu');
     expect(src).toContain('onReapplyShopMenu={handleReapplyShopMenu}');
-    expect(src).toContain('getAllItemSuggestions(transactions, categories)');
-    expect(src).toContain('collectLatestItemsByShop(transactions, suggestions, vehicleMaintenance, fuelLogs)');
-    expect(src).toContain('computeMenuDiff(');
-    expect(src).toContain('shouldOfferMenuUpdate({');
+    expect(hookSrc).toContain('getAllItemSuggestions(transactions, categories)');
+    expect(hookSrc).toContain('collectLatestItemsByShop(transactions, suggestions, vehicleMaintenance, fuelLogs)');
+    expect(hookSrc).toContain('computeMenuDiff(');
+    expect(hookSrc).toContain('shouldOfferMenuUpdate({');
   });
 });
 

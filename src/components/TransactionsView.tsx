@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {  Search, Filter, ArrowDownLeft, ArrowUpRight, Trash2, Edit2, Lock, Tag, History, ChevronLeft, ChevronRight, ChevronDown, Cloud, WifiOff, AlertTriangle, Clock, Package , ShoppingCart, Eye, EyeOff, RefreshCw } from 'lucide-react';
 import { Category, FuelLog, PlanType, SubCategory, Transaction, VehicleMaintenance, Wallet, DataScope } from '../types';
 import { formatMMK, formatLakhs, getCategoryDisplayName } from '../utils/formatters';
@@ -16,6 +16,7 @@ import { getTransactionSyncStatus } from '../utils/transactionSyncStatus';
 import { useSearchSeed } from '../hooks/useSearchSeed';
 import { syncQueue } from '../lib/syncQueue';
 import { useAuth } from '../context/AuthContext';
+import { usePreferences } from '../context/PreferencesContext';
 import { getCollaboratorPermissions } from '../utils/permissions';
 import { buildWalletMap, convertTxToMMK, getMatchingWalletIds, isWalletMatch, isTransferTransaction, isSharedWallet } from '../utils/walletBalance';
 import { isReconcileTransaction } from '../utils/financialHealth'; // [v7.6.73] Reconcile lines stay visible in the list but never enter day/month totals.
@@ -285,7 +286,11 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
   const [selectedTxForSyncModal, setSelectedTxForSyncModal] = useState<Transaction | null>(null);
   // [v7.6.45] Records-top balance card (Part D).
   // balanceHidden masks the card amounts.
+  const { hideBalances: globalHideBalances, setHideBalances: setGlobalHideBalances } = usePreferences();
   const [balanceHidden, setBalanceHidden] = useState(false);
+  useEffect(() => {
+    setBalanceHidden(globalHideBalances);
+  }, [globalHideBalances]);
   // [v7.5.55] Delete confirmation (inline dialog — this app has no shared
   // ConfirmModal component; native window.confirm is no longer used).
   const [txToDelete, setTxToDelete] = useState<Transaction | null>(null);
@@ -982,7 +987,11 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => setBalanceHidden(!balanceHidden)}
+              onClick={() => {
+                const next = !balanceHidden;
+                setBalanceHidden(next);
+                setGlobalHideBalances(next);
+              }}
               className="min-w-11 min-h-11 p-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-white transition-colors cursor-pointer flex items-center justify-center shrink-0"
               aria-label={balanceHidden ? pick('လက်ကျန်ကို ပြမည်', 'Show balance', lang) : pick('လက်ကျန်ကို ဝှက်မည်', 'Hide balance', lang)}
               title={balanceHidden ? pick('လက်ကျန်ကို ပြမည်', 'Show balance', lang) : pick('လက်ကျန်ကို ဝှက်မည်', 'Hide balance', lang)}
@@ -1446,9 +1455,9 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                     <div className="flex items-center gap-2 shrink-0">
                       <span
                         className={`font-mono font-bold text-xs sm:text-sm ${group.net >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}
-                        title={formatMMK(group.net)}
+                        title={balanceHidden ? undefined : formatMMK(group.net)}
                       >
-                        {group.net >= 0 ? '+' : ''}{formatLakhs(group.net, lang)}
+                        {balanceHidden ? '••••' : `${group.net >= 0 ? '+' : ''}${formatLakhs(group.net, lang)}`}
                       </span>
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-900">
                         {group.transactions.length} {pick('ခု', 'items', lang)}
@@ -1635,10 +1644,10 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
 
                               {/* Line 2: Amount & Wallet */}
                               <div className="flex items-center gap-2 min-w-0 flex-wrap">
-                                <span className={`font-mono font-extrabold text-[13px] sm:text-sm shrink-0 ${isIncome ? 'text-emerald-600' : 'text-rose-500'}`} title={formatMMK(amountMMK)}>
-                                  {isIncome ? `+${isMMK ? formatLakhs(amountMMK, lang) : formatCurrency(attribution.amount, wallet?.currency)}` : `-${isMMK ? formatLakhs(amountMMK, lang) : formatCurrency(attribution.amount, wallet?.currency)}`}
+                                <span className={`font-mono font-extrabold text-[13px] sm:text-sm shrink-0 ${isIncome ? 'text-emerald-600' : 'text-rose-500'}`} title={balanceHidden ? undefined : formatMMK(amountMMK)}>
+                                  {balanceHidden ? '••••' : (isIncome ? `+${isMMK ? formatLakhs(amountMMK, lang) : formatCurrency(attribution.amount, wallet?.currency)}` : `-${isMMK ? formatLakhs(amountMMK, lang) : formatCurrency(attribution.amount, wallet?.currency)}`)}
                                 </span>
-                                {wallet && wallet.currency && wallet.currency !== 'MMK' && (
+                                {!balanceHidden && wallet && wallet.currency && wallet.currency !== 'MMK' && (
                                   <span
                                     className="inline text-slate-400 text-[10px] font-mono shrink-0"
                                     title={formatMMK(amountMMK)}

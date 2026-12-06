@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { pick, pickTpl, TEMPLATE_TABLE } from '../../utils/i18nText';
-import { PAIRS } from '../i18nTables';
+import { pick, pickTpl } from '../../utils/i18nText';
+import { PAIRS, TEMPLATE_TABLE } from '../i18nTables';
 
 const SEP = '\u0000';
 const SRC = fileURLToPath(new URL('../..', import.meta.url));

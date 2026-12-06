@@ -1,14 +1,25 @@
 import { auth, isQuotaExhausted } from './firebase';
 import { Transaction } from '../types';
-import firebaseConfig from '@/firebase-applet-config.json';
+import { baseFirebaseConfig as firebaseConfig } from './firebaseClientConfig';
 
 const PROJECT_ID = firebaseConfig.projectId || 'ngwesaryin';
 const DATABASE_ID = firebaseConfig.firestoreDatabaseId || '(default)';
 
 function getFirestoreDocumentsBaseUrl(): string {
-  const useEmu = (import.meta as any)?.env?.VITE_USE_FIREBASE_EMULATOR === 'true';
-  const host = ((import.meta as any)?.env?.VITE_FIRESTORE_EMULATOR_HOST || '127.0.0.1').trim();
-  const port = Number((import.meta as any)?.env?.VITE_FIRESTORE_EMULATOR_PORT || 8181);
+  const useEmu =
+    typeof import.meta !== 'undefined' &&
+    import.meta.env &&
+    import.meta.env.VITE_USE_FIREBASE_EMULATOR === 'true';
+  const rawHost =
+    typeof import.meta !== 'undefined' && import.meta.env
+      ? import.meta.env.VITE_FIRESTORE_EMULATOR_HOST
+      : undefined;
+  const rawPort =
+    typeof import.meta !== 'undefined' && import.meta.env
+      ? import.meta.env.VITE_FIRESTORE_EMULATOR_PORT
+      : undefined;
+  const host = String(rawHost || '127.0.0.1').trim();
+  const port = Number(rawPort || 8181);
   const origin = useEmu ? `http://${host}:${port}` : 'https://firestore.googleapis.com';
   return `${origin}/v1/projects/${PROJECT_ID}/databases/${DATABASE_ID}/documents`;
 }

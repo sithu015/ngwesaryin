@@ -13,7 +13,7 @@ import {
   finishSyncOperation,
   SyncOperationLog,
 } from '../lib/syncOperationLogger';
-import firebaseConfig from '@/firebase-applet-config.json';
+import { baseFirebaseConfig as firebaseConfig } from '../lib/firebaseClientConfig';
 import type { Lang } from '../utils/i18n';
 import { pick, pickTpl } from '../utils/i18nText';
 

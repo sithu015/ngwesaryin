@@ -481,11 +481,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
       {/* HERO — [v7.5.68 R1] amount/advice leading loosened so Burmese descenders clear the pill below. [v7.5.75] p-5→p-4 and tighter mt gaps; amount size, leading and all info unchanged. [v7.6.42] p-4→p-3.5, badge/period mt tightened; amount leading untouched. */}
       <div className="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 rounded-2xl p-3.5 text-white shadow-md">
-        <div className="flex items-center gap-2">
-          <div className="text-[11px] uppercase tracking-wider text-slate-300 font-bold shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="text-[10px] sm:text-[11px] uppercase tracking-wider text-slate-300 font-bold min-w-0 truncate">
             {pick('စုစုပေါင်း လက်ကျန်', 'Total Balance', lang)}
           </div>
-          <div className="ml-auto flex items-center gap-1.5 min-w-0">
+          <div className="ml-auto flex items-center gap-1 sm:gap-1.5 shrink-0">
             {/* [v7.6.50] Period + sync moved here from the header toolbar
                 (the empty gap between the label and the eye), restyled
                 to the dark Hero. [v7.5.55] The period-dropdown
@@ -493,14 +493,14 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 period dropdown and the wallet popover never overlap.
                 The popover aligns right so it never overflows the card
                 on a phone. */}
-            <div className="relative shrink-0" ref={periodDropdownRef}>
+            <div className="relative min-w-0" ref={periodDropdownRef}>
               <button
                 type="button"
                 onClick={openPeriodDropdown}
-                className="px-2.5 py-1.5 min-h-11 text-xs font-bold rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 flex items-center gap-1.5 transition-colors cursor-pointer min-w-0"
+                className="px-2 sm:px-2.5 py-1.5 min-h-11 text-xs font-bold rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 flex items-center gap-1 sm:gap-1.5 transition-colors cursor-pointer min-w-0"
               >
                 <Calendar className="w-3.5 h-3.5 text-slate-300 shrink-0" />
-                <span className="text-white truncate">{getTimeFilterLabel(timeFilter, customRange, lang)}</span>
+                <span className="text-white truncate max-w-[96px] sm:max-w-none">{getTimeFilterLabel(timeFilter, customRange, lang)}</span>
                 <ChevronDown className="w-3 h-3 text-slate-400 shrink-0" />
               </button>
               {isPeriodDropdownOpen && (

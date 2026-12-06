@@ -26,6 +26,7 @@ import {
   isConditionalPasskeySupported,
   isPasskeySupportedOnCurrentHost,
 } from '../lib/passkeyService';
+import { formatPasskeyActionError } from '../utils/passkeyError';
 import {
   clearSavedLoginPreference,
   readSavedLoginPreference,
@@ -155,27 +156,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         if (onClose) onClose();
         return;
       }
-      if (res.error === 'NotAllowedError' || res.error === 'AbortError') {
-        setErrorMsg(
-          lang === 'my'
-            ? '⚠️ Passkey အတည်ပြုမှု ပယ်ဖျက်လိုက်ပါသည်။ Email သို့မဟုတ် Google ဖြင့်လည်း ဝင်နိုင်ပါသည်။'
-            : '⚠️ Passkey verification was cancelled. You can also sign in with Email or Google.',
-        );
-        return;
-      }
-      if (res.error === 'PASSKEY_NOT_FOUND') {
-        setErrorMsg(
-          lang === 'my'
-            ? '⚠️ ဤ Passkey နှင့် ချိတ်ဆက်ထားသော အကောင့် မတွေ့ပါ။ Email/Google ဖြင့် ဝင်ပြီး Account ထဲတွင် Passkey ထည့်ထားပါ။'
-            : '⚠️ No account linked to this passkey yet. Sign in with Email or Google and register a passkey in Account Settings.',
-        );
-        return;
-      }
-      setErrorMsg(
-        lang === 'my'
-          ? `⚠️ Passkey ဖြင့် ဝင်ရောက်၍ မရပါ (${res.error || 'error'})။`
-          : `⚠️ Passkey sign-in failed (${res.error || 'error'}).`,
-      );
+      setErrorMsg(formatPasskeyActionError(res.error, lang, 'login'));
     } finally {
       setPasskeySubmitting(false);
     }

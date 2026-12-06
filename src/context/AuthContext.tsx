@@ -30,6 +30,7 @@ import { pullCollection } from '../utils/pullResult';
 import { canonicalizeEmail, generateUuidV4 } from '../utils/identity';
 import { deleteEmailRegistryForEmail, lookupEmailRegistry, syncEmailRegistryForUser } from '../lib/emailRegistry';
 import { authenticateWithPasskey, revokeUserPasskeys } from '../lib/passkeyService';
+import { isPasskeyCancellationError, normalizePasskeyClientErrorCode } from '../utils/passkeyError';
 import { disableWebPushSubscription } from '../lib/pushSubscriptionService';
 import { clearSavedLoginPreference, readSavedLoginPreference, writeSavedLoginPreference } from '../lib/savedLoginCookie';
 import { deleteSharedWalletDoc, leaveSharedWallet } from '../lib/sharedWalletService';
@@ -1171,8 +1172,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       }
       return { success: true };
     } catch (err: any) {
-      const code = String(err?.code || err?.name || '');
-      if (code === 'AbortError' || code === 'NotAllowedError') {
+      const code = normalizePasskeyClientErrorCode(err);
+      if (isPasskeyCancellationError(code)) {
         return { success: false, error: code };
       }
       console.warn('Passkey login error:', err);
@@ -2546,6 +2547,10 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       return { success: true, deletionScheduledFor: schedule.deletionScheduledFor };
     } catch (err: any) {
       console.error('Failed to delete account:', err);
+      const passkeyCode = normalizePasskeyClientErrorCode(err);
+      if (isPasskeyCancellationError(passkeyCode)) {
+        return { success: false, error: 'REAUTH_CANCELLED' };
+      }
       const code = String(err?.code || err?.message || '');
       if (code.includes('requires-recent-login')) {
         return { success: false, error: 'REQUIRES_RECENT_LOGIN' };

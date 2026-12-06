@@ -14,6 +14,7 @@ import {
   revokeUserPasskeys,
   type UserPasskeyRecord,
 } from '../lib/passkeyService';
+import { formatPasskeyActionError, normalizePasskeyClientErrorCode } from '../utils/passkeyError';
 import { writeSavedLoginPreference } from '../lib/savedLoginCookie';
 import { useAuth } from '../context/AuthContext';
 import { resetFirestoreConnection } from '../lib/firebase';
@@ -221,15 +222,10 @@ export const AccountModal: React.FC<AccountModalProps> = ({
           : '✓ Passkey added! You can now sign in with Face ID, Touch ID, or Security Key without a password.',
       });
     } catch (err: any) {
-      const code = String(err?.code || err?.name || '');
-      const cancelled = code === 'NotAllowedError' || code === 'AbortError';
+      const code = normalizePasskeyClientErrorCode(err);
       setPasskeyMsg({
         type: 'error',
-        text: cancelled
-          ? (lang === 'my' ? '⚠️ Passkey ထည့်သွင်းမှုကို ပယ်ဖျက်လိုက်ပါသည်။' : '⚠️ Passkey setup was cancelled.')
-          : (lang === 'my'
-              ? `⚠️ Passkey ထည့်သွင်း၍ မရပါ (${err?.message || code || 'error'})။`
-              : `⚠️ Could not register passkey (${err?.message || code || 'error'}).`),
+        text: formatPasskeyActionError(code || err?.message, lang, 'register'),
       });
     } finally {
       setPasskeyBusy(false);

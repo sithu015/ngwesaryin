@@ -68,3 +68,11 @@ NgweSarYin-Handover-*.md
 
 # Backups
 *.bak-*
+
+# Local Full-Stack Dev Environment & DB Emulators / Snapshots (NEVER commit)
+.dev.vars
+workers/push-cron/.dev.vars
+.dev-db-snapshot/
+.dev-emulator-data/
+.dev-*.log
+.wrangler/

@@ -1,4 +1,4 @@
-import type { PasskeyEnv } from './_passkeyConfig';
+import { hasFirebaseAdminConfig, type PasskeyEnv } from './_passkeyConfig';
 
 export interface PushEnv extends PasskeyEnv {
   VAPID_PUBLIC_KEY?: string;
@@ -13,8 +13,7 @@ export function isPushServerConfigured(env: PushEnv): boolean {
   return Boolean(
     env.VAPID_PUBLIC_KEY?.trim() &&
       env.VAPID_PRIVATE_KEY?.trim() &&
-      env.FIREBASE_CLIENT_EMAIL?.trim() &&
-      env.FIREBASE_PRIVATE_KEY?.trim(),
+      hasFirebaseAdminConfig(env),
   );
 }
 

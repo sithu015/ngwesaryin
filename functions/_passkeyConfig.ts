@@ -2,6 +2,15 @@ export interface PasskeyEnv {
   FIREBASE_CLIENT_EMAIL?: string;
   FIREBASE_PRIVATE_KEY?: string;
   PASSKEY_CHALLENGE_SECRET?: string;
+  FIRESTORE_EMULATOR_HOST?: string;
+  FIREBASE_AUTH_EMULATOR_HOST?: string;
+}
+
+export function hasFirebaseAdminConfig(env: PasskeyEnv): boolean {
+  return Boolean(
+    env.FIRESTORE_EMULATOR_HOST?.trim() ||
+      (env.FIREBASE_CLIENT_EMAIL?.trim() && env.FIREBASE_PRIVATE_KEY?.trim()),
+  );
 }
 
 export interface PasskeyOriginConfig {

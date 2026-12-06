@@ -104,6 +104,12 @@ export default defineConfig(({ mode }) => {
     server: {
       port: 3000,
       host: '0.0.0.0',
+      proxy: {
+        '/api': {
+          target: 'http://127.0.0.1:8788',
+          changeOrigin: true,
+        },
+      },
       hmr: shouldDisableHMR ? false : {},
       watch: shouldDisableHMR
         ? null

@@ -2,6 +2,7 @@ import { verifyRegistrationResponse } from '@simplewebauthn/server';
 import type { RegistrationResponseJSON } from '@simplewebauthn/server';
 import {
   base64UrlEncode,
+  hasFirebaseAdminConfig,
   jsonResponse,
   PasskeyEnv,
   readBearerToken,
@@ -17,7 +18,7 @@ export const onRequestPost = async (context: {
 }): Promise<Response> => {
   try {
     const { request, env } = context;
-    if (!env.PASSKEY_CHALLENGE_SECRET || !env.FIREBASE_CLIENT_EMAIL || !env.FIREBASE_PRIVATE_KEY) {
+    if (!env.PASSKEY_CHALLENGE_SECRET || !hasFirebaseAdminConfig(env)) {
       return jsonResponse({ error: 'SERVER_NOT_CONFIGURED' }, 500);
     }
 
@@ -27,7 +28,7 @@ export const onRequestPost = async (context: {
     }
 
     const idToken = readBearerToken(request);
-    const verifiedUser = idToken ? await verifyFirebaseIdToken(idToken) : null;
+    const verifiedUser = idToken ? await verifyFirebaseIdToken(idToken, env) : null;
     if (!verifiedUser) {
       return jsonResponse({ error: 'UNAUTHORIZED' }, 401);
     }

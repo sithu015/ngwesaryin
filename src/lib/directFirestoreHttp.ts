@@ -5,6 +5,14 @@ import firebaseConfig from '@/firebase-applet-config.json';
 const PROJECT_ID = firebaseConfig.projectId || 'ngwesaryin';
 const DATABASE_ID = firebaseConfig.firestoreDatabaseId || '(default)';
 
+function getFirestoreDocumentsBaseUrl(): string {
+  const useEmu = (import.meta as any)?.env?.VITE_USE_FIREBASE_EMULATOR === 'true';
+  const host = ((import.meta as any)?.env?.VITE_FIRESTORE_EMULATOR_HOST || '127.0.0.1').trim();
+  const port = Number((import.meta as any)?.env?.VITE_FIRESTORE_EMULATOR_PORT || 8181);
+  const origin = useEmu ? `http://${host}:${port}` : 'https://firestore.googleapis.com';
+  return `${origin}/v1/projects/${PROJECT_ID}/databases/${DATABASE_ID}/documents`;
+}
+
 /**
  * Converts a JS object/Transaction into Firestore REST API fields format
  */
@@ -119,7 +127,7 @@ export async function pushTransactionsDirectHttp(
       idToken = await auth.currentUser.getIdToken(true);
     }
 
-    const baseUrl = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/${DATABASE_ID}/documents/users/${uid}/transactions`;
+    const baseUrl = `${getFirestoreDocumentsBaseUrl()}/users/${uid}/transactions`;
     const succeededIds: string[] = [];
     let quotaExceeded = false;
     let lastFailureReason = '';
@@ -219,7 +227,7 @@ export async function deleteTransactionDirectHttp(
       idToken = await auth.currentUser.getIdToken(true);
     }
 
-    const url = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/${DATABASE_ID}/documents/users/${uid}/transactions/${encodeURIComponent(txId)}`;
+    const url = `${getFirestoreDocumentsBaseUrl()}/users/${uid}/transactions/${encodeURIComponent(txId)}`;
 
     const controller = new AbortController();
     const timeoutTimer = setTimeout(() => controller.abort(), 12000);
@@ -270,7 +278,7 @@ export async function deleteDocumentDirectHttp(
       .split('/')
       .map((seg) => encodeURIComponent(seg))
       .join('/');
-    const url = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/${DATABASE_ID}/documents/${encodedPath}`;
+    const url = `${getFirestoreDocumentsBaseUrl()}/${encodedPath}`;
 
     const controller = new AbortController();
     const timeoutTimer = setTimeout(() => controller.abort(), 12000);
@@ -313,7 +321,7 @@ export async function pushSharedTransactionDirectHttp(
       idToken = await auth.currentUser.getIdToken(true);
     }
 
-    const baseUrl = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/${DATABASE_ID}/documents/sharedWallets/${encodeURIComponent(sharedDocId)}/transactions`;
+    const baseUrl = `${getFirestoreDocumentsBaseUrl()}/sharedWallets/${encodeURIComponent(sharedDocId)}/transactions`;
 
     const fields: Record<string, any> = {};
     const updateMasks: string[] = [];
@@ -382,7 +390,7 @@ export async function deleteSharedTransactionDirectHttp(
       idToken = await auth.currentUser.getIdToken(true);
     }
 
-    const url = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/${DATABASE_ID}/documents/sharedWallets/${encodeURIComponent(sharedDocId)}/transactions/${encodeURIComponent(txId)}`;
+    const url = `${getFirestoreDocumentsBaseUrl()}/sharedWallets/${encodeURIComponent(sharedDocId)}/transactions/${encodeURIComponent(txId)}`;
 
     const controller = new AbortController();
     const timeoutTimer = setTimeout(() => controller.abort(), 12000);

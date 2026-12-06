@@ -35,7 +35,7 @@ export const onRequestPost = async (context: {
 
     if (purpose === 'reauth') {
       const idToken = readBearerToken(request);
-      const verifiedUser = idToken ? await verifyFirebaseIdToken(idToken) : null;
+      const verifiedUser = idToken ? await verifyFirebaseIdToken(idToken, env) : null;
       if (!verifiedUser) {
         return jsonResponse({ error: 'UNAUTHORIZED' }, 401);
       }

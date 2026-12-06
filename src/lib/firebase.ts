@@ -1,6 +1,7 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider } from 'firebase/auth';
+import { connectAuthEmulator, getAuth, GoogleAuthProvider } from 'firebase/auth';
 import {
+  connectFirestoreEmulator,
   initializeFirestore,
   getFirestore,
   persistentLocalCache,
@@ -170,6 +171,25 @@ export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({
   prompt: 'select_account',
 });
+
+// [dev-local] Connect Auth & Firestore to local Firebase Emulators when enabled
+if ((import.meta as any)?.env?.VITE_USE_FIREBASE_EMULATOR === 'true') {
+  const firestoreHost = ((import.meta as any)?.env?.VITE_FIRESTORE_EMULATOR_HOST || '127.0.0.1').trim();
+  const firestorePort = Number((import.meta as any)?.env?.VITE_FIRESTORE_EMULATOR_PORT || 8181);
+  const authUrl = ((import.meta as any)?.env?.VITE_AUTH_EMULATOR_URL || 'http://127.0.0.1:9099').trim();
+  try {
+    connectFirestoreEmulator(db, firestoreHost, firestorePort);
+    connectAuthEmulator(auth, authUrl, { disableWarnings: true });
+    if (typeof window !== 'undefined') {
+      console.log('[firebase.ts] Connected to local Firebase Emulators:', {
+        firestore: `${firestoreHost}:${firestorePort}`,
+        auth: authUrl,
+      });
+    }
+  } catch (emuErr) {
+    console.warn('[firebase.ts] Emulator connection skipped/already active:', emuErr);
+  }
+}
 
 // Helper to refresh Firestore connection if VPN toggles
 export async function resetFirestoreConnection() {

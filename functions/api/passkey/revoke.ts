@@ -1,4 +1,5 @@
 import {
+  hasFirebaseAdminConfig,
   jsonResponse,
   PasskeyEnv,
   readBearerToken,
@@ -17,12 +18,12 @@ export const onRequestPost = async (context: {
 }): Promise<Response> => {
   try {
     const { request, env } = context;
-    if (!env.FIREBASE_CLIENT_EMAIL || !env.FIREBASE_PRIVATE_KEY) {
+    if (!hasFirebaseAdminConfig(env)) {
       return jsonResponse({ error: 'SERVER_NOT_CONFIGURED' }, 500);
     }
 
     const idToken = readBearerToken(request);
-    const verifiedUser = idToken ? await verifyFirebaseIdToken(idToken) : null;
+    const verifiedUser = idToken ? await verifyFirebaseIdToken(idToken, env) : null;
     if (!verifiedUser) {
       return jsonResponse({ error: 'UNAUTHORIZED' }, 401);
     }

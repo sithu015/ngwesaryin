@@ -67,6 +67,23 @@ export async function createFirebaseCustomToken(
   additionalClaims: Record<string, unknown> = {},
   nowSeconds: number = Math.floor(Date.now() / 1000),
 ): Promise<string> {
+  if (env.FIREBASE_AUTH_EMULATOR_HOST) {
+    const h = base64UrlEncode(new TextEncoder().encode(JSON.stringify({ alg: 'none', typ: 'JWT' })));
+    const p = base64UrlEncode(
+      new TextEncoder().encode(
+        JSON.stringify({
+          iss: 'firebase-auth-emulator@example.com',
+          sub: 'firebase-auth-emulator@example.com',
+          aud: CUSTOM_TOKEN_AUD,
+          iat: nowSeconds,
+          exp: nowSeconds + 3600,
+          uid,
+          claims: additionalClaims,
+        }),
+      ),
+    );
+    return `${h}.${p}.`;
+  }
   const clientEmail = (env.FIREBASE_CLIENT_EMAIL || '').trim();
   const privateKey = env.FIREBASE_PRIVATE_KEY || '';
   if (!clientEmail || !privateKey) {
@@ -84,6 +101,9 @@ export async function createFirebaseCustomToken(
 }
 
 export async function getGoogleAdminAccessToken(env: PasskeyEnv): Promise<string> {
+  if (env.FIRESTORE_EMULATOR_HOST) {
+    return 'owner';
+  }
   const clientEmail = (env.FIREBASE_CLIENT_EMAIL || '').trim();
   const privateKey = env.FIREBASE_PRIVATE_KEY || '';
   if (!clientEmail || !privateKey) {
@@ -149,8 +169,40 @@ async function getFirebasePublicKeys(forceRefresh = false): Promise<JsonWebKeyWi
   return keys;
 }
 
-export async function verifyFirebaseIdToken(idToken: string): Promise<VerifiedIdToken | null> {
+export async function verifyFirebaseIdToken(
+  idToken: string,
+  env?: PasskeyEnv,
+): Promise<VerifiedIdToken | null> {
   if (!idToken || typeof idToken !== 'string') return null;
+
+  if (env?.FIREBASE_AUTH_EMULATOR_HOST) {
+    try {
+      const host = env.FIREBASE_AUTH_EMULATOR_HOST.replace(/^https?:\/\//, '').replace(/\/+$/, '');
+      const res = await fetch(
+        `http://${host}/identitytoolkit.googleapis.com/v1/accounts:lookup?key=dev-emulator`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ idToken }),
+        },
+      );
+      if (!res.ok) return null;
+      const data = (await res.json()) as {
+        users?: Array<{ localId?: string; email?: string; displayName?: string; emailVerified?: boolean }>;
+      };
+      const u = data.users?.[0];
+      if (!u?.localId) return null;
+      return {
+        uid: u.localId,
+        email: typeof u.email === 'string' ? u.email : '',
+        name: typeof u.displayName === 'string' ? u.displayName : '',
+        emailVerified: Boolean(u.emailVerified),
+      };
+    } catch {
+      return null;
+    }
+  }
+
   const parts = idToken.split('.');
   if (parts.length !== 3) return null;
   const [headerB64, payloadB64, sigB64] = parts;
@@ -274,9 +326,13 @@ function encodeFirestoreFields(obj: Record<string, unknown>): Record<string, Fir
   return fields;
 }
 
-function firestoreDocUrl(docPath: string): string {
+function firestoreDocUrl(docPath: string, env?: PasskeyEnv): string {
   const clean = docPath.replace(/^\/+/, '');
-  return `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/${FIRESTORE_DATABASE_ID}/documents/${clean}`;
+  const emuHost = (env?.FIRESTORE_EMULATOR_HOST || '').trim();
+  const origin = emuHost
+    ? `http://${emuHost.replace(/^https?:\/\//, '').replace(/\/+$/, '')}`
+    : 'https://firestore.googleapis.com';
+  return `${origin}/v1/projects/${FIREBASE_PROJECT_ID}/databases/${FIRESTORE_DATABASE_ID}/documents/${clean}`;
 }
 
 export async function firestoreGetDoc(
@@ -284,7 +340,7 @@ export async function firestoreGetDoc(
   docPath: string,
 ): Promise<Record<string, any> | null> {
   const token = await getGoogleAdminAccessToken(env);
-  const res = await fetch(firestoreDocUrl(docPath), {
+  const res = await fetch(firestoreDocUrl(docPath, env), {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (res.status === 404) return null;
@@ -302,7 +358,7 @@ export async function firestoreSetDoc(
   mergeFields?: string[],
 ): Promise<void> {
   const token = await getGoogleAdminAccessToken(env);
-  const url = new URL(firestoreDocUrl(docPath));
+  const url = new URL(firestoreDocUrl(docPath, env));
   if (mergeFields && mergeFields.length > 0) {
     for (const f of mergeFields) {
       url.searchParams.append('updateMask.fieldPaths', f);
@@ -324,7 +380,7 @@ export async function firestoreSetDoc(
 
 export async function firestoreDeleteDoc(env: PasskeyEnv, docPath: string): Promise<void> {
   const token = await getGoogleAdminAccessToken(env);
-  const res = await fetch(firestoreDocUrl(docPath), {
+  const res = await fetch(firestoreDocUrl(docPath, env), {
     method: 'DELETE',
     headers: { Authorization: `Bearer ${token}` },
   });
@@ -339,7 +395,7 @@ export async function firestoreListCollection(
   collectionPath: string,
 ): Promise<Array<{ id: string; data: Record<string, any> }>> {
   const token = await getGoogleAdminAccessToken(env);
-  const res = await fetch(`${firestoreDocUrl(collectionPath)}?pageSize=50`, {
+  const res = await fetch(`${firestoreDocUrl(collectionPath, env)}?pageSize=50`, {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (res.status === 404) return [];
@@ -364,7 +420,7 @@ export async function firestoreListCollectionAll(
   const out: Array<{ id: string; data: Record<string, any> }> = [];
   let pageToken = '';
   while (out.length < maxDocs) {
-    const url = new URL(firestoreDocUrl(collectionPath));
+    const url = new URL(firestoreDocUrl(collectionPath, env));
     url.searchParams.set('pageSize', String(pageSize));
     if (pageToken) url.searchParams.set('pageToken', pageToken);
     const res = await fetch(url.toString(), {

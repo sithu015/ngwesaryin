@@ -12,6 +12,7 @@ import { formatMMK } from '../utils/formatters';
 import { parseMyanmarNumber } from '../utils/myanmarDigits';
 import { CategoryTile } from './CategoryIcon';
 import { HeadingInfoButton, useHeadingInfo } from './HeadingInfo';
+import { SmartDismissibleTip } from './help/SmartDismissibleTip';
 import type { Lang } from '../utils/i18n';
 import { nameOf, pick, pickTpl } from '../utils/i18nText';
 
@@ -354,9 +355,15 @@ export const BudgetModal: React.FC<BudgetModalProps> = ({
                     );
                   })}
                 </div>
-                <p className="text-[11px] text-slate-500">
-                  {pick('💡 ကဏ္ဍ အမျိုးမျိုး ရွေးချယ်နိုင်သည် — ရွေးထားသော ကဏ္ဍအားလုံး၏ သုံးစွဲမှုကို ပေါင်းပြီး ဘတ်ဂျက်တစ်ခုတည်းဖြင့် ထိန်းချုပ်ပါမည်။ ကဏ္ဍတစ်ခုသည် ဘတ်ဂျက်တစ်ခုတွင်သာ ပါဝင်နိုင်သည်။', '💡 You can select multiple categories — spending across all selected categories is controlled by this one budget. Each category can belong to only one budget.', lang)}
-                </p>
+                <SmartDismissibleTip
+                  tipId="budget_multi_category"
+                  lang={lang}
+                  text={pick(
+                    'ကဏ္ဍ အမျိုးမျိုး ရွေးချယ်နိုင်သည် — ရွေးထားသော ကဏ္ဍအားလုံး၏ သုံးစွဲမှုကို ပေါင်းပြီး ဘတ်ဂျက်တစ်ခုတည်းဖြင့် ထိန်းချုပ်ပါမည်။ ကဏ္ဍတစ်ခုသည် ဘတ်ဂျက်တစ်ခုတွင်သာ ပါဝင်နိုင်သည်။',
+                    'You can select multiple categories — spending across all selected categories is controlled by this one budget. Each category can belong to only one budget.',
+                    lang
+                  )}
+                />
               </div>
             )}
             {isGeneral && (

@@ -298,6 +298,7 @@ export default function App() {
     tutorialOpen,
     hasSeenTutorial,
     openTutorial,
+    markTutorialSeen,
     defaultStartTab,
     defaultQuickEntryType,
   } = usePreferences();
@@ -3296,9 +3297,20 @@ export default function App() {
 
   const tutorialAutoShownRef = useRef(false);
   useEffect(() => {
+    // Wait until the user actually enters the app (signed-in or Guest) so we
+    // never interrupt LoginScreen. Returning users who already have existing
+    // records/debts/budgets are silently graduated and never lectured again.
+    if (loading || (!user && !isGuestSession)) return;
+    const hasExistingHistory =
+      transactions.length > 0 || debts.length > 0 || budgets.length > 0;
+    if (hasExistingHistory) {
+      if (!hasSeenTutorial) {
+        markTutorialSeen();
+      }
+      return;
+    }
     if (
       !tutorialAutoShownRef.current &&
-      !loading &&
       !overlayPickerOpen &&
       !isLocked &&
       !hasSeenTutorial &&
@@ -3308,7 +3320,21 @@ export default function App() {
       tutorialAutoShownRef.current = true;
       openTutorial();
     }
-  }, [loading, overlayPickerOpen, isLocked, hasSeenTutorial, isAuthModalOpen, isTxModalOpen, openTutorial]);
+  }, [
+    loading,
+    user,
+    isGuestSession,
+    transactions.length,
+    debts.length,
+    budgets.length,
+    overlayPickerOpen,
+    isLocked,
+    hasSeenTutorial,
+    isAuthModalOpen,
+    isTxModalOpen,
+    openTutorial,
+    markTutorialSeen,
+  ]);
 
 
 

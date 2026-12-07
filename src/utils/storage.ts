@@ -44,6 +44,7 @@ const __DEVICE_GLOBAL_KEYS = new Set<string>([
   'ngwe_ui_mode',
   'ngwe_hide_balances',
   'ngwe_tutorial_v8_seen',
+  'ngwe_dismissed_tips',
   'ngwe_default_tab',
   'ngwe_quick_entry_default',
 ]);

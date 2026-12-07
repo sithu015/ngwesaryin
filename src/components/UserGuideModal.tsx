@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { X, BookOpen, Search, Sparkles, CheckCircle2, Wallet, ArrowLeftRight, HandCoins, PieChart, Cloud, ShieldCheck, Lock, Smartphone, HelpCircle, Plus, RefreshCw, TrendingUp, FileSpreadsheet, Zap, Users, KeyRound, ShieldAlert, LogOut, UserPlus, Layers, Activity, Database, Crown, Tags, Car, Store, GraduationCap, MessageCircle } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { X, BookOpen, Search, Sparkles, CheckCircle2, Wallet, ArrowLeftRight, HandCoins, PieChart, Cloud, ShieldCheck, Lock, Smartphone, HelpCircle, Plus, RefreshCw, TrendingUp, FileSpreadsheet, Zap, Users, KeyRound, ShieldAlert, LogOut, UserPlus, Layers, Activity, Database, Crown, Tags, Car, Store, GraduationCap, MessageCircle, Settings } from 'lucide-react';
 import { FortuneLogo, LogoStyle } from './FortuneLogo';
 import { getOfficialAppUrl } from '../lib/appUrl';
 import type { Lang } from '../utils/i18n';
@@ -37,12 +37,22 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
     shared_wallets: 'wallets',
     budgets: 'budget',
     plans: 'plans',
+    settings: 'settings',
     categories: 'categories',
     vehicles: 'vehicles',
     shops: 'shops',
     education: 'education',
     feedback: 'feedback',
   };
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -120,6 +130,12 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
       desc: pick('အကြံပြုချက် ပေးပို့ခြင်းနှင့် အဆင့်သတ်မှတ်ခြင်း', 'Sending feedback & ratings', lang),
     },
     {
+      id: 'settings',
+      icon: Settings,
+      title: pick('ဆက်တင်နှင့် စိတ်ကြိုက်ပြင်ဆင်မှု', 'Settings & Customization', lang),
+      desc: pick('ဘာသာစကား၊ Theme၊ စာရင်းပြပုံနှင့် Backup', 'Language, Theme, Defaults & Backups', lang),
+    },
+    {
       id: 'cloud_security',
       icon: Cloud,
       title: pick('Cloud Sync & PIN Lock', 'Cloud Sync & Security', lang),
@@ -142,15 +158,15 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
   const guideTopics = [
     {
       categoryId: 'getting_started',
-      title: pick('၁။ Google အကောင့် သို့မဟုတ် Guest Mode ရွေးချယ်ခြင်း', '1. Choosing Google Sign-In or Guest Mode', lang),
+      title: pick('၁။ Google, Email, Passkey သို့မဟုတ် Guest Mode ရွေးချယ်ခြင်း', '1. Choosing Sign-In or Guest Mode', lang),
       icon: Sparkles,
       steps: lang === 'my' ? [
-        'အက်ပလီကေးရှင်း စတင်ဖွင့်ချိန်တွင် Google Sign-In သို့မဟုတ် Guest Mode ကို ရွေးချယ်နိုင်ပါသည်။',
-        'Google Sign-In: စာရင်းဒေတာများကို Google Cloud ပေါ်တွင် အလိုအလျောက် အမြဲ သိမ်းဆည်းပေးမည်ဖြစ်ပြီး ဖုန်းပြောင်းသုံးသော်လည်း ဒေတာမပျောက်ပါ။',
+        'အက်ပလီကေးရှင်း စတင်ဖွင့်ချိန်တွင် Google, Email/Password, Passkey သို့မဟုတ် Guest Mode ကို ရွေးချယ်နိုင်ပါသည်။',
+        'Google / Email / Passkey ဖြင့် ဝင်ထားပါက အင်တာနက်ရှိချိန်တွင် စာရင်းဒေတာများကို Cloud ပေါ်သို့ Sync လုပ်သိမ်းဆည်းပေးသဖြင့် စက်ပြောင်းသုံးသည့်အခါ ပြန်လည်ရယူနိုင်ပါသည်။',
         'Guest Mode: အကောင့်ဖွင့်ရန် မလိုဘဲ စက်ထဲ၌သာ အလွယ်တကူ စမ်းသုံးနိုင်ပါသည်။ Guest အဖြစ် သုံးထားသော စာရင်းများသည် စက်ထဲမှာသာ ရှိပြီး၊ နောက်မှ Google/Email အကောင့်ဖြင့် ဝင်လိုက်လျှင် အကောင့်အသစ်သို့ ပြောင်းသွားကာ Guest စာရင်းများ ထိုအကောင့်မှာ မပေါ်ပါ (Guest အဖြစ် ပြန်ဝင်လျှင် ပြန်မြင်ရပါမည်)။',
       ] : [
-        'Choose between Google Sign-In or Guest Mode on launch.',
-        'Google Sign-In: Automatically syncs data securely to Google Cloud across devices.',
+        'Choose between Google Sign-In, Email/Password, Passkey, or Guest Mode on launch.',
+        'Signed-in Accounts: Entries save on-device immediately and sync to your cloud account when internet is available so you can restore on another device.',
         'Guest Mode: Try the app without an account — data stays on this device only, with limits (see the Plans & Premium section). Signing in later with Google/Email moves you to a new account; your guest records will not show there (sign out and continue as guest to see them again).',
       ],
     },
@@ -160,12 +176,12 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
       icon: Smartphone,
       steps: lang === 'my' ? [
         'Browser မလိုအပ်ဘဲ ဖုန်း HomeScreen သို့မဟုတ် Desktop တွင် သီးသန့် အက်ပလီကေးရှင်းအဖြစ် ထည့်သွင်း သုံးစွဲနိုင်ပါသည်။',
-        'Sidebar အောက်ခြေရှိ အကောင့်ကတ်ဘေးက "App သွင်းမည်" ခလုတ် (သို့မဟုတ် အကောင့် (Account) စာမျက်နှာထဲက "App သွင်းမည်" ခလုတ်) ကို နှိပ်ပါ။',
-        'အင်တာနက် မရှိသည့် အချိန်များတွင်လည်း အော့ဖ်လိုင်း (Offline) အပြည့်အဝ သုံးစွဲနိုင်ပါသည်။',
+        'Mobile Sidebar အပေါ်ကတ်ဘေးရှိ "App သွင်းမည်" ခလုတ် (သို့မဟုတ် Settings -> အဆင့်မြင့် -> Install App) ကို နှိပ်ပါ။',
+        'အင်တာနက် မရှိသည့် အချိန်များတွင်လည်း စာရင်းမှတ်ခြင်းနှင့် ကြည့်ရှုခြင်းများကို Offline သုံးနိုင်ပြီး Cloud Sync နှင့် ငွေလဲနှုန်း စသည့် ဝန်ဆောင်မှုများအတွက် အင်တာနက် လိုအပ်ပါသည်။',
       ] : [
         'Install NgweSarYin directly to your Phone or Computer home screen as a standalone PWA app.',
-        'Tap "App သွင်းမည်" (Install) next to your account card at the bottom of the Sidebar — or the same "App သွင်းမည်" button inside the Account page.',
-        'Works 100% offline without active internet connection.',
+        'Tap "App သွင်းမည်" (Install) next to your account card in the Mobile Sidebar — or use Install App under Settings -> Advanced.',
+        'Record logging and browsing work offline on cached data; Cloud Sync, sign-in, and currency rate updates require an internet connection.',
       ],
     },
     {
@@ -173,12 +189,12 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
       title: pick('၁။ ဝင်ငွေ / ထွက်ငွေ စာရင်းသစ် ရေးသွင်းပုံ', '1. Recording Incomes & Expenses', lang),
       icon: Plus,
       steps: lang === 'my' ? [
-        'အောက်ခြေ အလယ်က ရွှေဒင်္ဂါး (Coin) ခလုတ်၊ Dashboard ပေါ်က "ဝင်ငွေ" / "ထွက်ငွေ" ခလုတ်၊ သို့မဟုတ် ဝင်ငွေ/ထွက်ငွေ စာမျက်နှာက "ထည့်မည်" ခလုတ်ကို နှိပ်ပါ။',
+        'အောက်ခြေ အလယ်က "+" ခလုတ်၊ Dashboard ပေါ်က "ဝင်ငွေ" / "ထွက်ငွေ" ခလုတ်၊ Desktop ဘေးဘားရှိ "+ မှတ်တမ်းသစ်" (သို့) စာရင်း စာမျက်နှာက "ထည့်မည်" ခလုတ်ကို နှိပ်ပါ။',
         'ဝင်ငွေ (Income) သို့မဟုတ် ထွက်ငွေ (Expense) အမျိုးအစားကို ရွေးပါ။',
         'ပမာဏ၊ အကြောင်းအရာ၊ ကဏ္ဍ (Category) နှင့် အသုံးပြုသည့် ပိုက်ဆံအိတ် (Wallet) တို့ကို ရွေးချယ်ပါ။',
         'လိုအပ်ပါက ရက်စွဲပြောင်းခြင်း၊ မှတ်စုရေးခြင်းနှင့် ကဏ္ဍခွဲများ (Subcategories) ကို ထည့်သွင်းနိုင်ပါသည်။',
       ] : [
-        'Tap the gold coin button in the centre of the bottom bar, the "Income" / "Expense" buttons on the Dashboard, or the "Add" button on the Transactions page.',
+        'Tap the green "+" button in the bottom bar, the "Income" / "Expense" buttons on Home, "+ New Record" in the Desktop rail, or "Add" on the Records page.',
         'Select Income or Expense transaction type.',
         'Enter amount, title, category, and target wallet.',
         'Optionally customize transaction date, subcategory, and detailed notes.',
@@ -301,13 +317,13 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
       steps: lang === 'my' ? [
         'ပိုက်ဆံအိတ်များ (Wallets) စာမျက်နှာတွင် မိမိမျှဝေလိုသော Wallet ကတ်ပေါ်ရှိ "UserPlus (+လူပုံ)" ခလုတ်ကို နှိပ်ပါ။',
         'ဖိတ်ခေါ်လိုသော မိသားစုဝင်၊ မိတ်ဆွေ သို့မဟုတ် စီးပွားရေးလုပ်ဖော်ကိုင်ဖက်၏ Google အကောင့် Gmail လိပ်စာ (ဥပမာ- partner@gmail.com) ကို ရိုက်ထည့်၍ "ဖိတ်ခေါ်မည်" ကို နှိပ်ပါ။',
-        'ဖိတ်ခေါ်ခံရသူသည် ၎င်း၏ Google အကောင့်ဖြင့် အက်ပ်အတွင်း Sign-In ဝင်ထားပါက ၎င်း၏ ပိုက်ဆံအိတ်စာရင်းတွင် ထို Shared Wallet အလိုအလျောက် ပေါ်လာမည်ဖြစ်ပါသည်။',
-        'စာရင်းသွင်းမှုများနှင့် လက်ကျန်ငွေများသည် Real-time Cloud Sync စနစ်ဖြင့် အချိန်နှင့်တပြေးညီ နှစ်ဦးစလုံးထံ ချက်ချင်း ရောက်ရှိပါမည်။',
+        'ဖိတ်ခေါ်ခံရသူသည် ၎င်း၏ Google အကောင့်ဖြင့် အက်ပ်အတွင်း Sign-In ဝင်ထားပါက ၎င်း၏ ပိုက်ဆံအိတ်စာရင်းတွင် ထို Shared Wallet ပေါ်လာမည်ဖြစ်ပါသည်။',
+        'အွန်လိုင်း ချိတ်ဆက်ထားချိန်တွင် စာရင်းသွင်းမှုများနှင့် လက်ကျန်ငွေများသည် Cloud Sync စနစ်ဖြင့် အဖွဲ့ဝင်များထံ Update ဖြစ်ပေါ်ပါမည်။',
       ] : [
         'On the Wallets view, click the UserPlus (+Person) icon on any wallet card you wish to share.',
         'Enter the collaborator\'s Google Gmail address (e.g. partner@gmail.com) and click "Invite".',
-        'When the collaborator signs into the app with that Google email, the shared wallet automatically appears in their wallet list.',
-        'All transactions and balance updates sync in real-time across both devices via Google Cloud.',
+        'When the collaborator signs into the app with that Google email, the shared wallet appears in their wallet list.',
+        'Transactions and balance updates synchronize across signed-in devices via Google Cloud whenever online.',
       ],
     },
     {
@@ -487,11 +503,11 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
       title: pick('၁။ ပညာပေး ဆောင်းပါးများ ဖတ်ရှုခြင်း', '1. Reading Financial Literacy Articles', lang),
       icon: GraduationCap,
       steps: lang === 'my' ? [
-        'Home က Quick Access က "ပညာပေး" ကို ဖွင့်လျှင် ငွေကြေး ပညာပေး ဆောင်းပါးများကို ဖတ်နိုင်သည်။',
+        'Desktop ဘေးဘား (သို့) Mobile မီနူးမှ "ပညာပေး" ကို ဖွင့်လျှင် ငွေကြေး ပညာပေး ဆောင်းပါးများကို ဖတ်နိုင်သည်။',
         'ဆောင်းပါးများကို အမျိုးအစားအလိုက် ရွေးဖတ်နိုင်ပြီး၊ ရှာဖွေနိုင်ကာ၊ ကြိုက်သော ဆောင်းပါးကို Bookmark သိမ်းထားနိုင်သည်။',
         'ဆောင်းပါးတိုင်းတွင် အဓိက မှတ်သားဖွယ်ရာများ (Key Takeaways) ပါဝင်သည်။',
       ] : [
-        'Open "Learn" from the Home Quick Access tiles to read financial literacy articles.',
+        'Open "Learn" from the Desktop navigation rail or Mobile menu to read financial literacy articles.',
         'Browse by category, search articles, and bookmark the ones you like.',
         'Every article ends with key takeaways.',
       ],
@@ -501,39 +517,55 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
       title: pick('၁။ အကြံပြုချက် ပေးပို့ခြင်း', '1. Sending Feedback', lang),
       icon: MessageCircle,
       steps: lang === 'my' ? [
-        'Home က Quick Access က "အကြံပြုချက်" ကို ဖွင့်လျှင် အက်ပ်အပေါ် အကြံပြုချက် ပေးနိုင်သည်။',
+        'Desktop ဘေးဘား (သို့) Mobile မီနူးမှ "အကြံပြုချက်" ကို ဖွင့်လျှင် အက်ပ်အပေါ် အကြံပြုချက် ပေးနိုင်သည်။',
         'ကြယ် (Star) ၁–၅ လုံးဖြင့် အဆင့်သတ်မှတ်ပြီး၊ အမျိုးအစားရွေးကာ၊ စာဖြင့် အကြံပြုချက် ရေးပို့နိုင်သည်။',
         'ပေးပို့ပြီးသော အကြံပြုချက်များနှင့် Admin ၏ အကြောင်းပြန်ချက်များကို ထိုစာမျက်နှာတွင် ပြန်ကြည့်နိုင်သည်။',
       ] : [
-        'Open "Feedback" from the Home Quick Access tiles to share feedback about the app.',
+        'Open "Feedback" from the Desktop navigation rail or Mobile menu to share feedback about the app.',
         'Rate with 1–5 stars, pick a category, and write your feedback.',
-        'You can review your submitted feedback and the Admin replies on the same page.',
+        'You can review your submitted feedback and Admin replies on the same page.',
+      ],
+    },
+    {
+      categoryId: 'settings',
+      title: pick('၁။ ဆက်တင် ၄ မျိုး ခွဲခြားစီမံခြင်း (Settings Hub)', '1. Organized 4-Tab Settings Hub', lang),
+      icon: Settings,
+      steps: lang === 'my' ? [
+        'အထွေထွေ (General): စက်ဘာသာစကား Auto/Manual ပြောင်းခြင်း၊ နေ့စဉ် သတိပေးချက်နှင့် PIN လုံခြုံရေးများ ထားရှိပါသည်။',
+        'စိတ်ကြိုက် (Customize): Light/Dark Mode၊ စတင်ဖွင့်မည့် စာမျက်နှာ၊ Quick Entry ပုံသေအမျိုးအစား၊ Lucky Logo နှင့် Vehicles/Shops module ဖွင့်/ပိတ်တို့ ပါဝင်သည်။',
+        'ချိန်ညှိမှု (Configuration) & အဆင့်မြင့် (Advanced): သိန်း/ကျပ် ပြသပုံ (Lakh/Kyat)၊ နေ့စဉ်သုံးစွဲမှု ကန့်သတ်ချက်၊ Sync Health၊ Backup Export/Import နှင့် Tour ပြန်ကြည့်ခြင်းတို့ ပါဝင်သည်။',
+      ] : [
+        'General: Manage device auto-detected or manual language, daily reminders, and PIN shortcuts.',
+        'Customize: Switch Light/Dark mode, choose default start screen & entry type, toggle Lucky Logo, and enable/hide Vehicles or Shops.',
+        'Configuration & Advanced: Configure Lakh/Kyat display, daily spending limit, Sync Health, Backup Export/Import, and Replay Starter Tour.',
       ],
     },
     {
       categoryId: 'cloud_security',
-      title: pick('၁။ Google Cloud Auto Sync & Excel Export', '1. Cloud Sync & Excel Data Export', lang),
+      title: pick('၁။ Cloud Auto Sync နှင့် CSV / Excel / PDF Export', '1. Cloud Sync & Export Options', lang),
       icon: FileSpreadsheet,
       steps: lang === 'my' ? [
-        'Google Sign-In ဝင်ထားသူများ၏ စာရင်းများအားလုံးသည် Cloud မမ်မိုရီ ပေါ်သို့ အလိုအလျောက် အမြဲ သိမ်းဆည်းပေးပါသည်။',
-        '"အစီရင်ခံစာ" (Reports) Tab ထဲက "Excel / CSV ထုတ်ယူမည်" ခလုတ်ဖြင့် စာရင်းများကို Excel/CSV ဖိုင်အဖြစ် ထုတ်ယူနိုင်သည် — Premium အသုံးပြုသူများသာ ရပါသည်။',
-        '"ဒေတာ စီမံခန့်ခွဲမှု" (Data Management) ထဲက "JSON Backup သိမ်းမည်" ဖြင့်လည်း ဒေတာအပြည့်အစုံကို JSON ဖိုင်အဖြစ် သိမ်းနိုင်သည် — ဒါလည်း Premium အတွက်သာ ဖြစ်ပါသည်။',
+        'Google, Email သို့မဟုတ် Passkey ဖြင့် ဝင်ထားသူများ၏ စာရင်းများသည် အင်တာနက် ရှိချိန်တွင် Cloud ပေါ်သို့ အလိုအလျောက် Sync လုပ်သိမ်းဆည်းပေးပါသည်။',
+        '"ဒေတာ စီမံခန့်ခွဲမှု" (Data Management / Settings -> Advanced) ထဲရှိ CSV / Excel Export (Excel / CSV ထုတ်ယူမည်) ခလုတ်ဖြင့် စာရင်းများကို CSV သို့မဟုတ် .xlsx Excel ဖိုင်အဖြစ် ထုတ်ယူနိုင်သည် — Premium အသုံးပြုသူများသာ ရပါသည်။',
+        '"အစီရင်ခံစာ" (Reports) စာမျက်နှာတွင် လစဉ် စာရင်းရှင်းတမ်း PDF ထုတ်ယူနိုင်ပြီး "ဒေတာ စီမံခန့်ခွဲမှု" ထဲတွင် "JSON Backup သိမ်းမည်" (Premium အသုံးပြုသူများသာ) ပြုလုပ်နိုင်ပါသည်။',
       ] : [
-        'Data auto-syncs securely in background for Google signed-in users.',
-        'Export spending data to Excel/CSV with the "Export CSV" button in the "Reports" tab — Premium only.',
-        'Or save a full JSON backup from "Data Management" ("Export Backup") — also Premium only.',
+        'Data saves locally first and auto-syncs in the background when signed in and connected to the internet.',
+        'Export all transactions to CSV or real Excel (.xlsx) using "Export CSV" / "Export Excel (.xlsx)" inside Data Management (accessible via Settings -> Advanced or Sidebar) — Premium only.',
+        'Monthly summary PDF statements can be generated in Reports, and full JSON Backup exports are inside Data Management (Premium only).',
       ],
     },
     {
       categoryId: 'cloud_security',
-      title: pick('၂။ PIN Lock ခေတ်မီ ဂဏန်း ၄ လုံး လုံခြုံရေး သော့', '2. App Launch 4-Digit PIN Lock', lang),
+      title: pick('၂။ PIN Lock ခေတ်မီ ဂဏန်း ၄ လုံး လုံခြုံရေး သော့', '2. App Launch 4-Digit PIN Lock & Privacy Curtain', lang),
       icon: Lock,
       steps: lang === 'my' ? [
-        'အက်ပလီကေးရှင်း ဖွင့်ချိန်တိုင်း သူတစ်ပါး မမြင်ရစေရန် ၄-လုံးပါ PIN Code သော့ ခတ်ထားနိုင်ပါသည်။',
-        'အကောင့် (Account) စာမျက်နှာထဲက "လျှို့ဝှက်နံပါတ် ဖွင့်မည်" (App PIN Lock) တွင် အချိန်မရွေး ဖွင့်/ပိတ်/ပြောင်းလဲနိုင်ပါသည်။ Sidebar အောက်ခြေက သော့ပုံခလုတ် ("အက်ပ်ကို လော့ခ်ချမည်") ကို နှိပ်လျှင်လည်း အက်ပ်ကို ချက်ချင်း လော့ခ်ချနိုင်ပါသည်။',
+        'အက်ပလီကေးရှင်း စဖွင့်ချိန်တွင် သူတစ်ပါး မမြင်ရစေရန် ၄-လုံးပါ PIN Code သော့ ခတ်ထားနိုင်ပါသည်။',
+        'အကောင့် (Account) စာမျက်နှာ သို့မဟုတ် Settings -> အထွေထွေ ထဲရှိ "လျှို့ဝှက်နံပါတ် ဖွင့်မည်" (App PIN Lock) တွင် အချိန်မရွေး ဖွင့်/ပိတ်/ပြောင်းလဲနိုင်ပါသည်။',
+        'PIN Lock ဖွင့်ထားပါက App ပြောင်းထွက်ချိန်တွင် Privacy Curtain ဖုံးအုပ်ပေးပြီး ၂ မိနစ်ကျော်ကြာပါက အလိုအလျောက် Lock ချပေးပါသည် — ချက်ချင်း Lock ချလိုပါက အပေါ်ဘား သို့မဟုတ် Sidebar ရှိ သော့ပုံခလုတ် ("အက်ပ်ကို လော့ခ်ချမည်") ကို နှိပ်နိုင်ပါသည်။',
       ] : [
-        'Protect app privacy with a custom 4-digit PIN lock screen on app startup.',
-        'Enable, update, or disable the PIN in the Account page under "App PIN Lock". The lock icon at the bottom of the Sidebar ("Lock App") locks the app immediately.',
+        'Protect app privacy with a 4-digit PIN lock on app startup.',
+        'Enable, update, or disable the PIN in Account or Settings -> General under "App PIN Lock".',
+        'With PIN enabled, switching away places a Privacy Curtain over the screen and locks automatically after 2 minutes away; tap the Lock icon in the top bar or Sidebar ("Lock App") to lock immediately.',
       ],
     },
     {
@@ -556,12 +588,12 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
       icon: RefreshCw,
       steps: lang === 'my' ? [
         'NgweSarYin ၏ Cloud Sync စနစ်သည် "Reconcile-and-Purge" နည်းပညာကို အသုံးပြုထားသဖြင့် ဖျက်ပစ်လိုက်သော စာရင်းများ၊ အကြွေးမှတ်တမ်းများနှင့် Wallet အဟောင်းများ Cloud မှ ပြန်လည် ပေါ်လာခြင်း မရှိစေရန် အလိုအလျောက် သန့်စင်ပေးပါသည်။',
-        'ငွေစာရင်း သို့မဟုတ် အကြွေးစာရင်းတစ်ခုခုကို ဖျက်လိုက်သည့်အခါ သင့်ဖုန်း/စက်တွင်းမှသာမက Google Firestore Cloud မှပါ ချက်ချင်း တစ်ပြိုင်နက် ဖျက်သိမ်းပေးပါသည်။',
-        'အခြား စက် သို့မဟုတ် Browser တစ်ခုခုမှ အကောင့်ပြန်ဖွင့်ချိန်တွင်လည်း ဖျက်ပြီးသား အချက်အလက်များ လုံးဝ ပြန်လည် ရောနှော ပေါ်ပေါက်လာတော့မည် မဟုတ်ပါ။',
+        'ငွေစာရင်း သို့မဟုတ် အကြွေးစာရင်းတစ်ခုခုကို ဖျက်လိုက်သည့်အခါ သင့်ဖုန်း/စက်တွင်းမှ ချက်ချင်း ဖယ်ရှားပေးပြီး အွန်လိုင်းရှိချိန်တွင် Firestore Cloud မှပါ Sync ဖျက်သိမ်းပေးပါသည်။',
+        'အခြား စက် သို့မဟုတ် Browser တစ်ခုခုမှ အကောင့်ပြန်ဖွင့်ချိန်တွင်လည်း Cloud နှင့် Sync ပြီးသားဖြစ်ပါက ဖျက်ပြီးသား စာရင်းဟောင်းများ ပြန်လည် မပေါ်လာစေရန် ထိန်းသိမ်းပေးပါသည်။',
       ] : [
-        'NgweSarYin incorporates a robust "Reconcile-and-Purge" synchronization engine ensuring deleted entries or old wallets never resurrect from cloud storage.',
-        'Whenever a transaction, debt, or wallet is deleted, the app instantly purges the corresponding Firestore document in real time.',
-        'Signing in across multiple devices guarantees a clean, reconciled state without ghost records reappearing.',
+        'NgweSarYin incorporates a "Reconcile-and-Purge" synchronization engine so deleted entries or old wallets stay deleted across sync.',
+        'Whenever a transaction, debt, or wallet is deleted, it clears locally right away and deletes the corresponding Firestore document when online.',
+        'Once synced, signing in on another device reflects the cleaned, reconciled dataset without old records reappearing.',
       ],
     },
     {
@@ -614,12 +646,12 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
         'မြန်မာနိုင်ငံရှိ အင်တာနက် အော်ပရေတာတချို့ (MPT, Atom, Ooredoo, Wi-Fi) သည် Google Firebase Auth Domain (firebaseapp.com) အား ချိတ်ဆက်ခွင့် ပိတ်ပင်ထားတတ်ပါသည်။',
         'ဖြေရှင်းနည်း ၁: Now VPN (သို့မဟုတ်) အဆင်ပြေရာ VPN တစ်ခုခုကို ဖွင့်ပြီးမှ "Google အကောင့်ဖြင့် ဝင်မည်" ကို ပြန်နှိပ်ပါ။',
         'ဖြေရှင်းနည်း ၂ (VPN မလိုသောနည်း): Login မျက်နှာပြင်တွင် "Email & Password" ကို ရွေးချယ်ပြီး မိမိ၏ Email ဖြင့် အကောင့်သစ်ဖွင့်ကာ ချက်ချင်း ဝင်ရောက် အသုံးပြုနိုင်ပါသည်။',
-        'ဖြေရှင်းနည်း ၃: AI Studio Preview iFrame အတွင်း ဖွင့်ထားပါက "Tab အသစ်တွင် သီးသန့်ဖွင့်၍ ဝင်ရောက်မည်" (Open in New Tab) ကို နှိပ်ပြီး ဝင်ရောက်ပါ။',
+        'ဖြေရှင်းနည်း ၃: Browser Pop-up Blocker ပိတ်ထားကြောင်း စစ်ဆေးပါ (သို့) Passkey စနစ်ကို Account ထဲတွင် ချိတ်ဆက်ပြီး Pop-up မလိုဘဲ အမြန်ဝင်ရောက်နိုင်ပါသည်။',
       ] : [
-        'Myanmar telecom networks frequently block Google Firebase authentication servers, resulting in ERR_CONNECTION_REFUSED.',
+        'Myanmar telecom networks frequently block Google auth/Firebase servers, resulting in ERR_CONNECTION_REFUSED.',
         'Solution 1: Turn on Now VPN or your preferred VPN before clicking Google Sign-In.',
         'Solution 2 (No VPN needed): Switch to "Email & Password" on the login screen to register or log in without VPN.',
-        'Solution 3: If running inside AI Studio preview iframe, click "Open in New Tab" to authorize safely.',
+        'Solution 3: Check that browser pop-ups are allowed, or register a Passkey inside Account for fast biometric sign-in later.',
       ],
     },
   ];
@@ -635,8 +667,16 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
-      <div className="relative w-full max-w-4xl max-h-[92vh] bg-white rounded-3xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/60 backdrop-blur-sm animate-fade-in"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+    >
+      <div
+        className="relative w-full max-w-4xl max-h-[92vh] bg-white rounded-3xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Modal Top Header */}
         <div className="p-5 sm:p-6 bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
@@ -786,7 +826,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
                 {pick('💡 အကြံပြုချက် (Pro Tip)', '💡 Pro Tip', lang)}
               </h4>
               <p className="text-xs text-slate-600 leading-relaxed">
-                {pick('အက်ပလီကေးရှင်းအတွင်း မည်သည့် နေရာတွင်မဆို ⌘K (သို့မဟုတ် Search ခလုတ်) ကို နှိပ်၍ စာရင်းများအား စက္ကန့်ပိုင်းအတွင်း တိုက်ရိုက် ရှာဖွေနိုင်ပါသည်။ ဒေတာများ မပျောက်ပျက်စေရန် Google Account ဖြင့် Sign-In ဝင်ထားရန် အကြံပြုပါသည်!', 'Use ⌘K or top search button anywhere to query records instantly. Sign in with Google to ensure automatic cloud backups!', lang)}
+                {pick('အက်ပလီကေးရှင်းအတွင်း မည်သည့် နေရာတွင်မဆို ⌘K / Ctrl+K (သို့မဟုတ် Search ခလုတ်) ကို နှိပ်၍ စာရင်းများအား ရှာဖွေနိုင်ပါသည်။ စက်ပြောင်းသုံးချိန် ဒေတာပြန်ရနိုင်ရန် Google, Email သို့မဟုတ် Passkey ဖြင့် Sign-In ဝင်ထားရန် အကြံပြုပါသည်။', 'Use ⌘K / Ctrl+K or the top Search button anywhere to find records quickly. Sign in with Google, Email, or Passkey so your records can sync to the cloud when online.', lang)}
               </p>
             </div>
           </div>

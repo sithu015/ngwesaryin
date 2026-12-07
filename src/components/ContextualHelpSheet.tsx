@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   X,
   HelpCircle,
@@ -161,14 +161,14 @@ const HELP_TOPICS: HelpTopicContent[] = [
     summaryMy: 'တစ်လချင်း ဘယ်ကဏ္ဍမှာ ငွေအများဆုံးကုန်နေလဲ ဇယားများဖြင့် ရှင်းရှင်းလင်းလင်း မြင်နိုင်သည်။',
     summaryEn: 'Understand top spending categories and stay on track with monthly budgets.',
     stepsMy: [
-      'ဘတ်ဂျက်တစ်ခု သတ်မှတ်ထားလျှင် သတ်မှတ်ပမာဏ နီးကပ်ချိန်၌ သတိပေးပေးပါမည်။',
+      'ဘတ်ဂျက်တစ်ခု သတ်မှတ်ထားလျှင် ၈၀% ရောက်ချိန်တွင် အဝါရောင်နှင့် ၁၀၀% ကျော်လျှင် အနီရောင်ဘားဖြင့် သတိပြုနိုင်အောင် ပြပေးပါမည်။',
       'အစီရင်ခံစာ စာမျက်နှာတွင် ဝင်ငွေ/ထွက်ငွေ နှိုင်းယှဉ်ဇယားနှင့် PDF ထုတ်ယူမှု ရနိုင်သည်။',
       'Guest Mode တွင်လည်း ယခုလ အခြေခံ အကျဉ်းချုပ်ကို တိုက်ရိုက် ကြည့်နိုင်ပါသည်။',
     ],
     stepsEn: [
-      'Set monthly limits per category to receive gentle spending progress bars.',
-      'View visual charts and export monthly statements under Reports.',
-      'Sign in free with Google/Email anytime to unlock full historical trends & PDF export.',
+      'Set monthly limits per category — bars turn amber at 80% and red above 100% so you spot overspending quickly.',
+      'View visual charts and export monthly PDF statements under Reports.',
+      'Sign in free with Google or Email anytime to unlock full historical trends & multi-month charts.',
     ],
     exampleMy: 'ဥပမာ — စားသောက်စရိတ် ဘတ်ဂျက် ၃ သိန်း ထားပါက ၂.၄ သိန်း သုံးပြီးချိန်တွင် 80% ပြည့်ကြောင်း မြင်ရမည်။',
     exampleEn: 'Example: Set 300,000 Ks for Food — when you hit 240,000 Ks, the bar highlights 80% used.',
@@ -200,28 +200,52 @@ const HELP_TOPICS: HelpTopicContent[] = [
     tipEn: '💡 Even if today isn\'t logged yet, yesterday\'s streak gives you until midnight to continue.',
   },
   {
+    id: 'settings',
+    emoji: '⚙️',
+    labelMy: 'ဆက်တင်',
+    labelEn: 'Settings',
+    titleMy: 'ဆက်တင် ၄ မျိုး ခွဲခြားထားပုံ',
+    titleEn: 'Organized 4-Tab Settings Hub',
+    summaryMy: 'ဘာသာစကား၊ အသွင်အပြင် (Dark/Light)၊ စာရင်းပြသပုံနှင့် Backup/Sync များကို တစ်နေရာတည်းတွင် ရှာဖွေနိုင်ပါသည်။',
+    summaryEn: 'Manage language, theme, default entry habits, spending limits, and backups in one structured hub.',
+    stepsMy: [
+      'အထွေထွေ (General): စက်ဘာသာစကား Auto/Manual ပြောင်းခြင်း၊ နေ့စဉ် သတိပေးချက်နှင့် PIN လုံခြုံရေး ချိန်ညှိနိုင်သည်။',
+      'စိတ်ကြိုက် (Customize): Dark Mode၊ ငွေပမာဏ ဝှက်ထားမှု၊ Lucky Logo နှင့် Vehicles/Shops module ဖွင့်/ပိတ် လုပ်နိုင်သည်။',
+      'ချိန်ညှိမှု (Config) & အဆင့်မြင့် (Advanced): သိန်း/ကျပ် ပြသပုံ၊ နေ့စဉ်သုံးစွဲမှု ကန့်သတ်ချက်၊ Backup Export/Import နှင့် Tour ပြန်ကြည့်ခြင်းတို့ ပါဝင်သည်။',
+    ],
+    stepsEn: [
+      'General: Switch between device auto-detected or manual language, daily reminders, and PIN shortcuts.',
+      'Customize: Set Dark/Light theme, start screen, quick-entry default type, Lucky Logo, and optional Vehicles/Shops modules.',
+      'Config & Advanced: Choose Lakh/Kyat format, daily spending limit, Sync Health, Backups, or replay the starter tour.',
+    ],
+    exampleMy: 'ဥပမာ — Dark Mode ပြောင်းလိုပါက Settings -> စိတ်ကြိုက် (Customize) တွင် ချက်ချင်း ဖွင့်နိုင်ပါသည်။',
+    exampleEn: 'Example: Toggle Dark Mode or enable/hide Shops & Vehicles under Settings -> Customize.',
+    tipMy: '💡 စတင်နည်း Tour သို့မဟုတ် ပိတ်ထားသော Tip များကို ပြန်ကြည့်လိုပါက Settings -> အဆင့်မြင့် မှ ပြန်ဖော်နိုင်ပါသည်။',
+    tipEn: '💡 You can replay the starter tour or restore hidden inline tips anytime in Settings -> Advanced.',
+  },
+  {
     id: 'security',
     emoji: '🔒',
     labelMy: 'လုံခြုံရေး',
     labelEn: 'Security',
     titleMy: 'လုံခြုံရေး၊ Privacy နှင့် Cloud Backup',
     titleEn: 'Security, Privacy & Cloud Backup',
-    summaryMy: 'သင့်ငွေကြေးဒေတာများကို ဖုန်းထဲတွင်ရော Cloud ပေါ်တွင်ပါ လုံခြုံစွာ ကာကွယ်ပေးထားပါသည်။',
-    summaryEn: 'Protect sensitive numbers from prying eyes and keep your history backed up.',
+    summaryMy: 'သင့်ငွေကြေးဒေတာများကို ဖုန်းထဲတွင် သိမ်းဆည်းပေးပြီး အကောင့်ဝင်ထားပါက Cloud နှင့် ချိတ်ဆက်ထိန်းသိမ်းပေးပါသည်။',
+    summaryEn: 'Keep sensitive numbers hidden in public and back up signed-in data cleanly to the cloud.',
     stepsMy: [
       'အများရှေ့တွင် သုံးနေစဉ် အပေါ်ဘားရှိ 👁️ ခလုတ်နှိပ်၍ ပမာဏအားလုံးကို •••• အဖြစ် ဝှက်ထားပါ။',
-      'သော့ပုံစံ 🔓 ခလုတ် (Account & Security) မှတဆင့် ဂဏန်း ၄ လုံး PIN Lock ဖွင့်ထားပါ။',
-      'Google သို့မဟုတ် Email အကောင့်ဖြင့် ဝင်ထားပါက ဖုန်းပျောက်/လဲလျှင်တောင် ဒေတာအားလုံး ပြန်ရပါမည်။',
+      'Account သို့မဟုတ် Settings -> အထွေထွေ မှတဆင့် ဂဏန်း ၄ လုံး PIN Lock ဖွင့်ထားပါ (App စဖွင့်ချိန် PIN တောင်းမည်ဖြစ်ပြီး App ပြောင်းထွက်လျှင် ၂ မိနစ်ကျော်ပါက အလိုအလျောက် Lock ချပေးပါသည်)။',
+      'Google သို့မဟုတ် Email အကောင့်ဖြင့် ဝင်ထားပါက အင်တာနက်ရှိချိန်တွင် Cloud သို့ Sync လုပ်ပေးသဖြင့် စက်ပြောင်းသုံးသည့်အခါ ပြန်လည်ရယူနိုင်ပါသည်။',
     ],
     stepsEn: [
       'Tap 👁️ Privacy Eye anytime to mask all amounts with ••••.',
-      'Set a 4-digit PIN Lock from the lock icon so switching apps shields your screen.',
-      'Sign in once to enable encrypted Google Cloud backup across phones & PCs.',
+      'Enable a 4-digit PIN Lock in Account or Settings -> General to require PIN on startup, apply a background privacy curtain, and auto-lock after 2 minutes away (or tap Lock immediately).',
+      'Sign in with Google or Email so offline entries automatically sync to your Cloud backup once internet returns.',
     ],
-    exampleMy: 'ဥပမာ — PIN Lock ဖွင့်ထားပါက အခြား App သို့ ခဏပြောင်းလျှင် Privacy Shield ကာကွယ်ပေးထားမည်။',
-    exampleEn: 'Example: With PIN Lock active, switching away masks the screen automatically.',
-    tipMy: '💡 အင်တာနက် ပြတ်တောက်နေချိန်တွင်လည်း စာရင်းအားလုံး ဖုန်းထဲတွင် ပုံမှန်အတိုင်း သိမ်းဆည်းအလုပ်လုပ်ပါသည်။',
-    tipEn: '💡 Everything works offline too — new records automatically upload once back online.',
+    exampleMy: 'ဥပမာ — လူကြားထဲတွင် စာရင်းထည့်ပြီး ချက်ချင်း Lock ချလိုပါက အပေါ်ဘား/မီနူးရှိ 🔒 Lock ခလုတ်ကို တစ်ချက်နှိပ်ပါ။',
+    exampleEn: 'Example: Tap the top-bar 🔒 Lock button anytime to lock the app immediately.',
+    tipMy: '💡 အင်တာနက် မရှိချိန်တွင် စာရင်းမှတ်ခြင်းနှင့် ကြည့်ရှုခြင်းများ ပုံမှန်အလုပ်လုပ်ပြီး အွန်လိုင်းပြန်ဖြစ်မှ Cloud Sync ဆက်လက်လုပ်ဆောင်ပါမည်။',
+    tipEn: '💡 Logging and viewing work offline; signed-in Cloud Sync and currency rates resume once back online.',
   },
   {
     id: 'vehicles',
@@ -284,6 +308,15 @@ export const ContextualHelpSheet: React.FC<ContextualHelpSheetProps> = ({
 }) => {
   const { helpOpen, helpTopic, openHelp, closeHelp, openTutorial } = usePreferences();
   const [searchQuery, setSearchQuery] = useState('');
+
+  useEffect(() => {
+    if (!helpOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeHelp();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [helpOpen, closeHelp]);
 
   const activeTopic = useMemo(
     () => HELP_TOPICS.find((t) => t.id === helpTopic) || HELP_TOPICS[0],
@@ -423,7 +456,7 @@ export const ContextualHelpSheet: React.FC<ContextualHelpSheetProps> = ({
           <div className="flex items-center gap-2 text-[11px] text-slate-500 pt-1">
             <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
             <span>
-              {pick('သင့်ငွေစာရင်းများသည် ကိုယ်ပိုင်သီးသန့်ဖြစ်ပြီး စက်ထဲတွင်ရော Cloud တွင်ပါ လုံခြုံစွာ သိမ်းထားပါသည်။', 'Your records stay private and safely stored both on-device and in your cloud account.', lang)}
+              {pick('သင့်ငွေစာရင်းများကို စက်ထဲတွင် သိမ်းဆည်းပေးပြီး အကောင့်ဝင်ထားပါက အင်တာနက်ရှိချိန်တွင် Cloud နှင့် ချိတ်ဆက်ထိန်းသိမ်းပေးပါသည်။', 'Records are saved on your device first and sync to your cloud account when signed in and online.', lang)}
             </span>
           </div>
         </div>
@@ -439,7 +472,7 @@ export const ContextualHelpSheet: React.FC<ContextualHelpSheetProps> = ({
             className="min-h-10 px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
           >
             <Sparkles className="w-4 h-4 shrink-0" />
-            <span>{pick('စတင်နည်း Tour ကြည့်မည်', 'Start Quick Tour', lang)}</span>
+            <span>{pick('၁ မိနစ် Tour ကြည့်မည်', 'Replay Quick Tour', lang)}</span>
           </button>
           {onOpenFullGuide && (
             <button
@@ -451,7 +484,7 @@ export const ContextualHelpSheet: React.FC<ContextualHelpSheetProps> = ({
               className="min-h-10 px-3 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
             >
               <BookOpen className="w-4 h-4 text-emerald-600 shrink-0" />
-              <span>{pick('အပြည့်အစုံ လမ်းညွှန်', 'Full Feature Guide', lang)}</span>
+              <span>{pick('အသေးစိတ် လမ်းညွှန်စာအုပ်', 'Full Feature Guide', lang)}</span>
             </button>
           )}
         </div>

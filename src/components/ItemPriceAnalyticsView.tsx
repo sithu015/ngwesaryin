@@ -14,6 +14,7 @@ import {
   Legend,
 } from 'recharts';
 import { DeferredChart } from './DeferredChart';
+import { SmartDismissibleTip } from './help/SmartDismissibleTip';
 import { Category, PlanType, Transaction, TransactionSplit, Wallet, ShopContact, PublicShop } from '../types';
 import { formatMMK, formatLakhs, formatDateDisplay } from '../utils/formatters';
 import { normalizeItemName, parseNoteAsItem } from '../utils/itemIntelligence';
@@ -955,11 +956,17 @@ export const ItemPriceAnalyticsView: React.FC<ItemPriceAnalyticsViewProps> = ({
               />
             </div>
 
-            {/* [v7.5.88] Name-consistency tip, shortened and moved here
-                from the header — it belongs with the item list. */}
-            <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
-              {pick('💡 ပစ္စည်းအမည်ကို တစ်သမတ်တည်း ရေးမှ နှိုင်းယှဉ်နိုင်ပါတယ်', '💡 Prices compare only when the item name is always written the same way', lang)}
-            </p>
+            {/* [v7.5.88] Name-consistency tip, dismissible once read. */}
+            <SmartDismissibleTip
+              tipId="price_compare_name_consistency"
+              variant="amber"
+              lang={lang}
+              text={pick(
+                '💡 ပစ္စည်းအမည်ကို တစ်သမတ်တည်း ရေးမှ နှိုင်းယှဉ်နိုင်ပါတယ်',
+                '💡 Prices compare only when the item name is always written the same way',
+                lang
+              )}
+            />
 
             <select
               value={selectedCategory}

@@ -18,6 +18,7 @@ export type HelpTopicId =
   | 'wallets'
   | 'budget'
   | 'badges'
+  | 'settings'
   | 'security'
   | 'vehicles'
   | 'shops';
@@ -46,6 +47,11 @@ interface PreferencesContextValue {
   hasSeenTutorial: boolean;
   openTutorial: () => void;
   closeTutorial: (markSeen?: boolean) => void;
+  markTutorialSeen: () => void;
+  dismissedTips: string[];
+  isTipDismissed: (tipId: string) => boolean;
+  dismissTip: (tipId: string) => void;
+  resetOnboardingTips: () => void;
   defaultStartTab: DefaultStartTab;
   setDefaultStartTab: (tab: DefaultStartTab) => void;
   defaultQuickEntryType: QuickEntryDefaultType;
@@ -57,6 +63,7 @@ const HIDE_BALANCES_KEY = 'ngwe_hide_balances';
 const THEME_MODE_KEY = 'ngwe_ui_mode';
 const POWER_MODULES_KEY = 'ngwe_power_modules';
 const TUTORIAL_SEEN_KEY = 'ngwe_tutorial_v8_seen';
+const DISMISSED_TIPS_KEY = 'ngwe_dismissed_tips';
 const DEFAULT_TAB_KEY = 'ngwe_default_tab';
 const QUICK_ENTRY_DEFAULT_KEY = 'ngwe_quick_entry_default';
 
@@ -94,6 +101,17 @@ function readBoolStorage(key: string, fallback: boolean): boolean {
     return JSON.parse(raw) === true;
   } catch {
     return fallback;
+  }
+}
+
+function readDismissedTips(): string[] {
+  try {
+    const raw = safeGetItem(DISMISSED_TIPS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
   }
 }
 
@@ -142,6 +160,11 @@ const PreferencesContext = createContext<PreferencesContextValue>({
   hasSeenTutorial: false,
   openTutorial: () => {},
   closeTutorial: () => {},
+  markTutorialSeen: () => {},
+  dismissedTips: [],
+  isTipDismissed: () => false,
+  dismissTip: () => {},
+  resetOnboardingTips: () => {},
   defaultStartTab: 'dashboard',
   setDefaultStartTab: () => {},
   defaultQuickEntryType: 'expense',
@@ -162,6 +185,7 @@ export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({ c
     readBoolStorage(TUTORIAL_SEEN_KEY, false)
   );
   const [tutorialOpen, setTutorialOpen] = useState(false);
+  const [dismissedTips, setDismissedTips] = useState<string[]>(readDismissedTips);
   const [defaultStartTab, setDefaultStartTabState] = useState<DefaultStartTab>(readDefaultStartTab);
   const [defaultQuickEntryType, setDefaultQuickEntryTypeState] =
     useState<QuickEntryDefaultType>(readQuickEntryDefault);
@@ -264,6 +288,30 @@ export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({ c
     }
   }, []);
 
+  const markTutorialSeen = useCallback(() => {
+    setHasSeenTutorial(true);
+    safeSetItem(TUTORIAL_SEEN_KEY, 'true');
+  }, []);
+
+  const isTipDismissed = useCallback(
+    (tipId: string) => dismissedTips.includes(tipId),
+    [dismissedTips]
+  );
+
+  const dismissTip = useCallback((tipId: string) => {
+    setDismissedTips((prev) => {
+      if (prev.includes(tipId)) return prev;
+      const next = [...prev, tipId];
+      safeSetItem(DISMISSED_TIPS_KEY, JSON.stringify(next));
+      return next;
+    });
+  }, []);
+
+  const resetOnboardingTips = useCallback(() => {
+    setDismissedTips([]);
+    safeSetItem(DISMISSED_TIPS_KEY, JSON.stringify([]));
+  }, []);
+
   const setDefaultStartTab = useCallback((tab: DefaultStartTab) => {
     setDefaultStartTabState(tab);
     safeSetItem(DEFAULT_TAB_KEY, JSON.stringify(tab));
@@ -309,6 +357,11 @@ export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({ c
         hasSeenTutorial,
         openTutorial,
         closeTutorial,
+        markTutorialSeen,
+        dismissedTips,
+        isTipDismissed,
+        dismissTip,
+        resetOnboardingTips,
         defaultStartTab,
         setDefaultStartTab,
         defaultQuickEntryType,
@@ -345,6 +398,8 @@ export function helpTopicForTab(activeTab: string): HelpTopicId {
       return 'shops';
     case 'badges':
       return 'badges';
+    case 'settings':
+      return 'settings';
     default:
       return 'overview';
   }

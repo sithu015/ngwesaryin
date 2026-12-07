@@ -14,6 +14,7 @@ import { formatMMK, formatLakhs, getCategoryDisplayName } from '../utils/formatt
 import { buildWalletMap, isTransferTransaction, isWalletMatch, isScopedTx as sharedIsScopedTx, convertTxToMMK as sharedConvertTxToMMK } from '../utils/walletBalance';
 import { isReconcileTransaction } from '../utils/financialHealth'; // [v7.6.73] Reconcile lines are visible but never counted. A reconcile slice inside a non-reconcile record can still surface cat_reconcile as a top category (tx-level edge, by design).
 import { DeferredChart } from './DeferredChart';
+import { SmartDismissibleTip } from './help/SmartDismissibleTip';
 import { getSplitAttribution, splitAmountMatching } from '../utils/transactionSplits';
 import { useAuth } from '../context/AuthContext';
 import type { Lang } from '../utils/i18n';
@@ -279,9 +280,15 @@ export const CategorySpendingTrendLineChart: React.FC<CategorySpendingTrendLineC
               );
             })}
           </div>
-          <p className="text-[11px] text-slate-400">
-            {pick('💡 ကဏ္ဍအမည်ကို နှိပ်ပြီး လိုင်း ဖွက်/ပြ လုပ်နိုင်သည်', '💡 Tap a legend item to hide/show its line', lang)}
-          </p>
+          <SmartDismissibleTip
+            tipId="trend_chart_legend_toggle"
+            lang={lang}
+            text={pick(
+              'ကဏ္ဍအမည်ကို နှိပ်ပြီး လိုင်း ဖွက်/ပြ လုပ်နိုင်သည်',
+              'Tap a legend item to hide or show its line',
+              lang
+            )}
+          />
         </div>
       )}
     </div>

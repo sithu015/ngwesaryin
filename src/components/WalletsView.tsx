@@ -23,6 +23,7 @@ import { HeadingInfoButton, useHeadingInfo } from './HeadingInfo';
 import { parseMyanmarNumber } from '../utils/myanmarDigits';
 import { ShareWalletModal } from './ShareWalletModal';
 import { WalletModal } from './WalletModal';
+import { SmartDismissibleTip } from './help/SmartDismissibleTip';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
 import type { Lang } from '../utils/i18n';
@@ -860,9 +861,15 @@ export const WalletsView: React.FC<WalletsViewProps> = ({
           </button>
         </div>
 
-        <div className="text-[11px] text-slate-500 font-medium">
-          {pick('💡 ကတ်ပေါ်ရှိ "ရောမည် / မရောပါ" ခလုတ်ကို နှိပ်၍ စုစုပေါင်းထဲ ထည့်/ထုတ် ပြောင်းလဲနိုင်ပါသည်', '💡 Click "In Totals / Separate" on any card to toggle calculation inclusion', lang)}
-        </div>
+        <SmartDismissibleTip
+          tipId="wallet_totals_toggle"
+          lang={lang}
+          text={pick(
+            'ကတ်ပေါ်ရှိ "ရောမည် / မရောပါ" ခလုတ်ကို နှိပ်၍ စုစုပေါင်းထဲ ထည့်/ထုတ် ပြောင်းလဲနိုင်ပါသည်',
+            'Click "In Totals / Separate" on any card to toggle calculation inclusion',
+            lang
+          )}
+        />
       </div>
 
       {/* Wallets Grid */}

@@ -25,6 +25,7 @@
 // [phase9] Service Worker byte bump for OS/timezone auto language detection, 4-tab SettingsView, and P0/P1 UI/UX fixes.
 // [phase9.1] Dark-mode gradient/teal/purple contrast fixes & URL ?lang= precedence.
 // [phase9.2] Sync URL ?lang= and auto-detected locale cleanly before persisted state init.
+// [phase10] Role-separated Help/Guide/Tips/Tutorial, daily-user maturity gating & factual copy audit.
 const APP_VERSION = 'v7.6.85';
 const CACHE_NAME = 'ngwesaryin-live-' + APP_VERSION;
 // [v7.6.34] ATOMIC GENERATIONS — bump CACHE_NAME on EVERY release.

@@ -11,6 +11,7 @@ import {
   RotateCcw,
   ShieldCheck,
   Smartphone,
+  Sparkles,
   Trash2,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -49,7 +50,7 @@ export const AdvancedSettingsSection: React.FC<AdvancedSettingsSectionProps> = (
   onOpenAccountModal,
 }) => {
   const { isAdmin, isGuest } = useAuth();
-  const { resetUiPreferences } = usePreferences();
+  const { resetUiPreferences, openTutorial, resetOnboardingTips } = usePreferences();
   const [prefResetMsg, setPrefResetMsg] = useState<string | null>(null);
 
   const storageCount =
@@ -187,6 +188,16 @@ export const AdvancedSettingsSection: React.FC<AdvancedSettingsSectionProps> = (
               if (typeof window !== 'undefined') {
                 window.dispatchEvent(new CustomEvent('open-pwa-install'));
               }
+            }}
+          />
+          <SettingsActionRow
+            id="settings-replay-tour-tips"
+            icon={<Sparkles className="w-4 h-4 text-amber-500" />}
+            title={pick('စတင်နည်း Tour နှင့် Tips ပြန်ဖော်မည်', 'Replay Starter Tour & Tips', lang)}
+            subtitle={pick('ပထမအကြိမ် လမ်းညွှန်နှင့် ပိတ်ထားသော အကြံပြုချက်များ ပြန်ကြည့်ရန်', 'Reopen the 4-step tour and restore hidden inline tips', lang)}
+            onClick={() => {
+              resetOnboardingTips();
+              openTutorial();
             }}
           />
           <SettingsActionRow

@@ -19,6 +19,7 @@ import { buildWalletMap, isWalletMatch, isTransferTransaction, convertTxToMMK as
 import { calculateFinancialHealth, isReconcileTransaction, type FinancialHealthTier } from '../utils/financialHealth';
 import { FinancialHealthModal } from './FinancialHealthModal';
 import { TrialStrip } from './TrialStrip';
+import { FirstStepsOnboardingCard } from './help/FirstStepsOnboardingCard';
 import { t, type Lang } from '../utils/i18n';
 import { nameOf, pick, pickTpl, textOf } from '../utils/i18nText';
 import { getMonthNames, getWeekdayNames } from '../utils/monthLabels';
@@ -455,29 +456,15 @@ export const Dashboard: React.FC<DashboardProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 lg:gap-5 items-start">
       <div className="lg:col-span-7 space-y-2.5 min-w-0">
 
-      {/* [v7.5.60 S11] Empty-state guide (text only — no demo data):
-          a brand-new account sees 0s everywhere with no idea what to do. */}
-      {transactions.length === 0 && (
-        <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 space-y-2">
-          <div className="font-bold text-sm text-emerald-900">
-            {pick('👋 စတင်ရန် လွယ်ကူပါတယ်', '👋 Easy to get started', lang)}
-          </div>
-          <ol className="text-xs text-emerald-800 font-medium space-y-1 list-decimal list-inside">
-            <li>{pick('ပိုက်ဆံအိတ် တစ်ခု ထည့်ပါ', 'Add a wallet', lang)}</li>
-            <li>{pick('ပထမဆုံး ဝင်ငွေ / ထွက်ငွေ မှတ်တမ်း ထည့်ပါ', 'Add your first income / expense record', lang)}</li>
-          </ol>
-          <div className="flex flex-wrap gap-2 pt-1">
-            <button type="button" onClick={() => onSelectTab('wallets')}
-              className="min-h-11 px-3 py-2 rounded-xl bg-white border border-emerald-300 text-emerald-800 text-xs font-bold cursor-pointer">
-              {pick('💳 ပိုက်ဆံအိတ် ထည့်မည်', '💳 Add a wallet', lang)}
-            </button>
-            <button type="button" onClick={() => onAddTransaction('expense')}
-              className="min-h-11 px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold cursor-pointer">
-              {pick('✏️ ပထမဆုံး ထွက်ငွေ မှတ်မည်', '✏️ Add first expense', lang)}
-            </button>
-          </div>
-        </div>
-      )}
+      {/* Progressive first-time onboarding guide — automatically retires once
+          user records 3+ entries or manually hides it, keeping daily UX calm. */}
+      <FirstStepsOnboardingCard
+        lang={lang}
+        walletsCount={wallets.length}
+        transactionsCount={transactions.length}
+        onAddWallet={() => onSelectTab('wallets')}
+        onAddFirstRecord={() => onAddTransaction('expense')}
+      />
 
       {/* HERO — [v7.5.68 R1] amount/advice leading loosened so Burmese descenders clear the pill below. [v7.5.75] p-5→p-4 and tighter mt gaps; amount size, leading and all info unchanged. [v7.6.42] p-4→p-3.5, badge/period mt tightened; amount leading untouched. */}
       <div className="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 rounded-2xl p-3.5 text-white shadow-md">
@@ -790,15 +777,17 @@ export const Dashboard: React.FC<DashboardProps> = ({
             </div>
           </div>
         </button>
-        <button
-          type="button"
-          onClick={() => openHelp('overview')}
-          className="px-2.5 py-2 rounded-xl bg-white hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 text-xs font-bold text-emerald-800 flex items-center gap-1 shrink-0 cursor-pointer transition-colors"
-          title={pick('အသုံးပြုနည်း အကူအညီ', 'Quick help for this page', lang)}
-        >
-          <HelpCircle className="w-3.5 h-3.5 text-emerald-600" />
-          <span>{pick('အကူအညီ', 'Help', lang)}</span>
-        </button>
+        {transactions.length < 3 && (
+          <button
+            type="button"
+            onClick={() => openHelp('overview')}
+            className="px-2.5 py-2 rounded-xl bg-white hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 text-xs font-bold text-emerald-800 flex items-center gap-1 shrink-0 cursor-pointer transition-colors"
+            title={pick('အသုံးပြုနည်း အကူအညီ', 'Quick help for this page', lang)}
+          >
+            <HelpCircle className="w-3.5 h-3.5 text-emerald-600" />
+            <span>{pick('အကူအညီ', 'Help', lang)}</span>
+          </button>
+        )}
       </div>
       </div>
       </div>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { m, AnimatePresence } from 'motion/react';
 import {
   Sparkles,
@@ -26,13 +26,13 @@ const STEPS = [
     color: 'bg-emerald-600',
     badgeMy: 'အဆင့် ၁ / ၄',
     badgeEn: 'Step 1 of 4',
-    titleMy: '၅ စက္ကန့်ဖြင့် နေ့စဉ်စာရင်း မှတ်ပါ',
-    titleEn: 'Log Expenses in 5 Seconds',
+    titleMy: 'နေ့စဉ်စာရင်း မြန်မြန်ဆန်ဆန် မှတ်ပါ',
+    titleEn: 'Log Daily Entries Quickly',
     descMy:
-      'မနက်စာ၊ ဈေးဖိုး၊ လစာ စသည်တို့ကို "+ မှတ်တမ်းသစ်" နှိပ်ပြီး ပမာဏ + ကဏ္ဍ ရွေးရုံဖြင့် လျင်မြန်စွာ မှတ်သားနိုင်ပါသည်။',
+      'မနက်စာ၊ ဈေးဖိုး၊ လစာ စသည်တို့ကို "+" ခလုတ် (သို့) Dashboard ရှိ ဝင်ငွေ/ထွက်ငွေ ခလုတ်နှိပ်ပြီး ပမာဏ၊ ကဏ္ဍ၊ ပိုက်ဆံအိတ် ရွေးရုံဖြင့် မှတ်သားနိုင်ပါသည်။',
     descEn:
-      'Tap + New Record, type the amount, pick a category, and save. Optional shopping lists stay tucked neatly away unless you expand them.',
-    highlightMy: '💡 နေ့စဉ်သုံးအတွက် ရှုပ်ထွေးမှုမရှိ၊ လွယ်ကူရိုးရှင်းအောင် ပြင်ဆင်ထားပါသည်။',
+      'Tap "+" or the Dashboard Income/Expense buttons, enter the amount, pick a category and wallet, and save. Itemized lists stay tucked away unless you expand "More details".',
+    highlightMy: '💡 စာရင်းထည့်နေစဉ် ရှုပ်ထွေးမှုမရှိဘဲ မြန်ဆန်ရိုးရှင်းစေရန် ပြင်ဆင်ထားပါသည်။',
     highlightEn: '💡 Built for effortless everyday bookkeeping without visual clutter.',
   },
   {
@@ -40,42 +40,44 @@ const STEPS = [
     color: 'bg-indigo-600',
     badgeMy: 'အဆင့် ၂ / ၄',
     badgeEn: 'Step 2 of 4',
-    titleMy: 'ငွေသား၊ KPay နှင့် ဘဏ်အိတ်များ ခွဲကြည့်ပါ',
-    titleEn: 'Separate Cash, KBZPay & Bank Wallets',
+    titleMy: 'ငွေသား၊ KPay နှင့် ဘဏ်အိတ်များ ခွဲထိန်းပါ',
+    titleEn: 'Separate Cash, Mobile Pay & Bank Wallets',
     descMy:
-      'ပိုက်ဆံအိတ်တစ်ခုချင်းစီ၏ လက်ကျန်ကို အချိန်မရွေး သိနိုင်သလို အိတ်တစ်ခုမှ တစ်ခုသို့ ငွေလွှဲခြင်းနှင့် အကြွေးစာရင်းကိုပါ တိကျစွာ ထိန်းသိမ်းနိုင်သည်။',
+      'ပိုက်ဆံအိတ်တစ်ခုချင်းစီ၏ လက်ကျန်ကို သီးခြားစီ ကြည့်နိုင်သလို အိတ်တစ်ခုမှ တစ်ခုသို့ "ငွေလွှဲမည်" ဖြင့် ထွက်ငွေမရောဘဲ လွှဲနိုင်ပြီး အကြွေးစာရင်းကိုပါ မှတ်သားနိုင်ပါသည်။',
     descEn:
-      'Know exactly how much you have in Cash vs mobile money vs bank accounts, plus gentle due-date reminders for debts.',
-    highlightMy: '🤝 မိသားစု/လုပ်ဖော်ကိုင်ဖက်နှင့် မျှဝေသုံးလိုသော အိတ်များကိုလည်း လုံခြုံစွာ မျှဝေနိုင်သည်။',
-    highlightEn: '🤝 Safely collaborate by sharing selected wallets with family or partners.',
+      'Track Cash, KBZPay, WavePay, and Bank balances separately, transfer funds without inflating spending, and log receivables/payables with due dates.',
+    highlightMy: '🤝 Google/Email အကောင့်ဖြင့် ဝင်ထားပါက ရွေးချယ်ထားသော အိတ်များကို မိသားစု/အဖွဲ့နှင့် မျှဝေသုံးနိုင်သည်။',
+    highlightEn: '🤝 Signed-in accounts can safely share selected wallets with family or partners.',
   },
   {
     icon: EyeOff,
     color: 'bg-slate-900',
     badgeMy: 'အဆင့် ၃ / ၄',
     badgeEn: 'Step 3 of 4',
-    titleMy: 'တစ်ချက်နှိပ် Privacy နှင့် PIN လုံခြုံရေး',
-    titleEn: '1-Tap Privacy Eye & Screen Shield',
+    titleMy: 'Privacy Eye နှင့် 4-Digit PIN လုံခြုံရေး',
+    titleEn: 'Privacy Eye & 4-Digit PIN Protection',
     descMy:
-      'အများရှေ့တွင် ဖွင့်ကြည့်နေစဉ် အပေါ်ဘားရှိ 👁️ မျက်လုံးခလုတ်ကို တစ်ချက်နှိပ်ရုံဖြင့် ငွေပမာဏအားလုံးကို ချက်ချင်း ဝှက်ထားနိုင်ပါသည်။',
+      'အများရှေ့တွင် ဖွင့်ကြည့်နေစဉ် အပေါ်ဘားရှိ 👁️ မျက်လုံးခလုတ်ကို နှိပ်ရုံဖြင့် ပမာဏအားလုံးကို •••• အဖြစ် ချက်ချင်း ဝှက်ထားနိုင်ပါသည်။',
     descEn:
-      'Tap the Eye button in the top bar anytime someone sits beside you to instantly mask every balance across Dashboard, Records, Wallets, and Debts.',
-    highlightMy: '🔒 PIN Lock ဖွင့်ထားပါက App ပြောင်းလိုက်သည်နှင့် ဖန်သားပြင်ကိုပါ အလိုအလျောက် ကာကွယ်ပေးပါမည်။',
-    highlightEn: '🔒 Enable PIN Lock to protect your numbers automatically when switching apps.',
+      'Tap the Eye icon in the top bar anytime someone sits nearby to mask balances across Home, Records, Wallets, and Debts.',
+    highlightMy:
+      '🔒 Settings / Account တွင် 4-Digit PIN ဖွင့်ထားပါက App စဖွင့်ချိန်တွင် PIN တောင်းမည်ဖြစ်ပြီး App ပြောင်းထွက်ချိန်တွင် Screen Privacy Curtain ကာကွယ်ကာ ၂ မိနစ်ကျော်ကြာပါက အလိုအလျောက် Lock ချပေးပါသည်။',
+    highlightEn:
+      '🔒 Enabling PIN Lock secures app launch, places a privacy curtain when switching apps, and auto-locks after 2 minutes away (or tap Lock anytime).',
   },
   {
     icon: Award,
     color: 'bg-amber-500',
     badgeMy: 'အဆင့် ၄ / ၄',
     badgeEn: 'Step 4 of 4',
-    titleMy: 'ဆုတံဆိပ်များ ရယူပြီး "?" ဖြင့် အကူအညီ ယူပါ',
-    titleEn: 'Earn Habit Badges & Instant "?" Help',
+    titleMy: 'ပထမအကြိမ်ပြီးလျှင် နေ့စဉ်သုံးတွင် ရှင်းရှင်းနေမည်',
+    titleEn: 'Helpful Today, Quiet Every Day After',
     descMy:
-      'နေ့စဉ် စာရင်းမှတ်တိုင်း Streak ရက်များနှင့် ဆုတံဆိပ်များ ရရှိပါမည်။ မည်သည့်စာမျက်နှာတွင်မဆို ? ခလုတ်နှိပ်ပြီး လမ်းညွှန်အတိုကို ချက်ချင်း ဖတ်နိုင်ပါသည်။',
+      'စာရင်း ၃ ခု မှတ်ပြီးသည်နှင့် ဤစတင်နည်းလမ်းညွှန်များ အလိုအလျောက် ငြိမ်သက်သွားပါမည်။ နောင်တွင် လိုအပ်မှသာ ? အကူအညီခလုတ်ကို နှိပ်၍ ကြည့်ရှုနိုင်ပါသည်။',
     descEn:
-      'Build gentle daily logging streaks to unlock 10 milestone badges, and tap "?" anywhere for bite-sized help tailored to the screen you are on.',
-    highlightMy: '🎉 ကဲ — ပထမဆုံး မှတ်တမ်းလေး စတင်လိုက်ကြရအောင်!',
-    highlightEn: '🎉 Ready! Let us record your first entry and claim your starter badge.',
+      'Once you get started, onboarding guides stay out of your way so daily logging stays fast and calm. Tap "?" anytime you want help for your current screen.',
+    highlightMy: '🎉 ကဲ — ပထမဆုံး စာရင်းလေး စတင်မှတ်ကြည့်လိုက်ရအောင်!',
+    highlightEn: '🎉 Ready! Let us log your first record or start exploring.',
   },
 ];
 
@@ -86,16 +88,28 @@ export const SpotlightTutorialModal: React.FC<SpotlightTutorialModalProps> = ({
   const { tutorialOpen, closeTutorial } = usePreferences();
   const [stepIdx, setStepIdx] = useState(0);
 
+  const handleClose = () => {
+    setStepIdx(0);
+    closeTutorial(true);
+  };
+
+  useEffect(() => {
+    if (!tutorialOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setStepIdx(0);
+        closeTutorial(true);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [tutorialOpen, closeTutorial]);
+
   if (!tutorialOpen) return null;
 
   const current = STEPS[stepIdx];
   const Icon = current.icon;
   const isLast = stepIdx === STEPS.length - 1;
-
-  const handleClose = () => {
-    setStepIdx(0);
-    closeTutorial(true);
-  };
 
   return (
     <div
@@ -103,11 +117,13 @@ export const SpotlightTutorialModal: React.FC<SpotlightTutorialModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label={pick('စတင်နည်း လမ်းညွှန်', 'Quick Tutorial', lang)}
+      onClick={handleClose}
     >
       <m.div
         initial={{ opacity: 0, scale: 0.96, y: 12 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ duration: 0.2 }}
+        onClick={(e) => e.stopPropagation()}
         className="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden"
       >
         {/* Top Bar */}
@@ -119,7 +135,7 @@ export const SpotlightTutorialModal: React.FC<SpotlightTutorialModalProps> = ({
           <button
             type="button"
             onClick={handleClose}
-            className="text-xs font-bold text-slate-400 hover:text-slate-700 px-2 py-1 rounded-lg cursor-pointer flex items-center gap-1"
+            className="text-xs font-bold text-slate-500 hover:text-slate-800 px-2 py-1 rounded-lg cursor-pointer flex items-center gap-1"
           >
             <span>{pick('ကျော်သွားမည်', 'Skip', lang)}</span>
             <X className="w-3.5 h-3.5" />
@@ -127,7 +143,7 @@ export const SpotlightTutorialModal: React.FC<SpotlightTutorialModalProps> = ({
         </div>
 
         {/* Animated Content */}
-        <div className="px-6 py-4 min-h-[250px] flex flex-col justify-between">
+        <div className="px-6 py-4 min-h-[260px] flex flex-col justify-between">
           <AnimatePresence mode="wait">
             <m.div
               key={stepIdx}

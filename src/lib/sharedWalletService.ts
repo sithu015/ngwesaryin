@@ -702,6 +702,19 @@ export async function saveSharedWalletTransaction(
   const docIdToUse = resolveDocId(walletId, sharedDocId, undefined, currentUid);
   const path = `sharedWallets/${docIdToUse}/transactions/${tx.id}`;
   try {
+    const { canRouteDocToPostgres, routeSetDocToPostgres } = await import('./postgresDocRouter');
+    if (canRouteDocToPostgres()) {
+      const ownerUidFromDocId = docIdToUse.includes('_wallet_') ? docIdToUse.split('_wallet_')[0] : currentUid;
+      return await routeSetDocToPostgres(path, {
+        ...tx,
+        ownerUid: ownerUidFromDocId,
+        sharedWorkspaceId: docIdToUse,
+      });
+    }
+  } catch {
+    // fallback below
+  }
+  try {
     // ── CANONICAL WRITE (must succeed) ──────────────────────
     // [v7.2.1] Override tx.walletId with docIdToUse so Firestore rules
     // (which require request.resource.data.walletId == path walletId) pass.
@@ -782,6 +795,14 @@ export async function deleteSharedWalletTransaction(
 ): Promise<boolean> {
   const docIdToUse = resolveDocId(walletId, sharedDocId, undefined, currentUid);
   const path = `sharedWallets/${docIdToUse}/transactions/${txId}`;
+  try {
+    const { canRouteDocToPostgres, routeDeleteDocToPostgres } = await import('./postgresDocRouter');
+    if (canRouteDocToPostgres()) {
+      return await routeDeleteDocToPostgres(path);
+    }
+  } catch {
+    // fallback below
+  }
   try {
     // ── CANONICAL DELETE (must succeed, else return false) ──────
     // [v6.23.5] REST-first, SDK fallback with strict error check.

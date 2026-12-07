@@ -24,7 +24,22 @@ const LOCAL_STORAGE_KEY = 'ngwe_contact_info';
 // after a failed read push the placeholder number 09777123456 over the
 // real saved number.
 export async function fetchContactInfo(): Promise<ContactInfo | null> {
-  // 1. Try Firestore
+  // 1. Try PostgreSQL Public API when on Postgres engine
+  try {
+    const { isPostgresEngine } = await import('./dbEngine');
+    if (isPostgresEngine()) {
+      const { apiRequest } = await import('./postgresApiClient');
+      const res = await apiRequest<{ contactInfo: ContactInfo | null }>('/public/contact-info', { skipAuth: true });
+      if (res.contactInfo) {
+        safeSetItem(LOCAL_STORAGE_KEY, JSON.stringify(res.contactInfo));
+        return { ...DEFAULT_CONTACT_INFO, ...res.contactInfo };
+      }
+    }
+  } catch {
+    // fallback below
+  }
+
+  // 2. Fallback Firestore
   try {
     const docRef = doc(db, 'systemSettings', 'contactInfo');
     const snap = await getDoc(docRef);

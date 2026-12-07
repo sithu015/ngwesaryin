@@ -76,27 +76,44 @@ export const DailySpendingLimitCard: React.FC<DailySpendingLimitCardProps> = ({
     }
     let cancelled = false;
     setCloudState('loading');
-    getDoc(doc(db, 'users', user.uid))
-      .then((snap) => {
-        if (cancelled) return;
-        const cloudVal = snap.exists() ? (snap.data() as { dailySpendingLimit?: unknown }).dailySpendingLimit : undefined;
-        if (typeof cloudVal === 'number' && Number.isFinite(cloudVal) && cloudVal >= 0) {
-          setDailyLimit(cloudVal);
-          safeSetItem('ngwe_daily_spending_limit', String(cloudVal));
-        } else {
-          const saved = safeGetItem('ngwe_daily_spending_limit');
-          if (saved !== null && !Number.isNaN(Number(saved))) {
-            safeSetDoc(doc(db, 'users', user.uid), { dailySpendingLimit: Number(saved) }, { merge: true }).catch(() => {});
-          }
+    import('../lib/postgresSyncBridge')
+      .then(async ({ usePgCloud }) => {
+        if (!usePgCloud()) return false;
+        const { apiGetMe } = await import('../lib/postgresApiClient');
+        const { user: apiUser } = await apiGetMe();
+        if (!cancelled && typeof apiUser.dailySpendingLimit === 'number') {
+          setDailyLimit(apiUser.dailySpendingLimit);
+          safeSetItem('ngwe_daily_spending_limit', String(apiUser.dailySpendingLimit));
         }
         cloudReadyRef.current = true;
         setCloudState('synced');
+        return true;
       })
-      .catch(() => {
-        if (cancelled) return;
-        cloudReadyRef.current = true;
-        setCloudState('error');
-      });
+      .then((handled) => {
+        if (handled || cancelled) return;
+        getDoc(doc(db, 'users', user.uid))
+          .then((snap) => {
+            if (cancelled) return;
+            const cloudVal = snap.exists() ? (snap.data() as { dailySpendingLimit?: unknown }).dailySpendingLimit : undefined;
+            if (typeof cloudVal === 'number' && Number.isFinite(cloudVal) && cloudVal >= 0) {
+              setDailyLimit(cloudVal);
+              safeSetItem('ngwe_daily_spending_limit', String(cloudVal));
+            } else {
+              const saved = safeGetItem('ngwe_daily_spending_limit');
+              if (saved !== null && !Number.isNaN(Number(saved))) {
+                safeSetDoc(doc(db, 'users', user.uid), { dailySpendingLimit: Number(saved) }, { merge: true }).catch(() => {});
+              }
+            }
+            cloudReadyRef.current = true;
+            setCloudState('synced');
+          })
+          .catch(() => {
+            if (cancelled) return;
+            cloudReadyRef.current = true;
+            setCloudState('error');
+          });
+      })
+      .catch(() => {});
     return () => {
       cancelled = true;
     };

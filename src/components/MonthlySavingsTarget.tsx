@@ -152,43 +152,61 @@ export const MonthlySavingsTarget: React.FC<MonthlySavingsTargetProps> = ({
     }
     let cancelled = false;
     setCloudState('loading');
-    getDoc(doc(db, 'users', user.uid))
-      .then((snap) => {
-        if (cancelled) return;
-        const data = snap.exists() ? (snap.data() as { savingsTargetDefault?: unknown; savingsTargetEnabled?: unknown }) : {};
-        const cloudDefault = data.savingsTargetDefault;
-        const cloudEnabled = data.savingsTargetEnabled;
-        if (typeof cloudDefault === 'number' && Number.isFinite(cloudDefault) && cloudDefault >= 0) {
-          // A month-specific local value wins; otherwise the cloud default
-          // is this month's target on a new device.
+    import('../lib/postgresSyncBridge')
+      .then(async ({ usePgCloud }) => {
+        if (!usePgCloud()) return false;
+        const { apiGetMe } = await import('../lib/postgresApiClient');
+        const { user: apiUser } = await apiGetMe();
+        if (!cancelled && typeof apiUser.monthlySavingsTarget === 'number' && apiUser.monthlySavingsTarget >= 0) {
           if (safeGetItem(storageKey) === null) {
-            setTargetAmount(cloudDefault);
-            safeSetItem(storageKey, String(cloudDefault));
+            setTargetAmount(apiUser.monthlySavingsTarget);
+            safeSetItem(storageKey, String(apiUser.monthlySavingsTarget));
           }
-          safeSetItem('ngwe_savings_target_default', String(cloudDefault));
-        } else {
-          const savedDefault = safeGetItem('ngwe_savings_target_default');
-          if (savedDefault !== null && !Number.isNaN(Number(savedDefault))) {
-            safeSetDoc(doc(db, 'users', user.uid), { savingsTargetDefault: Number(savedDefault) }, { merge: true }).catch(() => {});
-          }
-        }
-        if (typeof cloudEnabled === 'boolean') {
-          setIsEnabled(cloudEnabled);
-          safeSetItem('ngwe_savings_target_enabled', cloudEnabled ? 'true' : 'false');
-        } else {
-          const savedEnabled = safeGetItem('ngwe_savings_target_enabled');
-          if (savedEnabled !== null) {
-            safeSetDoc(doc(db, 'users', user.uid), { savingsTargetEnabled: savedEnabled === 'true' }, { merge: true }).catch(() => {});
-          }
+          safeSetItem('ngwe_savings_target_default', String(apiUser.monthlySavingsTarget));
         }
         cloudReadyRef.current = true;
         setCloudState('synced');
+        return true;
       })
-      .catch(() => {
-        if (cancelled) return;
-        cloudReadyRef.current = true;
-        setCloudState('error');
-      });
+      .then((handled) => {
+        if (handled || cancelled) return;
+        getDoc(doc(db, 'users', user.uid))
+          .then((snap) => {
+            if (cancelled) return;
+            const data = snap.exists() ? (snap.data() as { savingsTargetDefault?: unknown; savingsTargetEnabled?: unknown }) : {};
+            const cloudDefault = data.savingsTargetDefault;
+            const cloudEnabled = data.savingsTargetEnabled;
+            if (typeof cloudDefault === 'number' && Number.isFinite(cloudDefault) && cloudDefault >= 0) {
+              if (safeGetItem(storageKey) === null) {
+                setTargetAmount(cloudDefault);
+                safeSetItem(storageKey, String(cloudDefault));
+              }
+              safeSetItem('ngwe_savings_target_default', String(cloudDefault));
+            } else {
+              const savedDefault = safeGetItem('ngwe_savings_target_default');
+              if (savedDefault !== null && !Number.isNaN(Number(savedDefault))) {
+                safeSetDoc(doc(db, 'users', user.uid), { savingsTargetDefault: Number(savedDefault) }, { merge: true }).catch(() => {});
+              }
+            }
+            if (typeof cloudEnabled === 'boolean') {
+              setIsEnabled(cloudEnabled);
+              safeSetItem('ngwe_savings_target_enabled', cloudEnabled ? 'true' : 'false');
+            } else {
+              const savedEnabled = safeGetItem('ngwe_savings_target_enabled');
+              if (savedEnabled !== null) {
+                safeSetDoc(doc(db, 'users', user.uid), { savingsTargetEnabled: savedEnabled === 'true' }, { merge: true }).catch(() => {});
+              }
+            }
+            cloudReadyRef.current = true;
+            setCloudState('synced');
+          })
+          .catch(() => {
+            if (cancelled) return;
+            cloudReadyRef.current = true;
+            setCloudState('error');
+          });
+      })
+      .catch(() => {});
     return () => {
       cancelled = true;
     };

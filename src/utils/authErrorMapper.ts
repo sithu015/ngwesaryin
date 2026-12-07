@@ -132,6 +132,7 @@ export function getAuthErrorDetails(error: any, lang: Lang): AuthErrorDetails {
 
   // Per-code friendly messages — each with a concrete next step.
   switch (errCode) {
+    case 'INVALID_CREDENTIALS':
     case 'auth/wrong-password':
     case 'auth/invalid-credential':
       return {

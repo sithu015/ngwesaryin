@@ -25,3 +25,6 @@
 
 /api/push/*
   Cache-Control: no-store
+
+/api/v2/*
+  Cache-Control: no-store

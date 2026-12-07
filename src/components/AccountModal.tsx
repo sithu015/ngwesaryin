@@ -142,6 +142,42 @@ export const AccountModal: React.FC<AccountModalProps> = ({
   const [passkeyMsg, setPasskeyMsg] = useState<{ type: '' | 'success' | 'error'; text: string }>({ type: '', text: '' });
   const passkeySupportedHere = isPasskeySupportedOnCurrentHost();
 
+  // Enterprise Ledger Integrity & Merkle Proof state
+  const [ledgerIntegrity, setLedgerIntegrity] = useState<{
+    balanced: boolean;
+    totalDebits: string;
+    totalCredits: string;
+    entryCount: number;
+    latestRoot?: string;
+  } | null>(null);
+  const [anchoringMerkle, setAnchoringMerkle] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen || isGuest || !user?.uid) {
+      setLedgerIntegrity(null);
+      return;
+    }
+    let cancelled = false;
+    import('../lib/postgresSyncBridge').then(async ({ usePgCloud }) => {
+      if (!usePgCloud() || cancelled) return;
+      const { apiFetchTrialBalance, apiFetchMerkleProofs } = await import('../lib/postgresApiClient');
+      const [tb, mp] = await Promise.all([
+        apiFetchTrialBalance().catch(() => null),
+        apiFetchMerkleProofs().catch(() => null),
+      ]);
+      if (!cancelled && tb) {
+        setLedgerIntegrity({
+          balanced: tb.balanced,
+          totalDebits: tb.totalDebits,
+          totalCredits: tb.totalCredits,
+          entryCount: tb.entryCount,
+          latestRoot: mp?.batches?.[0]?.merkle_root,
+        });
+      }
+    }).catch(() => {});
+    return () => { cancelled = true; };
+  }, [isOpen, isGuest, user?.uid]);
+
   useEffect(() => {
     if (!isOpen || isGuest || !user?.uid) {
       setUserPasskeys([]);
@@ -1000,6 +1036,57 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                 <span>{pick('Cloud မှ ပြန်ဆွဲမည်', 'Restore from Cloud', lang)}</span>
               </button>
             </div>
+
+            {ledgerIntegrity && (
+              <div className="p-3 rounded-2xl bg-emerald-50/70 border border-emerald-200/80 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0" />
+                    <span className="text-xs font-bold text-slate-900">
+                      {pick('စာရင်းနှစ်ထပ် တိကျမှုနှင့် Merkle စစ်ဆေးမှု', 'Double-Entry Ledger & Merkle Audit', lang)}
+                    </span>
+                  </div>
+                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${ledgerIntegrity.balanced ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}`}>
+                    {ledgerIntegrity.balanced ? 'Σ Debit = Σ Credit ✓' : 'Check Needed'}
+                  </span>
+                </div>
+                <div className="text-[11px] text-slate-600 font-mono flex flex-wrap gap-x-3 gap-y-1">
+                  <span>{pick('မှတ်တမ်း:', 'Entries:', lang)} {ledgerIntegrity.entryCount}</span>
+                  <span>{pick('Debit/Credit:', 'Balanced:', lang)} {Number(ledgerIntegrity.totalDebits).toLocaleString()}</span>
+                  {ledgerIntegrity.latestRoot && (
+                    <span className="truncate">Merkle: {ledgerIntegrity.latestRoot.slice(0, 14)}…</span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  disabled={anchoringMerkle}
+                  onClick={async () => {
+                    setAnchoringMerkle(true);
+                    try {
+                      const { apiAnchorMerkleBatch, apiFetchTrialBalance, apiFetchMerkleProofs } = await import('../lib/postgresApiClient');
+                      await apiAnchorMerkleBatch();
+                      const [tb, mp] = await Promise.all([apiFetchTrialBalance(), apiFetchMerkleProofs()]);
+                      setLedgerIntegrity({
+                        balanced: tb.balanced,
+                        totalDebits: tb.totalDebits,
+                        totalCredits: tb.totalCredits,
+                        entryCount: tb.entryCount,
+                        latestRoot: mp?.batches?.[0]?.merkle_root,
+                      });
+                    } catch {
+                      // ignore
+                    } finally {
+                      setAnchoringMerkle(false);
+                    }
+                  }}
+                  className="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-bold transition-all cursor-pointer disabled:opacity-50"
+                >
+                  {anchoringMerkle
+                    ? pick('Ed25519 လက်မှတ်ထိုးနေသည်...', 'Signing Merkle Root...', lang)
+                    : pick('Ed25519 Merkle Root ချိတ်ပိတ်သိမ်းမည်', 'Anchor Ed25519 Merkle Batch', lang)}
+                </button>
+              </div>
+            )}
 
             <div className="p-3 rounded-2xl bg-indigo-50/80 border border-indigo-200/80 space-y-2">
               <div className="flex items-center justify-between gap-2">

@@ -1,5 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { doc, getDoc } from 'firebase/firestore';
+import { isPostgresEngine } from '../lib/dbEngine';
+import { apiFetchLedgerState } from '../lib/postgresApiClient';
+import { pgAddSavingsContribution, pgUpsertSavingsPot, usePgCloud } from '../lib/postgresSyncBridge';
 import { db, safeSetDoc } from '../lib/firebase';
 import { useAuth } from '../context/AuthContext';
 import { safeGetItem, safeSetItem } from '../utils/storage';
@@ -129,50 +132,91 @@ export const SavingsPots: React.FC<SavingsPotsProps> = ({ lang, wallets, categor
   const persist = (next: SavingsPot[]) => {
     setPots(next);
     safeSetItem(SAVINGS_POTS_STORAGE_KEY, JSON.stringify(next));
+    if (usePgCloud()) {
+      for (const pot of next) {
+        void pgUpsertSavingsPot(pot);
+      }
+      return;
+    }
     if (user && cloudReadyRef.current) {
       safeSetDoc(doc(db, 'users', user.uid), { [SAVINGS_POTS_CLOUD_FIELD]: next }, { merge: true }).catch(() => {});
     }
   };
 
-  // [v7.6.09] Cloud sync — same shape as MonthlySavingsTarget: load
-  // the cloud field on mount; a stored local value wins; otherwise
-  // adopt the cloud value; migrate local values up when the cloud
-  // field is empty.
   useEffect(() => {
-    if (!user) {
-      cloudReadyRef.current = true;
-      setCloudState('local');
-      return;
+    if (!isPostgresEngine() || !user) {
+      if (!user) {
+        cloudReadyRef.current = true;
+        setCloudState('local');
+        return;
+      }
+      let cancelled = false;
+      setCloudState('loading');
+      getDoc(doc(db, 'users', user.uid))
+        .then((snap) => {
+          if (cancelled) return;
+          const data = snap.exists() ? (snap.data() as Record<string, unknown>) : {};
+          const cloudValue = data[SAVINGS_POTS_CLOUD_FIELD];
+          if (Array.isArray(cloudValue)) {
+            const cloudPots = sanitizeSavingsPots(cloudValue);
+            if (!hadLocalRef.current) {
+              setPots(cloudPots);
+              safeSetItem(SAVINGS_POTS_STORAGE_KEY, JSON.stringify(cloudPots));
+            }
+          } else {
+            const local = loadLocalPots();
+            if (local.length > 0) {
+              safeSetDoc(doc(db, 'users', user.uid), { [SAVINGS_POTS_CLOUD_FIELD]: local }, { merge: true }).catch(() => {});
+            }
+          }
+          cloudReadyRef.current = true;
+          setCloudState('synced');
+        })
+        .catch(() => {
+          if (cancelled) return;
+          cloudReadyRef.current = true;
+          setCloudState('error');
+        });
+      return () => {
+        cancelled = true;
+      };
     }
+
     let cancelled = false;
-    setCloudState('loading');
-    getDoc(doc(db, 'users', user.uid))
-      .then((snap) => {
-        if (cancelled) return;
-        const data = snap.exists() ? (snap.data() as Record<string, unknown>) : {};
-        const cloudValue = data[SAVINGS_POTS_CLOUD_FIELD];
-        if (Array.isArray(cloudValue)) {
-          const cloudPots = sanitizeSavingsPots(cloudValue);
-          if (!hadLocalRef.current) {
-            setPots(cloudPots);
-            safeSetItem(SAVINGS_POTS_STORAGE_KEY, JSON.stringify(cloudPots));
-          }
-        } else {
-          const local = loadLocalPots();
-          if (local.length > 0) {
-            safeSetDoc(doc(db, 'users', user.uid), { [SAVINGS_POTS_CLOUD_FIELD]: local }, { merge: true }).catch(() => {});
-          }
-        }
+    const onHydrated = (ev: Event) => {
+      const detail = (ev as CustomEvent).detail;
+      if (Array.isArray(detail) && !cancelled) {
+        const clean = sanitizeSavingsPots(detail);
+        setPots(clean);
+        safeSetItem(SAVINGS_POTS_STORAGE_KEY, JSON.stringify(clean));
         cloudReadyRef.current = true;
         setCloudState('synced');
-      })
-      .catch(() => {
-        if (cancelled) return;
-        cloudReadyRef.current = true;
-        setCloudState('error');
-      });
+      }
+    };
+    window.addEventListener('ngwe:pg-savings-hydrated', onHydrated);
+    if (usePgCloud()) {
+      setCloudState('loading');
+      apiFetchLedgerState()
+        .then((st) => {
+          if (cancelled) return;
+          if (Array.isArray(st.savingsPots)) {
+            const clean = sanitizeSavingsPots(st.savingsPots);
+            setPots(clean);
+            safeSetItem(SAVINGS_POTS_STORAGE_KEY, JSON.stringify(clean));
+          }
+          cloudReadyRef.current = true;
+          setCloudState('synced');
+        })
+        .catch(() => {
+          if (!cancelled) {
+            cloudReadyRef.current = true;
+            setCloudState('error');
+          }
+        });
+    }
     return () => {
       cancelled = true;
+      window.removeEventListener('ngwe:pg-savings-hydrated', onHydrated);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
@@ -282,6 +326,9 @@ export const SavingsPots: React.FC<SavingsPotsProps> = ({ lang, wallets, categor
         p.id === pot.id ? { ...p, contributions: [...p.contributions, contribution] } : p,
       ),
     );
+    if (usePgCloud()) {
+      void pgAddSavingsContribution(pot.id, contribution).catch(() => {});
+    }
     setEntryPotId(null);
     setEntryError(null);
   };

@@ -105,6 +105,11 @@ export default defineConfig(({ mode }) => {
       port: 3000,
       host: '0.0.0.0',
       proxy: {
+        '/api/v2': {
+          target: 'https://db4me.cc.cd/ngwe-api',
+          changeOrigin: true,
+          rewrite: (p: string) => p.replace(/^\/api\/v2/, ''),
+        },
         '/api': {
           target: 'http://127.0.0.1:8788',
           changeOrigin: true,

@@ -3,6 +3,8 @@ import { Lock, Delete } from 'lucide-react';
 import { FortuneLogo } from './FortuneLogo';
 import { verifyPin, isHashedPinFormat } from '../utils/pinHash';
 import { safeGetItem, safeSetItem, safeRemoveItem } from '../utils/storage';
+import { apiVerifyServerPin, getInMemoryAccessToken } from '../lib/postgresApiClient';
+import { isPostgresEngine } from '../lib/dbEngine';
 import type { Lang } from '../utils/i18n';
 import { pick, pickTpl } from '../utils/i18nText';
 
@@ -91,7 +93,10 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
     const runVerification = async () => {
       try {
         let isCorrect = false;
-        if (isHashedPinFormat({ pin: pinHash, pinSalt })) {
+        if (pinHash === 'server_argon2id' && isPostgresEngine() && getInMemoryAccessToken()) {
+          const res = await apiVerifyServerPin(pin);
+          isCorrect = Boolean(res.valid);
+        } else if (isHashedPinFormat({ pin: pinHash, pinSalt })) {
           isCorrect = await verifyPin(pin, pinSalt, pinHash);
         } else {
           isCorrect = pin === pinHash;

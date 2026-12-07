@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Lock, X } from 'lucide-react';
 import { hashPin, generateSalt } from '../utils/pinHash';
+import { apiSetServerPin, getInMemoryAccessToken } from '../lib/postgresApiClient';
+import { isPostgresEngine } from '../lib/dbEngine';
 import type { Lang } from '../utils/i18n';
 import { pick } from '../utils/i18nText';
 
@@ -71,6 +73,12 @@ export const PinSetupModal: React.FC<PinSetupModalProps> = ({
   const handleFinalize = async (finalPin: string) => {
     setIsSaving(true);
     try {
+      if (isPostgresEngine() && getInMemoryAccessToken()) {
+        await apiSetServerPin(finalPin, true);
+        onSavePin('server_argon2id', '');
+        onClose();
+        return;
+      }
       const salt = generateSalt();
       const pinHash = await hashPin(finalPin, salt);
       onSavePin(pinHash, salt);

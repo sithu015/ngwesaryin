@@ -3,6 +3,8 @@ import { db, isQuotaExhausted, safeDeleteDoc } from './firebase';
 import { VisitorDoc } from '../types';
 import { safeGetItem, safeSetItem, safeRemoveItem } from '../utils/storage';
 import { generateEntityId } from '../utils/identity';
+import { isPostgresEngine } from './dbEngine';
+import { apiRequest, getInMemoryAccessToken } from './postgresApiClient';
 
 const VISITOR_ID_KEY = 'ngwe_visitor_id';
 const SESSION_LOGGED_KEY = 'ngwe_session_logged';
@@ -126,14 +128,14 @@ export async function trackVisitorSession(user?: {
       // Clean up previous anonymous guest ID silently if this device previously had one
       const previousGuestId = safeGetItem(VISITOR_ID_KEY);
       if (previousGuestId && previousGuestId !== targetDocId) {
-        if (previousGuestId.startsWith('v_') || previousGuestId.startsWith('g_')) {
+        if (!isPostgresEngine() && (previousGuestId.startsWith('v_') || previousGuestId.startsWith('g_'))) {
           deleteDoc(doc(db, 'visitors', previousGuestId)).catch(() => {});
         }
         safeRemoveItem(VISITOR_ID_KEY);
       }
 
       // Also clean up any legacy raw-UID visitor doc (without u_ prefix) silently
-      if (user!.uid && user!.uid !== targetDocId) {
+      if (!isPostgresEngine() && user!.uid && user!.uid !== targetDocId) {
         deleteDoc(doc(db, 'visitors', user!.uid)).catch(() => {});
       }
     } else {
@@ -151,6 +153,33 @@ export async function trackVisitorSession(user?: {
 
     if (isNewSession) {
       sessionStorage.setItem(`${SESSION_LOGGED_KEY}_${targetDocId}`, 'true');
+    }
+
+    // PostgreSQL first-party visitor telemetry path (bypasses Firestore when postgres engine active)
+    if (isPostgresEngine()) {
+      if (!isNewSession) return;
+      const geo = await fetchGeoLocation();
+      const { device, browser } = getDeviceAndBrowserInfo();
+      const hasToken = Boolean(getInMemoryAccessToken());
+      await apiRequest('/public/visitors', {
+        method: 'POST',
+        skipAuth: !hasToken,
+        retryOn401: false,
+        body: JSON.stringify({
+          id: targetDocId,
+          isGuest: !isMember,
+          userName: isMember
+            ? user!.displayName || user!.email?.split('@')[0] || 'Member'
+            : 'Guest Visitor',
+          country: geo.country || 'Myanmar',
+          countryCode: geo.countryCode || 'MM',
+          city: geo.city || 'Yangon',
+          device,
+          browser,
+          geoInferred: !!geo.geoInferred,
+        }),
+      }).catch(() => {});
+      return;
     }
 
     // Fetch Geo & Device Details
@@ -307,6 +336,10 @@ export function subscribeVisitors(
  * already covers aggregate count queries for a signed-in admin.
  */
 export async function getVisitorsTotalCount(): Promise<number> {
+  if (isPostgresEngine() && getInMemoryAccessToken()) {
+    const overview = await apiRequest<{ visitorsTotal?: number }>('/admin/overview', { method: 'GET' });
+    return Number(overview?.visitorsTotal || 0);
+  }
   const snapshot = await getCountFromServer(collection(db, 'visitors'));
   return snapshot.data().count;
 }

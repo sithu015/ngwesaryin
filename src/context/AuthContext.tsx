@@ -1,5 +1,28 @@
 import React, { createContext, useContext, useEffect, useState, useRef, ReactNode } from 'react';
 import { User, AuthCredential, onAuthStateChanged, signInWithPopup, signInWithRedirect, getRedirectResult, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, sendEmailVerification, reload, signOut as firebaseSignOut, deleteUser, reauthenticateWithCredential, reauthenticateWithPopup, EmailAuthProvider, GoogleAuthProvider, linkWithPopup, sendPasswordResetEmail, signInWithCustomToken, setPersistence, browserLocalPersistence, browserSessionPersistence, linkWithCredential } from 'firebase/auth';
+import { isPostgresEngine } from '../lib/dbEngine';
+import {
+  apiCancelAccountDeletion,
+  apiExchangeFirebase,
+  apiGetMe,
+  apiIssueStepUp,
+  apiLogout,
+  apiNativeLogin,
+  apiNativeRegister,
+  apiRequestAccountDeletion,
+  apiSetPassword,
+  getInMemoryAccessToken,
+  refreshAccessTokenSingleFlight,
+  setInMemoryAccessToken,
+  type ApiUserProfile,
+} from '../lib/postgresApiClient';
+import {
+  pgClearAllAccountData,
+  pgHydrateLedgerState,
+  pgSyncFullSnapshot,
+  pgUpdateSharedWalletScope,
+  usePgCloud,
+} from '../lib/postgresSyncBridge';
 import {
   doc,
   getDoc,
@@ -305,6 +328,15 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const currentWorkspaceId = activeWorkspaceId || user?.uid;
 
   const refreshUserProfile = async () => {
+    if (usePgCloud()) {
+      try {
+        const { user: apiUser } = await apiGetMe();
+        applyPgSessionUser(apiUser, auth.currentUser);
+      } catch {
+        // keep current state on transient offline
+      }
+      return;
+    }
     if (!auth.currentUser) {
       setPendingDeletionInfo(null);
       setUserProfile(null);
@@ -451,6 +483,15 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     sharedDocId: string,
     includeInTotals: boolean
   ): Promise<boolean> => {
+    if (usePgCloud()) {
+      try {
+        await pgUpdateSharedWalletScope(sharedDocId, includeInTotals);
+        setSharedWalletScopeOverrides((prev) => ({ ...prev, [sharedDocId]: includeInTotals }));
+        return true;
+      } catch {
+        return false;
+      }
+    }
     if (!auth.currentUser || !sharedDocId) return false;
     // Read the doc first so a rapid double-toggle cannot lose an update
     // to a stale local copy of the overrides map.
@@ -586,6 +627,100 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     return () => { cancelled = true; clearTimeout(timer); };
   }, [user?.uid, loading]);
 
+  // Postgres-native session hydration helper (RAM Access JWT + HttpOnly Refresh cookie)
+  const applyPgSessionUser = (apiUser: ApiUserProfile, fbUser?: User | null) => {
+    const syntheticUser: User = fbUser || ({
+      uid: apiUser.uid,
+      email: apiUser.email,
+      displayName: apiUser.displayName,
+      photoURL: apiUser.photoURL,
+      emailVerified: apiUser.emailVerified,
+      providerData: (apiUser.providers || []).map((pid) => ({
+        providerId: pid,
+        uid: apiUser.uid,
+        displayName: apiUser.displayName,
+        email: apiUser.email,
+        phoneNumber: null,
+        photoURL: apiUser.photoURL,
+      })),
+      metadata: {
+        creationTime: apiUser.accountCreatedAt,
+      },
+      getIdToken: async () => getInMemoryAccessToken() || '',
+    } as unknown as User);
+
+    setStorageScope(apiUser.uid);
+    setUser(syntheticUser);
+    setEmailVerifiedState(Boolean(apiUser.emailVerified));
+    setIsGuestSession(false);
+    safeRemoveItem('ngwe_guest_mode');
+    setShowLoginModal(false);
+
+    let effectivePlan: PlanType = apiUser.plan === 'premium' ? 'premium' : 'free';
+    if (effectivePlan === 'premium' && apiUser.premiumExpiresAt) {
+      if (new Date(apiUser.premiumExpiresAt).getTime() < Date.now()) {
+        effectivePlan = 'free';
+      }
+    }
+    const profile = {
+      plan: effectivePlan,
+      premiumExpiresAt: apiUser.premiumExpiresAt,
+      premiumActivatedAt: apiUser.premiumActivatedAt,
+      premiumMonths: apiUser.premiumMonths,
+      premiumCodeUsed: apiUser.premiumCodeUsed,
+      trialClaimed: Boolean(apiUser.trialClaimed),
+      trialClaimedAt: apiUser.trialClaimedAt,
+      accountCreatedAt: apiUser.accountCreatedAt,
+      accountUuid: apiUser.accountUuid,
+      accountStatus: (apiUser.accountStatus === 'pending_deletion' ? 'pending_deletion' : 'active') as 'active' | 'pending_deletion',
+      deletionRequestedAt: apiUser.deletionRequestedAt,
+      deletionScheduledFor: apiUser.deletionScheduledFor,
+    };
+    setUserProfile(profile);
+    safeSetItem('ngwe_user_profile', JSON.stringify(profile));
+    safeSetItem('ngwe_plan', effectivePlan);
+    if (apiUser.premiumExpiresAt) safeSetItem('ngwe_premium_expires_at', apiUser.premiumExpiresAt);
+
+    if (apiUser.dailySpendingLimit >= 0) {
+      safeSetItem('ngwe_daily_spending_limit', String(apiUser.dailySpendingLimit));
+    }
+    safeSetItem('ngwe_pin_settings', JSON.stringify({
+      isEnabled: Boolean(apiUser.pinEnabled),
+      pin: apiUser.pinEnabled ? 'server_argon2id' : '',
+      pinSalt: '',
+      requireOnStart: apiUser.pinRequireOnStart !== false,
+    }));
+
+    if (apiUser.accountStatus === 'pending_deletion' && apiUser.deletionScheduledFor) {
+      setPendingDeletionInfo({
+        scheduledFor: apiUser.deletionScheduledFor,
+        requestedAt: apiUser.deletionRequestedAt,
+      });
+    } else {
+      setPendingDeletionInfo(null);
+    }
+
+    const overrides: Record<string, boolean> = {};
+    const invited = (apiUser.invitedWorkspaces || []).map((w) => {
+      if (w.sharedDocId && w.include_in_member_totals !== undefined) {
+        overrides[w.sharedDocId] = Boolean(w.include_in_member_totals);
+      }
+      return {
+        uid: w.uid,
+        email: '',
+        displayName: w.displayName || 'Shared Owner',
+        plan: 'free' as PlanType,
+        collaborators: [],
+      };
+    });
+    setInvitedWorkspaces(invited);
+    if (Object.keys(overrides).length > 0) setSharedWalletScopeOverrides(overrides);
+    setIsAdminState(Boolean(apiUser.isAdmin || isMasterAdminEmail(apiUser.email)));
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('ngwe:pg-sync-request'));
+    }
+  };
+
   useEffect(() => {
     console.log('AuthContext: Setting up auth listener...');
     // Fail-safe timer to guarantee loading state resolves even on slow connections
@@ -594,10 +729,48 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       setLoading(false);
     }, 3000);
 
+    // Try silent first-party HttpOnly Refresh Cookie restoration first when PostgreSQL engine is active
+    if (isPostgresEngine()) {
+      void (async () => {
+        try {
+          const tok = await refreshAccessTokenSingleFlight();
+          if (tok) {
+            const { user: apiUser } = await apiGetMe();
+            if (apiUser) {
+              applyPgSessionUser(apiUser, auth.currentUser);
+              setLoading(false);
+              clearTimeout(failSafeTimer);
+            }
+          }
+        } catch {
+          // ignore if no cookie yet
+        }
+      })();
+    }
+
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       console.log('AuthContext: onAuthStateChanged callback entered', { currentUser });
       // Logic settled inside this callback
       try {
+        if (isPostgresEngine()) {
+          if (currentUser) {
+            try {
+              const idToken = await currentUser.getIdToken();
+              const exchanged = await apiExchangeFirebase(idToken);
+              applyPgSessionUser(exchanged.user, currentUser);
+              setLoading(false);
+              clearTimeout(failSafeTimer);
+              return;
+            } catch (pgErr) {
+              console.warn('Firebase->Postgres session exchange notice:', pgErr);
+            }
+          } else if (getInMemoryAccessToken()) {
+            // Preserve active PostgreSQL native session (email/pass or passkey) when Firebase currentUser is null!
+            setLoading(false);
+            clearTimeout(failSafeTimer);
+            return;
+          }
+        }
         setUser(currentUser);
         setEmailVerifiedState(Boolean(currentUser?.emailVerified));
         // [v6.11.0 S4] Scope localStorage to the current user (or guest).
@@ -982,9 +1155,29 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       setSyncError(null);
       setIsSyncing(true);
       const remember = await applyLoginPersistence(options?.rememberMe);
+      if (isPostgresEngine()) {
+        try {
+          const res = await apiNativeLogin(email.trim(), pass);
+          writeSavedLoginPreference({
+            rememberMe: remember,
+            email: res.user.email || email.trim(),
+            lastMethod: 'email',
+          });
+          applyPgSessionUser(res.user);
+          return;
+        } catch (pgErr: any) {
+          // Fallback to Firebase for accounts not yet carrying a PG Argon2id password
+          if (pgErr?.status !== 401) throw pgErr;
+        }
+      }
       const result = await signInWithEmailAndPassword(auth, email.trim(), pass);
       const loggedUser = result.user;
       if (loggedUser) {
+        if (isPostgresEngine()) {
+          const idTok = await loggedUser.getIdToken();
+          const ex = await apiExchangeFirebase(idTok);
+          applyPgSessionUser(ex.user, loggedUser);
+        }
         writeSavedLoginPreference({
           rememberMe: remember,
           email: loggedUser.email || email.trim(),
@@ -1062,6 +1255,25 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       setSyncError(null);
       setIsSyncing(true);
       const remember = await applyLoginPersistence(options?.rememberMe);
+      if (isPostgresEngine()) {
+        try {
+          const reg = await apiNativeRegister(email.trim(), pass, displayName.trim());
+          writeSavedLoginPreference({
+            rememberMe: remember,
+            email: email.trim(),
+            lastMethod: 'email',
+          });
+          applyPgSessionUser(reg.user);
+          return;
+        } catch (pgErr: any) {
+          if (pgErr?.code === 'EMAIL_ALREADY_EXISTS' || pgErr?.status === 409) {
+            const err: any = new Error('Email already in use');
+            err.code = 'auth/email-already-in-use';
+            throw err;
+          }
+          throw pgErr;
+        }
+      }
       const canonical = canonicalizeEmail(email);
       const existingRegistry = await lookupEmailRegistry(canonical);
       if (existingRegistry) {
@@ -1150,6 +1362,20 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         useBrowserAutofill: options?.useBrowserAutofill,
         purpose: 'login',
       });
+      if (isPostgresEngine() && authRes.verified && authRes.accessToken) {
+        setIsSyncing(true);
+        await applyLoginPersistence(options?.rememberMe);
+        setInMemoryAccessToken(authRes.accessToken);
+        const { user: apiUser } = await apiGetMe();
+        writeSavedLoginPreference({
+          rememberMe: options?.rememberMe !== false,
+          email: apiUser.email || authRes.email || undefined,
+          lastMethod: 'passkey',
+          hasPasskey: true,
+        });
+        applyPgSessionUser(apiUser);
+        return { success: true };
+      }
       if (!authRes.verified || !authRes.customToken) {
         return { success: false, error: 'PASSKEY_VERIFY_FAILED' };
       }
@@ -1205,6 +1431,16 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const setAccountPassword = async (
     password: string
   ): Promise<{ success: boolean; error?: string }> => {
+    if (usePgCloud()) {
+      try {
+        await apiSetPassword(password);
+        const { user: refreshed } = await apiGetMe();
+        applyPgSessionUser(refreshed, auth.currentUser);
+        return { success: true };
+      } catch (err: any) {
+        return { success: false, error: err?.code || err?.message || 'FAILED' };
+      }
+    }
     const cu = auth.currentUser;
     if (!cu) return { success: false, error: 'NOT_LOGGED_IN' };
     const email = (cu.email || '').trim();
@@ -1256,6 +1492,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const logout = async () => {
     try {
       setIsSyncing(true);
+      if (isPostgresEngine()) {
+        await apiLogout().catch(() => {});
+      }
       await firebaseSignOut(auth);
       setUser(null);
       setEmailVerifiedState(false);
@@ -1376,6 +1615,22 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     forceSync?: boolean,
     cloudTxIds?: Set<string>
   ): Promise<boolean> => {
+    if (usePgCloud() && user?.uid) {
+      try {
+        setIsSyncing(true);
+        const ok = await pgSyncFullSnapshot(overrideWorkspaceId || user.uid, {
+          transactions, debts, wallets, categories, budgets, shops, vehicles, fuelLogs, maintenanceLogs, tireLogs,
+        });
+        if (ok) {
+          const now = new Date();
+          setLastSyncedAt(now);
+          safeSetItem('ngwe_last_synced', now.toISOString());
+        }
+        return ok;
+      } finally {
+        setIsSyncing(false);
+      }
+    }
     if (!auth.currentUser) return false;
     if (isSyncing && !forceSync) return false;
     const uid = auth.currentUser.uid;
@@ -1813,6 +2068,22 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   // Pull data from Cloud
   const pullDataFromCloud = async (overrideWorkspaceId?: string) => {
+    if (usePgCloud() && user?.uid) {
+      try {
+        setIsSyncing(true);
+        setSyncError(null);
+        const { state } = await pgHydrateLedgerState(user.uid, overrideWorkspaceId || activeWorkspaceId);
+        const now = new Date();
+        setLastSyncedAt(now);
+        safeSetItem('ngwe_last_synced', now.toISOString());
+        return state;
+      } catch (err: any) {
+        setSyncError(err?.message || 'Sync error');
+        return null;
+      } finally {
+        setIsSyncing(false);
+      }
+    }
     if (!auth.currentUser) return null;
     const uid = auth.currentUser.uid;
     const targetUid = overrideWorkspaceId || currentWorkspaceId || uid;
@@ -2255,6 +2526,14 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   const clearAllCloudData = async (): Promise<boolean> => {
+    if (usePgCloud()) {
+      try {
+        setIsSyncing(true);
+        return await pgClearAllAccountData();
+      } finally {
+        setIsSyncing(false);
+      }
+    }
     if (!auth.currentUser) return true;
     const uid = auth.currentUser.uid;
     const targetUid = currentWorkspaceId || uid;
@@ -2394,6 +2673,16 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   const cancelAccountDeletion = async (): Promise<{ success: boolean; error?: string }> => {
+    if (usePgCloud()) {
+      try {
+        await apiCancelAccountDeletion();
+        const { user: refreshed } = await apiGetMe();
+        applyPgSessionUser(refreshed, auth.currentUser);
+        return { success: true };
+      } catch (err: any) {
+        return { success: false, error: err?.message || 'FAILED' };
+      }
+    }
     const cu = auth.currentUser;
     if (!cu) return { success: false, error: 'NOT_LOGGED_IN' };
     try {
@@ -2429,6 +2718,47 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     soloSharedWallets?: string[];
     deletionScheduledFor?: string;
   }> => {
+    if (usePgCloud() && user?.uid) {
+      try {
+        let stepupToken = '';
+        if (options?.usePasskeyReauth) {
+          const pk = await authenticateWithPasskey({ purpose: 'reauth' });
+          if (!pk.reauthenticated || !pk.stepupToken) return { success: false, error: 'REAUTH_CANCELLED' };
+          stepupToken = pk.stepupToken;
+        } else if (password) {
+          const st = await apiIssueStepUp({ password });
+          stepupToken = st.stepupToken;
+        } else if (auth.currentUser) {
+          await reauthenticateWithPopup(auth.currentUser, new GoogleAuthProvider());
+          const idToken = await auth.currentUser.getIdToken();
+          const st = await apiIssueStepUp({ firebaseIdToken: idToken });
+          stepupToken = st.stepupToken;
+        } else {
+          return { success: false, error: 'PASSWORD_REQUIRED' };
+        }
+        const delRes = await apiRequestAccountDeletion(Boolean(options?.confirmSoloSharedDelete), stepupToken);
+        if (!delRes.ok) {
+          if (delRes.code === 'OWNED_SHARED_WALLETS_NEED_TRANSFER') {
+            return { success: false, error: 'OWNED_SHARED_WALLETS', ownedSharedWallets: (delRes.blockedSharedWallets || []).map((b: any) => b.name) };
+          }
+          if (delRes.code === 'CONFIRM_SOLO_SHARED_DELETE') {
+            return { success: false, error: 'SOLO_SHARED_WALLETS_CONFIRM', soloSharedWallets: (delRes.soloSharedWallets || []).map((s: any) => s.name) };
+          }
+          return { success: false, error: delRes.code || 'FAILED' };
+        }
+        await logout();
+        return { success: true, deletionScheduledFor: delRes.deletionScheduledFor };
+      } catch (err: any) {
+        if (err?.status === 401 || err?.code === 'STEP_UP_VERIFICATION_FAILED') return { success: false, error: 'WRONG_PASSWORD' };
+        if (err?.code === 'OWNED_SHARED_WALLETS_NEED_TRANSFER') {
+          return { success: false, error: 'OWNED_SHARED_WALLETS', ownedSharedWallets: (err.details?.blockedSharedWallets || []).map((b: any) => b.name) };
+        }
+        if (err?.code === 'CONFIRM_SOLO_SHARED_DELETE') {
+          return { success: false, error: 'SOLO_SHARED_WALLETS_CONFIRM', soloSharedWallets: (err.details?.soloSharedWallets || []).map((s: any) => s.name) };
+        }
+        return { success: false, error: err?.message || 'FAILED' };
+      }
+    }
     const cu = auth.currentUser;
     if (!cu) return { success: false, error: 'NOT_LOGGED_IN' };
     const uid = cu.uid;

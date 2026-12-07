@@ -33,6 +33,16 @@ export function subscribeFeedbacks(
   const path = 'feedbacks';
   try {
     const scope = opts?.scope ?? 'all';
+    if (typeof window !== 'undefined') {
+      import('./dbEngine').then(async ({ isPostgresEngine }) => {
+        if (!isPostgresEngine()) return;
+        const { apiRequest } = await import('./postgresApiClient');
+        const res = await apiRequest<{ feedbacks: Feedback[] }>(`/public/feedbacks?scope=${scope}`);
+        const list = Array.isArray(res.feedbacks) ? res.feedbacks : [];
+        safeSetItem(FEEDBACKS_STORAGE_KEY, JSON.stringify(list));
+        onUpdate(list);
+      }).catch(() => {});
+    }
     const constrained = !opts?.isAdmin && !(scope === 'mine' && !opts?.userId);
     const q =
       opts?.isAdmin

@@ -36,15 +36,29 @@ export const ConfigurationSection: React.FC<ConfigurationSectionProps> = ({
   useEffect(() => {
     if (!user?.uid) return;
     let cancelled = false;
-    getDoc(doc(db, 'users', user.uid))
-      .then((snap) => {
-        if (cancelled) return;
-        const val = snap.exists()
-          ? (snap.data() as { dailySpendingLimit?: unknown }).dailySpendingLimit
-          : undefined;
-        if (typeof val === 'number' && Number.isFinite(val) && val >= 0) {
-          setLimitInput(String(val));
+    import('../../lib/postgresSyncBridge')
+      .then(async ({ usePgCloud }) => {
+        if (!usePgCloud()) return false;
+        const { apiGetMe } = await import('../../lib/postgresApiClient');
+        const { user: apiUser } = await apiGetMe();
+        if (!cancelled && typeof apiUser.dailySpendingLimit === 'number') {
+          setLimitInput(String(apiUser.dailySpendingLimit));
         }
+        return true;
+      })
+      .then((handled) => {
+        if (handled || cancelled) return;
+        getDoc(doc(db, 'users', user.uid))
+          .then((snap) => {
+            if (cancelled) return;
+            const val = snap.exists()
+              ? (snap.data() as { dailySpendingLimit?: unknown }).dailySpendingLimit
+              : undefined;
+            if (typeof val === 'number' && Number.isFinite(val) && val >= 0) {
+              setLimitInput(String(val));
+            }
+          })
+          .catch(() => {});
       })
       .catch(() => {});
     return () => {

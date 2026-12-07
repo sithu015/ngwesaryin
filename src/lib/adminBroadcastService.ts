@@ -14,33 +14,46 @@ const listeners = new Set<(msgs: AdminSystemMessage[]) => void>();
 function ensureSubscribed(): void {
   if (activeUnsub || typeof window === 'undefined') return;
   try {
-    const q = query(collection(db, 'systemMessages'), where('isActive', '==', true));
-    activeUnsub = onSnapshot(
-      q,
-      (snapshot) => {
-        const msgs: AdminSystemMessage[] = [];
-        snapshot.forEach((docSnap) => {
-          const data = docSnap.data();
-          msgs.push({
-            id: docSnap.id,
-            title: data.title || '',
-            content: data.content || '',
-            type: (data.type || 'announcement') as AdminMessageType,
-            isMarquee: !!data.isMarquee,
-            isActive: !!data.isActive,
-            createdAt: data.createdAt || new Date().toISOString(),
-            updatedAt: data.updatedAt,
-            authorEmail: data.authorEmail,
-          });
-        });
-        msgs.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-        cachedMessages = msgs;
+    import('./dbEngine')
+      .then(async ({ isPostgresEngine }) => {
+        if (!isPostgresEngine()) return false;
+        const { apiRequest } = await import('./postgresApiClient');
+        const res = await apiRequest<{ messages: AdminSystemMessage[] }>('/public/system-messages', { skipAuth: true });
+        cachedMessages = Array.isArray(res.messages) ? res.messages : [];
         listeners.forEach((cb) => cb(cachedMessages));
-      },
-      (err) => {
-        handleFirestoreError(err, OperationType.LIST, 'systemMessages');
-      },
-    );
+        return true;
+      })
+      .then((handled) => {
+        if (handled) return;
+        const q = query(collection(db, 'systemMessages'), where('isActive', '==', true));
+        activeUnsub = onSnapshot(
+          q,
+          (snapshot) => {
+            const msgs: AdminSystemMessage[] = [];
+            snapshot.forEach((docSnap) => {
+              const data = docSnap.data();
+              msgs.push({
+                id: docSnap.id,
+                title: data.title || '',
+                content: data.content || '',
+                type: (data.type || 'announcement') as AdminMessageType,
+                isMarquee: !!data.isMarquee,
+                isActive: !!data.isActive,
+                createdAt: data.createdAt || new Date().toISOString(),
+                updatedAt: data.updatedAt,
+                authorEmail: data.authorEmail,
+              });
+            });
+            msgs.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+            cachedMessages = msgs;
+            listeners.forEach((cb) => cb(cachedMessages));
+          },
+          (err) => {
+            handleFirestoreError(err, OperationType.LIST, 'systemMessages');
+          },
+        );
+      })
+      .catch(() => {});
   } catch (err) {
     console.error('System messages listener init error:', err);
   }

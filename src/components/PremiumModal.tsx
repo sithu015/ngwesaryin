@@ -232,6 +232,40 @@ export const PremiumModal: React.FC<PremiumModalProps> = ({
     setPromoSuccess('');
 
     try {
+      const { usePgCloud } = await import('../lib/postgresSyncBridge');
+      if (usePgCloud()) {
+        const { apiRedeemActivationCode } = await import('../lib/postgresApiClient');
+        try {
+          const res = await apiRedeemActivationCode(cleanCode);
+          await refreshUserProfile?.();
+          setPromoSuccess(
+            lang === 'my'
+              ? res.months >= 99
+                ? '✨ ကုဒ်မှန်ကန်ပါသည်။ Premium ဝန်ဆောင်မှု (တစ်သက်တာ - Lifetime) အောင်မြင်စွာ ရရှိပြီးပါပြီ!'
+                : `✨ ကုဒ်မှန်ကန်ပါသည်။ Premium ဝန်ဆောင်မှု (${res.months} လ) အောင်မြင်စွာ ရရှိပြီးပါပြီ!`
+              : res.months >= 99
+                ? '✨ Code verified! Lifetime Premium membership activated successfully!'
+                : `✨ Code verified! Premium membership (${res.months} Months) activated successfully!`
+          );
+          setPromoCode('');
+          confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 } });
+          setTimeout(() => {
+            onSelectPlan('premium');
+            onClose();
+          }, 1200);
+          return;
+        } catch (pgErr: any) {
+          const code = String(pgErr?.code || '');
+          if (code === 'CODE_ALREADY_USED') {
+            setPromoError(pick('ဤကုဒ်ကို အသုံးပြုပြီး ဖြစ်ပါသည် (Code already used)', 'This activation code has already been redeemed.', lang));
+          } else if (code === 'CODE_EXPIRED') {
+            setPromoError(pick('ဤကုဒ်သည် သက်တမ်းကုန်ဆုံးသွားပါပြီ။ Admin ထံမှ ကုဒ်အသစ် တောင်းယူပါ', 'This activation code has expired. Please request a new code from Admin.', lang));
+          } else {
+            setPromoError(pick('ကုဒ်မမှန်ကန်ပါ။ Admin ထံမှ ရရှိသော Activation Code ကို သေချာစွာ စစ်ဆေးထည့်ပါ။', 'Invalid Activation Code. Please check the code received from Admin.', lang));
+          }
+          return;
+        }
+      }
       const codeRef = doc(db, 'activationCodes', cleanCode);
       const codeSnap = await getDoc(codeRef);
 

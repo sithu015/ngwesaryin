@@ -42,6 +42,7 @@ import type {
 } from '../types';
 
 import { INITIAL_WALLETS } from '../data/initialData';
+import { flushOfflineMutationsV2, pgHydrateLedgerState, usePgCloud } from '../lib/postgresSyncBridge';
 
 interface UseCloudListenersParams {
   user: { uid: string } | null;
@@ -243,6 +244,56 @@ export function useCloudListeners({
     if (!user) {
       setIsCloudLoaded(false);
       return;
+    }
+
+    if (usePgCloud()) {
+      let cancelled = false;
+      const runPgHydrate = async () => {
+        try {
+          const { state } = await pgHydrateLedgerState(user.uid, activeWorkspaceId);
+          if (cancelled) return;
+          isRemoteUpdateRef.current = true;
+          if (Array.isArray(state.wallets) && state.wallets.length > 0) {
+            setWallets(state.wallets);
+          }
+          if (Array.isArray(state.transactions)) {
+            setTransactions(state.transactions);
+            const nextIds = new Set(state.transactions.map((t: any) => t.id));
+            confirmedTxIdsRef.current = nextIds;
+            setCloudTxIds(nextIds);
+          }
+          if (Array.isArray(state.debts)) setDebts(state.debts);
+          if (Array.isArray(state.categories) && state.categories.length > 0) setCategories(state.categories);
+          if (Array.isArray(state.budgets)) setBudgets(state.budgets);
+          if (Array.isArray(state.shops)) setShops(state.shops);
+          if (Array.isArray(state.vehicles)) setVehicles(state.vehicles);
+          if (Array.isArray(state.fuelLogs)) setFuelLogs(state.fuelLogs);
+          if (Array.isArray(state.vehicleMaintenance)) setVehicleMaintenance(state.vehicleMaintenance);
+          if (Array.isArray(state.tirePressureLogs)) setTirePressureLogs(state.tirePressureLogs);
+          if (Array.isArray(state.savingsPots) && typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('ngwe:pg-savings-hydrated', { detail: state.savingsPots }));
+          }
+          setIsCloudLoaded(true);
+        } catch (err) {
+          console.warn('[useCloudListeners] PG hydrate notice:', err);
+          if (!cancelled) setIsCloudLoaded(true);
+        }
+      };
+
+      void runPgHydrate();
+      const onOnline = () => {
+        void flushOfflineMutationsV2(activeWorkspaceId || user.uid).then(() => runPgHydrate());
+      };
+      const onSyncReq = () => {
+        void runPgHydrate();
+      };
+      window.addEventListener('online', onOnline);
+      window.addEventListener('ngwe:pg-sync-request', onSyncReq);
+      return () => {
+        cancelled = true;
+        window.removeEventListener('online', onOnline);
+        window.removeEventListener('ngwe:pg-sync-request', onSyncReq);
+      };
     }
 
     const targetUid = activeWorkspaceId || user.uid;
@@ -627,7 +678,7 @@ export function useCloudListeners({
 
   // [v7.0.5] Vehicle listeners — always active.
   useEffect(() => {
-    if (!user) return;
+    if (!user || usePgCloud()) return;
 
     const targetUid = activeWorkspaceId || user.uid;
     const unsubscribers: (() => void)[] = [];

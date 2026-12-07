@@ -9,6 +9,8 @@ import { doc, setDoc, waitForPendingWrites, writeBatch } from 'firebase/firestor
 import { db, cleanForFirestore, handleFirestoreError, OperationType, withTimeout, auth, isQuotaExhausted, isPermissionError } from './firebase';
 import { generateEntityId } from '../utils/identity';
 import { executeSyncTask } from './syncTransport';
+import { isPostgresEngine } from './dbEngine';
+import { getInMemoryAccessToken } from './postgresApiClient';
 import {
   addTxTombstone,
   fetchTombstoneTxIds,
@@ -810,6 +812,36 @@ export class SyncQueueManager {
       return { succeededCount: 0, failedCount: 0, newlyConfirmedTxIds: [] };
     }
 
+    // PostgreSQL-backed session: reconcile trulyMissing batch via ACID /sync/batch
+    if (isPostgresEngine() && getInMemoryAccessToken()) {
+      try {
+        const { canRouteDocToPostgres } = await import('./postgresDocRouter');
+        if (canRouteDocToPostgres()) {
+          const trulyMissingPg = missingTxs.filter(
+            (tx) => !!tx?.id && !cloudTxIds.has(tx.id) && !this.isDeleteBlocked('transactions', tx.id),
+          );
+          if (trulyMissingPg.length === 0) {
+            return { succeededCount: 0, failedCount: 0, newlyConfirmedTxIds: [] };
+          }
+          const { apiSyncBatch } = await import('./postgresApiClient');
+          await apiSyncBatch({ transactions: trulyMissingPg });
+          const newlyConfirmedTxIds: string[] = [];
+          for (const tx of trulyMissingPg) {
+            if (this.isDeleteBlocked('transactions', tx.id)) continue;
+            newlyConfirmedTxIds.push(tx.id);
+            this.removeUpsertOnly('transactions', tx.id);
+          }
+          return {
+            succeededCount: newlyConfirmedTxIds.length,
+            failedCount: 0,
+            newlyConfirmedTxIds,
+          };
+        }
+      } catch {
+        return { succeededCount: 0, failedCount: missingTxs.length, newlyConfirmedTxIds: [] };
+      }
+    }
+
     // [v7.6.52] Tombstone gate: a tx deleted on ANY device must
     // never be re-pushed by this device's reconcile. The passed
     // cloudTxIds may be stale, so fetch the server's tombstones
@@ -944,6 +976,14 @@ export class SyncQueueManager {
     }[],
     waiter?: () => Promise<void>
   ): Promise<boolean> {
+    if (!waiter && isPostgresEngine() && getInMemoryAccessToken()) {
+      try {
+        const { canRouteDocToPostgres } = await import('./postgresDocRouter');
+        if (canRouteDocToPostgres()) return true;
+      } catch {
+        // Fallback below
+      }
+    }
     try {
       await withTimeout(waiter ? waiter() : waitForPendingWrites(db), 5000);
       return true;

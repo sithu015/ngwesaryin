@@ -6,6 +6,9 @@ import { exportToCSV } from '../utils/formatters';
 import { buildCsvExportData } from '../utils/csvExport';
 import { downloadXlsxFile } from '../utils/xlsxExport';
 import { parseCsvImport, type CsvImportResult, type CsvImportRow } from '../utils/csvImport';
+import { encryptBackupWithPassphrase, decryptBackupWithPassphrase, sha256HexClient } from '../utils/e2eeBackup';
+import { apiSignExportPayload } from '../lib/postgresApiClient';
+import { usePgCloud } from '../lib/postgresSyncBridge';
 import { syncQueue, type SyncQueueItem } from '../lib/syncQueue';
 import { getTransactionSyncSummary } from '../utils/transactionSyncSummary';
 import { HeadingInfoButton, useHeadingInfo } from './HeadingInfo';
@@ -84,13 +87,98 @@ export const DataManagementView: React.FC<DataManagementViewProps> = ({
   // no upgrade prompt) and gated here too. Exports ALL transactions
   // (this view has no filters); labels and row order come from
   // buildCsvExportData, mirroring the old Records export exactly.
-  const handleExportCsv = () => {
+  const handleExportCsv = async () => {
     if (plan !== 'premium') {
       return;
     }
     const { rows, catLabels, walletLabels, subCatLabels } =
       buildCsvExportData(transactions, categories, wallets);
     exportToCSV(rows, catLabels, walletLabels, subCatLabels);
+    if (usePgCloud()) {
+      try {
+        const digest = await sha256HexClient(JSON.stringify(rows));
+        const cert = await apiSignExportPayload({ kind: 'csv', sha256: digest, recordCount: rows.length });
+        const blob = new Blob([JSON.stringify(cert, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `ngwesaryin-csv-seal-${new Date().toISOString().slice(0, 10)}.sig.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+      } catch {
+        // Best-effort digital seal certificate
+      }
+    }
+  };
+
+  const [e2eePassphrase, setE2eePassphrase] = useState('');
+  const [e2eeStatus, setE2eeStatus] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+
+  const handleExportE2EEBackup = async () => {
+    setE2eeStatus(null);
+    if (e2eePassphrase.trim().length < 6) {
+      setE2eeStatus({
+        kind: 'err',
+        text: pick('E2EE စကားဝှက် အနည်းဆုံး ၆ လုံး ထည့်ပါ', 'Enter a passphrase of at least 6 characters', lang),
+      });
+      return;
+    }
+    try {
+      const envelope = await encryptBackupWithPassphrase(
+        { transactions, debts, wallets, categories, budgets, vehicles, shops, exportedAt: new Date().toISOString() },
+        e2eePassphrase.trim(),
+      );
+      const raw = JSON.stringify(envelope, null, 2);
+      const blob = new Blob([raw], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ngwesaryin-e2ee-${new Date().toISOString().slice(0, 10)}.ngwe.enc.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      setE2eePassphrase('');
+      setE2eeStatus({
+        kind: 'ok',
+        text: pick('✓ AES-256-GCM E2EE Backup ဒေါင်းလုဒ်ဆွဲပြီးပါပြီ', '✓ Encrypted E2EE Backup downloaded', lang),
+      });
+    } catch (err: any) {
+      setE2eeStatus({ kind: 'err', text: err?.message || 'E2EE export failed' });
+    }
+  };
+
+  const handleImportE2EEBackup = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (e2eePassphrase.trim().length < 6) {
+      setE2eeStatus({
+        kind: 'err',
+        text: pick('ဖိုင်ဖွင့်ရန် စကားဝှက် အနည်းဆုံး ၆ လုံး အရင်ရိုက်ထည့်ပါ', 'Enter your decryption passphrase first (6+ chars)', lang),
+      });
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = async (ev) => {
+      try {
+        const envelope = JSON.parse(String(ev.target?.result || '{}'));
+        const decrypted = await decryptBackupWithPassphrase(envelope, e2eePassphrase.trim());
+        const syntheticBlob = new File([JSON.stringify(decrypted)], 'decrypted-backup.json', { type: 'application/json' });
+        const dt = new DataTransfer();
+        dt.items.add(syntheticBlob);
+        onImportJson({ target: { files: dt.files, value: '' } } as any);
+        setE2eePassphrase('');
+        setE2eeStatus({
+          kind: 'ok',
+          text: pick('✓ E2EE Backup အောင်မြင်စွာ ဖွင့်ထည့်ပြီးပါပြီ', '✓ Encrypted E2EE backup decrypted & restored', lang),
+        });
+      } catch {
+        setE2eeStatus({
+          kind: 'err',
+          text: pick('စကားဝှက် မှားနေသည် သို့မဟုတ် E2EE ဖိုင်ပျက်နေသည်', 'Incorrect passphrase or corrupted E2EE backup file', lang),
+        });
+      }
+    };
+    reader.readAsText(file);
   };
 
   // [v7.6.64] Real .xlsx export (genuine spreadsheet, stdlib-only
@@ -488,6 +576,41 @@ export const DataManagementView: React.FC<DataManagementViewProps> = ({
               className="hidden"
             />
           </label>
+        </div>
+
+        {/* Optional End-to-End Encrypted (PBKDF2 310k + AES-256-GCM) Backup Box */}
+        <div className="mt-3 p-3.5 rounded-2xl border border-indigo-200/80 bg-indigo-50/40 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-bold text-slate-900">
+              {pick('E2EE လုံခြုံရေးစကားဝှက်ဖြင့် Backup (AES-256-GCM)', 'End-to-End Encrypted Backup (AES-256-GCM)', lang)}
+            </span>
+            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800">PBKDF2-310K</span>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <input
+              type="password"
+              value={e2eePassphrase}
+              onChange={(e) => setE2eePassphrase(e.target.value)}
+              placeholder={pick('Backup စကားဝှက် (၆ လုံး+)', 'Encryption passphrase (6+ chars)', lang)}
+              className="flex-1 min-w-0 px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-indigo-500"
+            />
+            <button
+              type="button"
+              onClick={handleExportE2EEBackup}
+              className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer shrink-0"
+            >
+              {pick('E2EE ထုတ်မည်', 'Export E2EE', lang)}
+            </button>
+            <label className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-indigo-300 text-indigo-800 text-xs font-bold cursor-pointer shrink-0 text-center">
+              <span>{pick('E2EE ပြန်ထည့်မည်', 'Restore E2EE', lang)}</span>
+              <input type="file" accept=".json" onChange={handleImportE2EEBackup} className="hidden" />
+            </label>
+          </div>
+          {e2eeStatus && (
+            <p className={`text-[11px] font-semibold ${e2eeStatus.kind === 'ok' ? 'text-emerald-700' : 'text-rose-700'}`}>
+              {e2eeStatus.text}
+            </p>
+          )}
         </div>
       </div>
 

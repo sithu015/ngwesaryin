@@ -125,6 +125,20 @@ html[data-theme='dark'] .from-indigo-50\/50.via-white.to-slate-50 {
   background-image: none !important;
   background-color: #161d2f !important;
 }
+html[data-theme='dark'] .from-slate-50,
+html[data-theme='dark'] .from-slate-50\/80 {
+  background-image: none !important;
+  background-color: var(--ngwe-surface-muted) !important;
+}
+html[data-theme='dark'] .from-emerald-50,
+html[data-theme='dark'] .from-emerald-50\/70 {
+  background-image: none !important;
+  background-color: #0e2920 !important;
+}
+html[data-theme='dark'] .from-purple-50 {
+  background-image: none !important;
+  background-color: #221536 !important;
+}
 html[data-theme='dark'] .from-amber-50\/90,
 html[data-theme='dark'] .from-amber-50\/80,
 html[data-theme='dark'] .from-amber-50,
@@ -228,17 +242,41 @@ html[data-theme='dark'] .text-sky-800 {
 html[data-theme='dark'] .bg-purple-50,
 html[data-theme='dark'] .bg-purple-50\/50,
 html[data-theme='dark'] .bg-purple-50\/90,
-html[data-theme='dark'] .bg-purple-100 {
+html[data-theme='dark'] .bg-purple-100,
+html[data-theme='dark'] .bg-purple-200 {
   background-color: #221536 !important;
 }
 html[data-theme='dark'] .border-purple-200,
+html[data-theme='dark'] .border-purple-200\/80,
 html[data-theme='dark'] .border-purple-300 {
   border-color: #472b70 !important;
 }
+html[data-theme='dark'] .text-purple-950,
 html[data-theme='dark'] .text-purple-900,
 html[data-theme='dark'] .text-purple-800,
 html[data-theme='dark'] .text-purple-700 {
   color: #e9d5ff !important;
+}
+
+html[data-theme='dark'] .bg-teal-50,
+html[data-theme='dark'] .bg-teal-50\/70,
+html[data-theme='dark'] .bg-teal-100 {
+  background-color: #0f2926 !important;
+}
+html[data-theme='dark'] .border-teal-200,
+html[data-theme='dark'] .border-teal-200\/70 {
+  border-color: #1d4d46 !important;
+}
+html[data-theme='dark'] .text-teal-900,
+html[data-theme='dark'] .text-teal-800,
+html[data-theme='dark'] .text-teal-700 {
+  color: #99f6e4 !important;
+}
+html[data-theme='dark'] .hover\:bg-teal-100:hover {
+  background-color: #163b36 !important;
+}
+html[data-theme='dark'] .hover\:bg-purple-100:hover {
+  background-color: #2d1b46 !important;
 }
 
 html[data-theme='dark'] .hover\:bg-slate-50:hover,

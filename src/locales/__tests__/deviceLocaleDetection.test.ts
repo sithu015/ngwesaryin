@@ -68,10 +68,10 @@ describe('Myanmar-first OS & timezone language detection', () => {
     expect(resetAuto.source).toBe('timezone-my');
   });
 
-  it('honors URL ?lang= query override cleanly', () => {
+  it('honors URL ?lang= query override cleanly even over manual stored choice', () => {
     const res = detectDeviceLocale({
-      storedRaw: null,
-      storedMode: null,
+      storedRaw: '"my"',
+      storedMode: 'manual',
       search: '?lang=th',
       languages: ['en-US'],
       timeZone: 'Asia/Yangon',

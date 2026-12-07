@@ -209,15 +209,7 @@ export function detectDeviceLocale(opts?: {
         })()
       : null;
 
-  // Preserve returning users' stored language (explicit 'manual' OR legacy existing install without mode key)
-  if (!opts?.ignoreStored) {
-    const storedLang = parseStoredLangRaw(rawStored);
-    if (storedLang && modeInput !== 'auto') {
-      return { lang: storedLang, source: 'stored', mode: modeInput ?? 'manual' };
-    }
-  }
-
-  // URL ?lang= override
+  // URL ?lang= override takes immediate precedence over stored preference
   const searchStr =
     opts?.search !== undefined
       ? opts.search
@@ -232,6 +224,14 @@ export function detectDeviceLocale(opts?: {
       }
     } catch {
       // ignore invalid query string
+    }
+  }
+
+  // Preserve returning users' stored language (explicit 'manual' OR legacy existing install without mode key)
+  if (!opts?.ignoreStored) {
+    const storedLang = parseStoredLangRaw(rawStored);
+    if (storedLang && modeInput !== 'auto') {
+      return { lang: storedLang, source: 'stored', mode: modeInput ?? 'manual' };
     }
   }
 

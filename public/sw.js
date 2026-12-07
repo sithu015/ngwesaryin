@@ -23,6 +23,7 @@
 // [phase8] Service Worker byte bump for unwrapped Passkey errors, stale asset prune, and staging Google OAuth authDomain.
 // [phase8.1] Service Worker byte bump for modular localization registry, my/en parity, and navigation harmonization.
 // [phase9] Service Worker byte bump for OS/timezone auto language detection, 4-tab SettingsView, and P0/P1 UI/UX fixes.
+// [phase9.1] Dark-mode gradient/teal/purple contrast fixes & URL ?lang= precedence.
 const APP_VERSION = 'v7.6.85';
 const CACHE_NAME = 'ngwesaryin-live-' + APP_VERSION;
 // [v7.6.34] ATOMIC GENERATIONS — bump CACHE_NAME on EVERY release.

@@ -198,7 +198,7 @@ export const thMessages: DeepPartial<LocaleMessages> = {
     pull: 'ดึงข้อมูล',
     retryAndVerify: 'ลองส่งและตรวจสอบอีกครั้ง',
     quotaDashboardTitle: 'สถานะการใช้งานโควต้า Cloud',
-    conflictResolution: 'จัดการข้อมูลที่ขัดแย้ง',
+    conflictResolution: 'เลือกเวอร์ชันที่ต้องการเก็บไว้',
   },
   wallet: {
     rateLive: 'อัตราปัจจุบัน',

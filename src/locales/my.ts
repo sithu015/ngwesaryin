@@ -202,7 +202,7 @@ export const myMessages: LocaleMessages = {
     pull: 'ဆွဲယူမည်',
     retryAndVerify: 'ပြန်ပို့၍ စစ်ဆေးမည်',
     quotaDashboardTitle: 'Cloud ဒေတာ အသုံးပြုမှု အခြေအနေ',
-    conflictResolution: 'စာရင်းကွဲလွဲမှု ဖြေရှင်းရန်',
+    conflictResolution: 'စက် ၂ ခု ပြင်ဆင်မှု ရွေးချယ်ရန်',
   },
   wallet: {
     rateLive: 'ပေါက်ဈေး လက်ရှိ',

@@ -202,7 +202,7 @@ export const enMessages: LocaleMessages = {
     pull: 'Pull',
     retryAndVerify: 'Retry & Verify Sync',
     quotaDashboardTitle: 'Cloud Quota Dashboard',
-    conflictResolution: 'Conflict Resolution',
+    conflictResolution: 'Choose Version to Keep',
   },
   wallet: {
     rateLive: 'Live',

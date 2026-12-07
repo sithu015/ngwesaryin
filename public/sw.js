@@ -28,6 +28,7 @@
 // [phase10] Role-separated Help/Guide/Tips/Tutorial, daily-user maturity gating & factual copy audit.
 // [phase11] PostgreSQL Double-Entry Ledger, Redis Ephemeral Session/Challenge & Tiered Defense-in-Depth.
 // [phase11.1] Route sharedWalletRefs to PostgreSQL in dual-engine sessions & allow Cloudflare Insights CSP.
+// [phase11.2] Zero-false-positive conflict resolution & end-user friendly ConflictBanner UI.
 const APP_VERSION = 'v7.6.85';
 const CACHE_NAME = 'ngwesaryin-live-' + APP_VERSION;
 // [v7.6.34] ATOMIC GENERATIONS — bump CACHE_NAME on EVERY release.

@@ -198,7 +198,7 @@ export const zhMessages: DeepPartial<LocaleMessages> = {
     pull: '拉取',
     retryAndVerify: '重试并验证同步',
     quotaDashboardTitle: '云端配额状态',
-    conflictResolution: '解决数据冲突',
+    conflictResolution: '选择要保留的版本',
   },
   wallet: {
     rateLive: '实时汇率',

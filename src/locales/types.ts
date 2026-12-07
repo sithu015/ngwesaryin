@@ -10,6 +10,16 @@ export type CoreLang = 'my' | 'en';
 export type OptionalLang = 'th' | 'zh';
 export type Lang = CoreLang | OptionalLang;
 
+export type LocaleDetectionSource = 'stored' | 'url' | 'device' | 'timezone-my' | 'default';
+
+export interface LocaleDetectionResult {
+  lang: Lang;
+  source: LocaleDetectionSource;
+  mode: 'auto' | 'manual';
+  matchedTag?: string;
+  timeZone?: string;
+}
+
 export type DeepPartial<T> = {
   [K in keyof T]?: T[K] extends Record<string, unknown> ? DeepPartial<T[K]> : T[K];
 };
@@ -74,6 +84,104 @@ export interface LocaleMessages {
     newRecord: string;
     help: string;
     tour: string;
+    settings: string;
+  };
+  settings: {
+    pageTitle: string;
+    pageSubtitle: string;
+    resetToAuto: string;
+    detectedAutoBadge: string;
+    manualOverrideBadge: string;
+    firstVisitNotice: string;
+    firstVisitSwitch: string;
+    firstVisitOk: string;
+    openFullSettings: string;
+    openFullSettingsDesc: string;
+    tabs: {
+      general: string;
+      customize: string;
+      config: string;
+      advanced: string;
+    };
+    general: {
+      title: string;
+      languageTitle: string;
+      languageDescAuto: string;
+      languageDescManual: string;
+      useDeviceLanguage: string;
+      notificationsTitle: string;
+      notificationsDesc: string;
+      securityTitle: string;
+      securityDesc: string;
+      pinActive: string;
+      pinInactive: string;
+      manageAccountSecurity: string;
+    };
+    customize: {
+      title: string;
+      themeTitle: string;
+      themeDesc: string;
+      themeLightDesc: string;
+      themeDarkDesc: string;
+      privacyTitle: string;
+      privacyDesc: string;
+      logoTitle: string;
+      logoDesc: string;
+      logoMoneyBag: string;
+      logoMoneyBagDesc: string;
+      logoGoldIngot: string;
+      logoGoldIngotDesc: string;
+      logoPixiu: string;
+      logoPixiuDesc: string;
+      modulesTitle: string;
+      modulesDesc: string;
+      vehiclesModule: string;
+      vehiclesModuleDesc: string;
+      shopsModule: string;
+      shopsModuleDesc: string;
+      workflowTitle: string;
+      startupScreenLabel: string;
+      startupScreenDesc: string;
+      quickEntryTypeLabel: string;
+    };
+    config: {
+      title: string;
+      amountFormatTitle: string;
+      amountFormatDesc: string;
+      dailyLimitTitle: string;
+      dailyLimitDesc: string;
+      dailyLimitSaved: string;
+      dailyLimitInvalid: string;
+      setupShortcutsTitle: string;
+      setupShortcutsDesc: string;
+      manageWallets: string;
+      manageWalletsDesc: string;
+      manageCategories: string;
+      manageCategoriesDesc: string;
+      manageBudgets: string;
+      manageBudgetsDesc: string;
+    };
+    advanced: {
+      title: string;
+      diagnosticsTitle: string;
+      diagnosticsDesc: string;
+      syncHealth: string;
+      syncHealthDesc: string;
+      syncQueue: string;
+      syncQueueDesc: string;
+      quotaDashboard: string;
+      quotaDashboardDesc: string;
+      dataBackupTitle: string;
+      dataBackupDesc: string;
+      openBackupView: string;
+      cacheTitle: string;
+      cacheDesc: string;
+      refreshUiCache: string;
+      infoLegalTitle: string;
+      resetPreferences: string;
+      resetPreferencesDesc: string;
+      resetPreferencesDone: string;
+    };
   };
   privacy: {
     hideAll: string;
@@ -151,5 +259,6 @@ export interface LocaleDefinition<Code extends string = Lang> {
   intlLocale: string;
   fallbackCode?: CoreLang;
   isCore?: boolean;
+  bcp47Prefixes?: readonly string[];
   loadPack?: () => Promise<LocalePackData>;
 }

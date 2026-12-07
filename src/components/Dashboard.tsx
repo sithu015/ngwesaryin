@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import {
   ArrowDownLeft, ArrowUpRight, HandCoins, AlertCircle,
   Calendar, ChevronRight, ChevronDown, RefreshCw,
-  Wallet, Scale, Crown, MessageCircle, GraduationCap, BarChart3,
+  Wallet, Scale, BarChart3, ArrowLeftRight, Settings, Zap,
   Eye, EyeOff, Flame, Trophy, HelpCircle,
 } from 'lucide-react';
 import { BudgetConfig, Category, Debt, FuelLog, PlanType, Transaction, Wallet as WalletType } from '../types';
@@ -19,7 +19,7 @@ import { buildWalletMap, isWalletMatch, isTransferTransaction, convertTxToMMK as
 import { calculateFinancialHealth, isReconcileTransaction, type FinancialHealthTier } from '../utils/financialHealth';
 import { FinancialHealthModal } from './FinancialHealthModal';
 import { TrialStrip } from './TrialStrip';
-import type { Lang } from '../utils/i18n';
+import { t, type Lang } from '../utils/i18n';
 import { nameOf, pick, pickTpl, textOf } from '../utils/i18nText';
 import { getMonthNames, getWeekdayNames } from '../utils/monthLabels';
 
@@ -78,7 +78,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   // [v7.6.46] Hero hide-balance eye: LOCAL state, mirroring the
   // Records card's eye exactly — independent per tab, not shared,
   // not persisted. Toggles only this Hero card's amounts.
-  const { hideBalances: globalHideBalances, setHideBalances: setGlobalHideBalances, openHelp } = usePreferences();
+  const { hideBalances: globalHideBalances, setHideBalances: setGlobalHideBalances, openHelp, powerModules } = usePreferences();
   const [heroBalanceHidden, setHeroBalanceHidden] = useState(false);
   useEffect(() => {
     setHeroBalanceHidden(globalHideBalances);
@@ -622,85 +622,93 @@ export const Dashboard: React.FC<DashboardProps> = ({
         </button>
       </div>
 
-      {/* [v7.3.1] QUICK ACCESS GRID — 6 tab shortcuts [v7.5.68 R2] taller tiles + relaxed label leading so Burmese labels are not cut at the tile edge. [v7.5.75] Rebuilt: Budget / Report / Price Compare split out of the old combined Reports & Budget tile; Data + Shops moved to the sidebar; Plans tile relabelled ဈေးနှုန်း. Tiles compacted (py-2, w-7 icon) to save Home space — still ≥40px tall, easy to tap. */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-1.5">
+      {/* Quick Access Grid — accounting-first shortcuts (no Pricing/Plans clutter) */}
+      <div className="bg-white rounded-2xl border border-slate-200 p-1.5 md:hidden">
         <div className="flex items-center justify-between mb-1 px-1">
           <h3 className="font-bold text-[12px] text-slate-900 flex items-center gap-1.5">
-            <span className="text-[14px]">⚡</span>
+            <Zap className="w-3.5 h-3.5 text-amber-500" />
             {pick('အမြန် ဝင်ရောက်ရန်', 'Quick Access', lang)}
           </h3>
         </div>
-        {/* [v7.6.35] Quick-Access intro paragraph removed — the labelled tiles below say it. */}
 
-        {/* [v7.6.50] One row of 6 compact chips (was 2 rows of 3):
-            smaller icons, full labels kept, no sideways scroll. */}
         <div className="grid grid-cols-3 sm:grid-cols-6 gap-1">
-          {/* 1. Budget */}
-          <button type="button" onClick={() => onSelectTab('budget')}
-            className="flex flex-col items-center gap-1 px-1 py-1.5 rounded-xl bg-emerald-50/70 hover:bg-emerald-100 border border-emerald-200/70 transition-all active:scale-95 cursor-pointer">
-            <div className="w-6 h-6 rounded-lg bg-emerald-500 text-white flex items-center justify-center shadow-xs">
-              <Wallet className="w-3 h-3" />
-            </div>
-            <span className="text-[10px] font-bold text-emerald-900 leading-relaxed text-center">
-              {pick('ဘတ်ဂျက်', 'Budget', lang)}
-            </span>
-          </button>
-
-          {/* 2. Reports */}
+          {/* 1. Reports */}
           <button type="button" onClick={() => onSelectTab('reports')}
             className="flex flex-col items-center gap-1 px-1 py-1.5 rounded-xl bg-cyan-50 hover:bg-cyan-100 border border-cyan-200/70 transition-all active:scale-95 cursor-pointer">
             <div className="w-6 h-6 rounded-lg bg-cyan-600 text-white flex items-center justify-center shadow-xs">
               <BarChart3 className="w-3 h-3" />
             </div>
             <span className="text-[10px] font-bold text-cyan-900 leading-relaxed text-center">
-              {pick('အစီရင်ခံစာ', 'Reports', lang)}
+              {t('nav.reports', lang)}
             </span>
           </button>
 
-          {/* 3. Price Compare */}
-          <button type="button" onClick={() => onSelectTab('compare')}
-            className="flex flex-col items-center gap-1 px-1 py-1.5 rounded-xl bg-orange-50 hover:bg-orange-100 border border-orange-200/70 transition-all active:scale-95 cursor-pointer">
-            <div className="w-6 h-6 rounded-lg bg-orange-500 text-white flex items-center justify-center shadow-xs">
-              <Scale className="w-3 h-3" />
+          {/* 2. Budget */}
+          <button type="button" onClick={() => onSelectTab('budget')}
+            className="flex flex-col items-center gap-1 px-1 py-1.5 rounded-xl bg-emerald-50/70 hover:bg-emerald-100 border border-emerald-200/70 transition-all active:scale-95 cursor-pointer">
+            <div className="w-6 h-6 rounded-lg bg-emerald-500 text-white flex items-center justify-center shadow-xs">
+              <Wallet className="w-3 h-3" />
             </div>
-            <span className="text-[10px] font-bold text-orange-900 leading-relaxed text-center">
-              {pick('ဈေးနှုန်း နှိုင်းယှဉ်', 'Price Compare', lang)}
+            <span className="text-[10px] font-bold text-emerald-900 leading-relaxed text-center">
+              {t('nav.budget', lang)}
             </span>
           </button>
 
-          {/* 4. Education */}
-          <button type="button" onClick={() => onSelectTab('education')}
+          {/* 3. Wallets */}
+          <button type="button" onClick={() => onSelectTab('wallets')}
+            className="flex flex-col items-center gap-1 px-1 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-200/70 transition-all active:scale-95 cursor-pointer">
+            <div className="w-6 h-6 rounded-lg bg-teal-600 text-white flex items-center justify-center shadow-xs">
+              <Wallet className="w-3 h-3" />
+            </div>
+            <span className="text-[10px] font-bold text-teal-900 leading-relaxed text-center">
+              {t('nav.wallets', lang)}
+            </span>
+          </button>
+
+          {/* 4. Debts */}
+          <button type="button" onClick={() => onSelectTab('debts')}
             className="flex flex-col items-center gap-1 px-1 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/70 transition-all active:scale-95 cursor-pointer">
             <div className="w-6 h-6 rounded-lg bg-indigo-500 text-white flex items-center justify-center shadow-xs">
-              <GraduationCap className="w-3 h-3" />
+              <HandCoins className="w-3 h-3" />
             </div>
             <span className="text-[10px] font-bold text-indigo-900 leading-relaxed text-center">
-              {pick('ပညာပေး', 'Learn', lang)}
+              {t('nav.debts', lang)}
             </span>
           </button>
 
-          {/* 5. Feedback */}
-          <button type="button" onClick={() => onSelectTab('feedback')}
+          {/* 5. Records */}
+          <button type="button" onClick={() => onSelectTab('transactions')}
             className="flex flex-col items-center gap-1 px-1 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200/70 transition-all active:scale-95 cursor-pointer">
             <div className="w-6 h-6 rounded-lg bg-blue-500 text-white flex items-center justify-center shadow-xs">
-              <MessageCircle className="w-3 h-3" />
+              <ArrowLeftRight className="w-3 h-3" />
             </div>
             <span className="text-[10px] font-bold text-blue-900 leading-relaxed text-center">
-              {pick('အကြံပြုချက်', 'Feedback', lang)}
+              {t('nav.records', lang)}
             </span>
           </button>
 
-          {/* 6. Plans — [v7.5.75] relabelled အစီအစဉ် → ဈေးနှုန်း; [v7.5.88] ဈေးနှုန်း → Premium ဈေးနှုန်း (the standalone 'ဈေးနှုန်း' read as Price Compare); still opens the Plans/pricing page, NOT Price Comparison. */}
-          <button type="button" onClick={() => onSelectTab('plans')}
-            className="flex flex-col items-center gap-1 px-1 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200/70 transition-all active:scale-95 cursor-pointer">
-            <div className="w-6 h-6 rounded-lg bg-gradient-to-br from-amber-500 to-amber-600 text-white flex items-center justify-center shadow-xs">
-              <Crown className="w-3 h-3" />
-            </div>
-            <span className="text-[10px] font-bold text-amber-900 leading-relaxed text-center">
-              {pick('Premium ဈေးနှုန်း', 'Premium Pricing', lang)}
-            </span>
-          </button>
-
+          {/* 6. Price Compare (when Shops enabled) or Settings */}
+          {powerModules.shops ? (
+            <button type="button" onClick={() => onSelectTab('compare')}
+              className="flex flex-col items-center gap-1 px-1 py-1.5 rounded-xl bg-orange-50 hover:bg-orange-100 border border-orange-200/70 transition-all active:scale-95 cursor-pointer">
+              <div className="w-6 h-6 rounded-lg bg-orange-500 text-white flex items-center justify-center shadow-xs">
+                <Scale className="w-3 h-3" />
+              </div>
+              <span className="text-[10px] font-bold text-orange-900 leading-relaxed text-center">
+                {t('nav.compare', lang)}
+              </span>
+            </button>
+          ) : (
+            <button type="button" onClick={() => onSelectTab('settings')}
+              className="flex flex-col items-center gap-1 px-1 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200/80 transition-all active:scale-95 cursor-pointer">
+              <div className="w-6 h-6 rounded-lg bg-slate-700 text-white flex items-center justify-center shadow-xs">
+                <Settings className="w-3 h-3" />
+              </div>
+              <span className="text-[10px] font-bold text-slate-800 leading-relaxed text-center">
+                {t('nav.settings', lang)}
+              </span>
+            </button>
+          )}
         </div>
       </div>
 

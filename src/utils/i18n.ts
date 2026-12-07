@@ -7,6 +7,7 @@
 
 import {
   DEFAULT_CORE_LANG,
+  detectDeviceLocale,
   enMessages,
   getEnabledLocales,
   getHtmlLang,
@@ -14,13 +15,17 @@ import {
   getLocaleMeta,
   isRegisteredLang,
   myMessages,
+  readLangMode,
   translateLocaleKey,
+  writeLangMode,
   type Lang,
+  type LocaleDetectionResult,
+  type LocaleDetectionSource,
 } from '../locales';
 import { thMessages } from '../locales/packs/th';
 import { zhMessages } from '../locales/packs/zh';
 
-export type { Lang };
+export type { Lang, LocaleDetectionResult, LocaleDetectionSource };
 
 export const SUPPORTED_LANGS: { code: Lang; labelEn: string; nativeLabel: string }[] =
   getEnabledLocales().map(({ code, labelEn, nativeLabel }) => ({
@@ -35,7 +40,14 @@ export function isLang(v: unknown): v is Lang {
 
 export const DEFAULT_LANG: Lang = DEFAULT_CORE_LANG;
 
-export { getHtmlLang, getLocaleFlagMap, getLocaleMeta };
+export {
+  detectDeviceLocale,
+  getHtmlLang,
+  getLocaleFlagMap,
+  getLocaleMeta,
+  readLangMode,
+  writeLangMode,
+};
 
 function buildLegacySection<K extends keyof typeof myMessages>(section: K) {
   const out: Record<string, { my: string; en: string; th?: string; zh?: string }> = {};

@@ -16,8 +16,8 @@ describe('entry-form helpers wiring (v7.6.57)', () => {
     expect(MODAL_SRC).toContain('onChange={(e) => applyAmountText(e.target.value)}');
   });
 
-  it('quick-amount chips are exactly 500,000 / 1,000,000 / 1,500,000 and SET the amount', () => {
-    expect(MODAL_SRC).toContain('QUICK_AMOUNTS_7657 = [500000, 1000000, 1500000]');
+  it('quick-amount chips use realistic daily MMK presets (5,000 / 10,000 / 50,000) and SET the amount', () => {
+    expect(MODAL_SRC).toContain('QUICK_AMOUNTS_7657 = [5000, 10000, 50000]');
     expect(MODAL_SRC).toContain('onClick={() => applyAmountText(String(v))}');
   });
 

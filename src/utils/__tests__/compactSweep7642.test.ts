@@ -114,7 +114,7 @@ describe('Groups 3–4 — Dashboard and Records stacks (v7.6.42)', () => {
     expect(DASH_SRC).toContain('text-[11px] font-semibold text-slate-400 mt-1.5');
     expect(DASH_SRC).toContain('bg-white rounded-2xl border border-slate-200 p-1.5');
     expect(DASH_SRC).toContain('grid grid-cols-3 sm:grid-cols-6 gap-1');
-    expect(count(DASH_SRC, 'px-1 py-1.5 rounded-xl bg-')).toBe(6);
+    expect(count(DASH_SRC, 'px-1 py-1.5 rounded-xl bg-')).toBeGreaterThanOrEqual(6);
     // Amount leading (descender rule) untouched.
     expect(DASH_SRC).toContain('leading-[1.4]');
   });

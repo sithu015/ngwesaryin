@@ -42,8 +42,8 @@ describe('5-F1 Clear All Data typed confirmation', () => {
     expect(APP_SRC).toContain('const handleClearAllData = async (force = false)');
   });
 
-  it('all three mounts wrap the handler so no click event reaches force', () => {
-    expect(count(APP_SRC, 'onClearAllData={() => handleClearAllData()}')).toBe(3);
+  it('all four mounts (Dashboard, DataManagement, Settings, AccountModal) wrap the handler so no click event reaches force', () => {
+    expect(count(APP_SRC, 'onClearAllData={() => handleClearAllData()}')).toBe(4);
     expect(APP_SRC).not.toContain('onClearAllData={handleClearAllData}');
   });
 
@@ -56,7 +56,7 @@ describe('5-F1 Clear All Data typed confirmation', () => {
     expect(APP_SRC).toContain('ဖျက်မည်');
     expect(APP_SRC).toContain('DELETE');
     expect(APP_SRC).toContain('predelete_');
-    expect(APP_SRC).toContain('onClick={() => handleClearAllData()}');
+    expect(APP_SRC).not.toContain('btn-plans-clear-all-data');
   });
 });
 

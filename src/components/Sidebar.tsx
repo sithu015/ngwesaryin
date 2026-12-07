@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { LayoutDashboard, Wallet, Tags, ArrowLeftRight, HandCoins, Crown, X, Search, Cloud, RefreshCw, WifiOff, User as UserIcon, Download, ShieldCheck, ChevronRight, Sliders, LogIn, Lock, BookOpen, Share2, Car, History, Database, Clock, Award, Sparkles, HelpCircle, Sun, Moon, BarChart3, PieChart, Store, Scale } from 'lucide-react';
+import { LayoutDashboard, Wallet, Tags, ArrowLeftRight, HandCoins, Crown, X, Search, Cloud, RefreshCw, WifiOff, User as UserIcon, Download, ShieldCheck, ChevronRight, Sliders, LogIn, Lock, BookOpen, Share2, Car, History, Database, Clock, Award, Sparkles, HelpCircle, Sun, Moon, BarChart3, PieChart, Store, Scale, Settings } from 'lucide-react';
 import { PlanType } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { helpTopicForTab, usePreferences } from '../context/PreferencesContext';
@@ -134,6 +134,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: 'debts', label: t('nav.debts', lang), icon: HandCoins, count: debtsCount },
     { id: 'categories', label: t('nav.categories', lang), icon: Tags },
     { id: 'data_management', label: t('nav.backupAndData', lang), icon: Database },
+    { id: 'settings', label: t('nav.settings', lang), icon: Settings },
     ...(powerModules.vehicles
       ? [{ id: 'vehicles', label: t('nav.vehicles', lang), icon: Car, count: vehiclesCount }]
       : []),

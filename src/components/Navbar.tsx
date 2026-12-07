@@ -321,8 +321,12 @@ export const Navbar: React.FC<NavbarProps> = ({
                     </span>
                   )}
                 </>
-              ) : (
+              ) : !usageChip ? (
                 <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-medium bg-slate-100 text-slate-600 border border-slate-200 whitespace-nowrap shrink-0">
+                  Free
+                </span>
+              ) : (
+                <span className="lg:hidden inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-medium bg-slate-100 text-slate-600 border border-slate-200 whitespace-nowrap shrink-0">
                   Free
                 </span>
               )}
@@ -549,7 +553,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               id="navbar-lock-btn"
               type="button"
               onClick={onLockApp}
-              className="hidden md:flex min-h-11 min-w-11 p-1.5 sm:p-2 rounded-xl text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200/80 border border-slate-200/80 transition-all cursor-pointer active:scale-95 items-center gap-1 shadow-2xs shrink-0"
+              className="hidden md:flex min-h-11 min-w-11 p-1.5 sm:p-2 rounded-xl text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200/80 border border-slate-200/80 transition-all cursor-pointer active:scale-95 items-center justify-center gap-1 shadow-2xs shrink-0"
               title={pick('အက်ပ်ကို လော့ခ်ချမည် (Lock App with PIN)', 'Lock App with PIN', lang)}
             >
               <Lock className="w-3.5 h-3.5 text-slate-700" />

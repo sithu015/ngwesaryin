@@ -180,7 +180,7 @@ describe('App shell and Dashboard density (v7.6.35)', () => {
 
   it('Quick Access heading and tiles stay; the repeating intro line is gone', () => {
     expect(DASH_SRC).toContain('Quick Access');
-    expect(DASH_SRC).toContain('ဘတ်ဂျက်');
+    expect(DASH_SRC).toContain("t('nav.budget', lang)");
     expect(DASH_SRC).not.toContain(
       'ဘတ်ဂျက်၊ အစီရင်ခံစာ၊ ဈေးနှုန်း နှိုင်းယှဉ် စတာတွေ ဒီမှာရှိပါတယ်',
     );

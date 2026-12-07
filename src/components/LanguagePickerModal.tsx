@@ -5,6 +5,8 @@ interface LanguagePickerModalProps {
   isOpen: boolean;
   current: Lang;
   onSelect: (lang: Lang) => void;
+  onResetAuto?: () => void;
+  langMode?: 'auto' | 'manual';
   onClose?: () => void;
   isFirstLaunch?: boolean;
 }
@@ -21,6 +23,8 @@ export const LanguagePickerModal: React.FC<LanguagePickerModalProps> = ({
   isOpen,
   current,
   onSelect,
+  onResetAuto,
+  langMode = 'auto',
   onClose,
   isFirstLaunch = false,
 }) => {
@@ -81,6 +85,16 @@ export const LanguagePickerModal: React.FC<LanguagePickerModalProps> = ({
             ? 'မြန်မာဘာသာသည် default ဖြစ်ပါသည် — နောက်မှ ပြောင်းလို့ရပါသည်'
             : 'Default is Myanmar (မြန်မာ) — you can switch anytime'}
         </p>
+
+        {onResetAuto && langMode === 'manual' && !isFirstLaunch && (
+          <button
+            type="button"
+            onClick={onResetAuto}
+            className="w-full py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold text-xs transition-colors cursor-pointer"
+          >
+            {t('settings.resetToAuto', current)}
+          </button>
+        )}
 
         {onClose && !isFirstLaunch && (
           <button

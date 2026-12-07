@@ -2,6 +2,8 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import { safeGetItem, safeSetItem } from '../utils/storage';
 
 export type ThemeMode = 'light' | 'dark';
+export type DefaultStartTab = 'dashboard' | 'transactions' | 'reports';
+export type QuickEntryDefaultType = 'expense' | 'income';
 
 export interface PowerModulesConfig {
   vehicles: boolean;
@@ -44,12 +46,41 @@ interface PreferencesContextValue {
   hasSeenTutorial: boolean;
   openTutorial: () => void;
   closeTutorial: (markSeen?: boolean) => void;
+  defaultStartTab: DefaultStartTab;
+  setDefaultStartTab: (tab: DefaultStartTab) => void;
+  defaultQuickEntryType: QuickEntryDefaultType;
+  setDefaultQuickEntryType: (t: QuickEntryDefaultType) => void;
+  resetUiPreferences: () => void;
 }
 
 const HIDE_BALANCES_KEY = 'ngwe_hide_balances';
 const THEME_MODE_KEY = 'ngwe_ui_mode';
 const POWER_MODULES_KEY = 'ngwe_power_modules';
 const TUTORIAL_SEEN_KEY = 'ngwe_tutorial_v8_seen';
+const DEFAULT_TAB_KEY = 'ngwe_default_tab';
+const QUICK_ENTRY_DEFAULT_KEY = 'ngwe_quick_entry_default';
+
+function readDefaultStartTab(): DefaultStartTab {
+  try {
+    const raw = safeGetItem(DEFAULT_TAB_KEY);
+    if (!raw) return 'dashboard';
+    const parsed = raw.startsWith('"') ? JSON.parse(raw) : raw;
+    return parsed === 'transactions' || parsed === 'reports' ? parsed : 'dashboard';
+  } catch {
+    return 'dashboard';
+  }
+}
+
+function readQuickEntryDefault(): QuickEntryDefaultType {
+  try {
+    const raw = safeGetItem(QUICK_ENTRY_DEFAULT_KEY);
+    if (!raw) return 'expense';
+    const parsed = raw.startsWith('"') ? JSON.parse(raw) : raw;
+    return parsed === 'income' ? 'income' : 'expense';
+  } catch {
+    return 'expense';
+  }
+}
 
 const DEFAULT_POWER_MODULES: PowerModulesConfig = {
   vehicles: false,
@@ -111,6 +142,11 @@ const PreferencesContext = createContext<PreferencesContextValue>({
   hasSeenTutorial: false,
   openTutorial: () => {},
   closeTutorial: () => {},
+  defaultStartTab: 'dashboard',
+  setDefaultStartTab: () => {},
+  defaultQuickEntryType: 'expense',
+  setDefaultQuickEntryType: () => {},
+  resetUiPreferences: () => {},
 });
 
 export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -126,6 +162,9 @@ export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({ c
     readBoolStorage(TUTORIAL_SEEN_KEY, false)
   );
   const [tutorialOpen, setTutorialOpen] = useState(false);
+  const [defaultStartTab, setDefaultStartTabState] = useState<DefaultStartTab>(readDefaultStartTab);
+  const [defaultQuickEntryType, setDefaultQuickEntryTypeState] =
+    useState<QuickEntryDefaultType>(readQuickEntryDefault);
 
   useEffect(() => {
     if (typeof document !== 'undefined') {
@@ -225,6 +264,29 @@ export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({ c
     }
   }, []);
 
+  const setDefaultStartTab = useCallback((tab: DefaultStartTab) => {
+    setDefaultStartTabState(tab);
+    safeSetItem(DEFAULT_TAB_KEY, JSON.stringify(tab));
+  }, []);
+
+  const setDefaultQuickEntryType = useCallback((nextType: QuickEntryDefaultType) => {
+    setDefaultQuickEntryTypeState(nextType);
+    safeSetItem(QUICK_ENTRY_DEFAULT_KEY, JSON.stringify(nextType));
+  }, []);
+
+  const resetUiPreferences = useCallback(() => {
+    setThemeModeState('light');
+    safeSetItem(THEME_MODE_KEY, JSON.stringify('light'));
+    setHideBalancesState(false);
+    safeSetItem(HIDE_BALANCES_KEY, JSON.stringify(false));
+    setPowerModules(DEFAULT_POWER_MODULES);
+    safeSetItem(POWER_MODULES_KEY, JSON.stringify(DEFAULT_POWER_MODULES));
+    setDefaultStartTabState('dashboard');
+    safeSetItem(DEFAULT_TAB_KEY, JSON.stringify('dashboard'));
+    setDefaultQuickEntryTypeState('expense');
+    safeSetItem(QUICK_ENTRY_DEFAULT_KEY, JSON.stringify('expense'));
+  }, []);
+
   return (
     <PreferencesContext.Provider
       value={{
@@ -247,6 +309,11 @@ export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({ c
         hasSeenTutorial,
         openTutorial,
         closeTutorial,
+        defaultStartTab,
+        setDefaultStartTab,
+        defaultQuickEntryType,
+        setDefaultQuickEntryType,
+        resetUiPreferences,
       }}
     >
       {children}

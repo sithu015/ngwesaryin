@@ -391,7 +391,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
               ? 'bg-indigo-600 text-white shadow-sm'
               : 'text-slate-600 hover:bg-slate-50')}>
           <BarChart3 className="w-4 h-4" />
-          {pick('📊 အစီရင်ခံစာ', '📊 Reports', lang)}
+          {pick('အစီရင်ခံစာ', 'Reports', lang)}
         </button>
         <button type="button" onClick={() => goToSubTab('budget')}
           className={'flex-1 py-2 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all cursor-pointer ' +
@@ -399,7 +399,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
               ? 'bg-emerald-600 text-white shadow-sm'
               : 'text-slate-600 hover:bg-slate-50')}>
           <Wallet className="w-4 h-4" />
-          {pick('💰 ဘတ်ဂျက်', '💰 Budget', lang)}
+          {pick('ဘတ်ဂျက်', 'Budget', lang)}
         </button>
         {/* [v7.5.60 M-04] Compare Price is its own tab now — it is not a
             budget, so it no longer hides under the Budget tab. */}
@@ -409,7 +409,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
               ? 'bg-amber-600 text-white shadow-sm'
               : 'text-slate-600 hover:bg-slate-50')}>
           <ShoppingBag className="w-4 h-4" />
-          {pick('🛒 ဈေးနှုန်း နှိုင်းယှဉ်', '🛒 Compare Price', lang)}
+          {pick('ဈေးနှုန်း နှိုင်းယှဉ်', 'Compare Price', lang)}
         </button>
       </div>
 

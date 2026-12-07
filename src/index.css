@@ -85,6 +85,8 @@
     overflow-x: clip;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
+    overflow-wrap: break-word;
+    line-break: strict;
   }
 
   /* Prevent mobile browsers (iOS Safari / Chrome) from auto-zooming when focusing inputs */

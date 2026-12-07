@@ -74,7 +74,7 @@ import {
 import { usePersistedState } from '../hooks/usePersistedState';
 import { db, safeSetDoc } from '../lib/firebase';
 import { doc } from 'firebase/firestore';
-import type { Lang } from '../utils/i18n';
+import { t, type Lang } from '../utils/i18n';
 import { labelOf, nameOf, pick, pickTpl } from '../utils/i18nText';
 
 const GAS_STATIONS = ['Denko', 'BOC', 'Other'];
@@ -82,7 +82,7 @@ const GAS_STATIONS = ['Denko', 'BOC', 'Other'];
 // [v7.6.57] Entry-form helpers: quick-amount chips (SET the amount,
 // replacing — never adding) and the keypad key layout (digits,
 // decimal, backspace; Clear lives in the keypad header).
-const QUICK_AMOUNTS_7657 = [500000, 1000000, 1500000];
+const QUICK_AMOUNTS_7657 = [5000, 10000, 50000];
 const KEYPAD_KEYS_7657: KeypadKey[] = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'back'];
 
 export type EntryModel = 'general' | 'fuel' | 'vehicle_service' | 'tire_pressure';
@@ -2445,7 +2445,13 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-3 sm:p-4" onClick={onClose}>
-      <div className="bg-white w-full sm:max-w-lg rounded-3xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden relative" onClick={(e) => e.stopPropagation()}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={isEditing ? pick('စာရင်းပြင်ဆင်ခြင်း', 'Edit Transaction', lang) : pick('စာရင်းအသစ်', 'New Transaction', lang)}
+        className="bg-white w-full sm:max-w-lg rounded-3xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden relative"
+        onClick={(e) => e.stopPropagation()}
+      >
         <form ref={formRef} onSubmit={handleSubmit} className="flex flex-col h-full min-h-0">
           <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2 shrink-0">
             <button type="button" onClick={onClose} className="text-sm font-semibold text-slate-600 hover:text-slate-900 px-2 py-1 -ml-2 shrink-0">
@@ -3155,8 +3161,8 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                     <Sparkles className="w-4 h-4 text-emerald-600 shrink-0" />
                     <span className="truncate">
                       {isIncomeForm
-                        ? pick('ကဏ္ဍခွဲထည့်ရန် (ရွေးချယ်ခွင့်)', 'More details (Split income)', lang)
-                        : pick('အသေးစိတ် ထပ်ဖြည့်ရန် (ပစ္စည်းစာရင်း · ဆိုင် · ခွဲထည့်)', 'More details (Items · Shop · Split)', lang)}
+                        ? t('quickEntry.moreDetailsIncome', lang)
+                        : t('quickEntry.moreDetailsExpense', lang)}
                     </span>
                   </span>
                   <span className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 shrink-0">

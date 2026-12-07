@@ -172,8 +172,16 @@ const CALENDAR_SRC = readFileSync(
   new URL('../../components/SmartCalendarCard.tsx', import.meta.url),
   'utf8',
 );
-const ACCOUNT_SRC = readFileSync(
-  new URL('../../components/AccountModal.tsx', import.meta.url),
+const AMOUNT_SELECTOR_SRC = readFileSync(
+  new URL('../../components/settings/AmountDisplaySelector.tsx', import.meta.url),
+  'utf8',
+);
+const CONFIG_SECTION_SRC = readFileSync(
+  new URL('../../components/settings/ConfigurationSection.tsx', import.meta.url),
+  'utf8',
+);
+const SETTINGS_VIEW_SRC = readFileSync(
+  new URL('../../components/SettingsView.tsx', import.meta.url),
   'utf8',
 );
 const APP_SRC = readFileSync(
@@ -189,20 +197,20 @@ const STORAGE_SRC = readFileSync(
   'utf8',
 );
 
-describe('Settings toggle + wiring — same surface and mechanism as language (v7.5.99)', () => {
-  it('AccountModal carries both options with the user\u2019s words and live examples', () => {
-    expect(ACCOUNT_SRC).toContain('သိန်းဂဏန်း ဖြတ်မယ်');
-    expect(ACCOUNT_SRC).toContain('သိန်းဂဏန်း မဖြတ်ဘူး');
-    expect(ACCOUNT_SRC).toContain('ဥပမာ: 15.07502 သိန်း');
-    expect(ACCOUNT_SRC).toContain('ဥပမာ: 1,507,502 ကျပ်');
-    expect(ACCOUNT_SRC).toContain('Show amounts in lakhs');
-    expect(ACCOUNT_SRC).toContain('Show full kyat amounts');
-    expect(ACCOUNT_SRC).toContain('e.g. 15.07502 lakh');
-    expect(ACCOUNT_SRC).toContain('e.g. 1,507,502 MMK');
-    expect(ACCOUNT_SRC).toContain('amountDisplayMode');
-    expect(ACCOUNT_SRC).toContain('onSetAmountDisplayMode');
-    // 44px tap targets.
-    expect(ACCOUNT_SRC).toContain('min-h-11');
+describe('Settings toggle + wiring — moves cleanly to Settings > Configuration (phase9)', () => {
+  it('AmountDisplaySelector carries both options with live examples and SettingsView wires it', () => {
+    expect(AMOUNT_SELECTOR_SRC).toContain('သိန်းဂဏန်း ဖြတ်မယ်');
+    expect(AMOUNT_SELECTOR_SRC).toContain('သိန်းဂဏန်း မဖြတ်ဘူး');
+    expect(AMOUNT_SELECTOR_SRC).toContain('ဥပမာ: 15.07502 သိန်း');
+    expect(AMOUNT_SELECTOR_SRC).toContain('ဥပမာ: 1,507,502 ကျပ်');
+    expect(AMOUNT_SELECTOR_SRC).toContain('Show amounts in lakhs');
+    expect(AMOUNT_SELECTOR_SRC).toContain('Show full kyat amounts');
+    expect(AMOUNT_SELECTOR_SRC).toContain('e.g. 15.07502 lakh');
+    expect(AMOUNT_SELECTOR_SRC).toContain('e.g. 1,507,502 MMK');
+    expect(AMOUNT_SELECTOR_SRC).toContain('onSetAmountDisplayMode');
+    expect(AMOUNT_SELECTOR_SRC).toContain('min-h-11');
+    expect(CONFIG_SECTION_SRC).toContain('<AmountDisplaySelector');
+    expect(SETTINGS_VIEW_SRC).toContain('amountDisplayMode={amountDisplayMode}');
   });
 
   it('App holds the mode in usePersistedState and syncs the formatter before re-render', () => {

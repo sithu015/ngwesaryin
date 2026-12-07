@@ -134,8 +134,10 @@ import { usePersistedState } from './hooks/usePersistedState';
 import { hashPin, generateSalt, isHashedPinFormat } from './utils/pinHash';
 import { lazyWithRetry } from './utils/lazyWithRetry';
 // [v6.8-i18n] Centralized translations
-import { t, type Lang, isLang } from './utils/i18n';
+import { t, type Lang, isLang, detectDeviceLocale, writeLangMode } from './utils/i18n';
 import { LanguagePickerModal } from './components/LanguagePickerModal';
+import { FirstVisitLanguageNotice } from './components/settings/FirstVisitLanguageNotice';
+import type { SettingsTabId } from './components/SettingsView';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { bootstrapExchangeRates } from './lib/exchangeRates';
 import { useVehicleHandlers } from './hooks/useVehicleHandlers';
@@ -167,6 +169,7 @@ const AnalyticsView = lazyWithRetry(() => import('./components/AnalyticsView').t
 const SavingsPots = lazyWithRetry(() => import('./components/SavingsPots').then(m => ({ default: m.SavingsPots })));
 const DataManagementView = lazyWithRetry(() => import('./components/DataManagementView').then(m => ({ default: m.DataManagementView })));
 const FeedbackView = lazyWithRetry(() => import('./components/FeedbackView').then(m => ({ default: m.FeedbackView })));
+const SettingsView = lazyWithRetry(() => import('./components/SettingsView').then(m => ({ default: m.SettingsView })));
 const PrivacyModal = lazyWithRetry(() => import('./components/PrivacyModal').then(m => ({ default: m.PrivacyModal })));
 const UserGuideModal = lazyWithRetry(() => import('./components/UserGuideModal').then(m => ({ default: m.UserGuideModal })));
 const PremiumModal = lazyWithRetry(() => import('./components/PremiumModal').then(m => ({ default: m.PremiumModal })));
@@ -295,6 +298,8 @@ export default function App() {
     tutorialOpen,
     hasSeenTutorial,
     openTutorial,
+    defaultStartTab,
+    defaultQuickEntryType,
   } = usePreferences();
   const [isPrivacyCurtainActive, setIsPrivacyCurtainActive] = useState(false);
   const backgroundHiddenAtRef = useRef<number | null>(null);
@@ -353,7 +358,9 @@ export default function App() {
   // [v7.6.85] G-M7 unwind: zh/th render real translations now — a
   // stored legacy value is validated by isLang below; anything else
   // falls through to 'my' (the default), never to English by accident.
-  const [langRaw, setLangRaw] = usePersistedState<Lang>('ngwe_lang', 'my');
+  const initialLocaleDetection = useMemo(() => detectDeviceLocale(), []);
+  const [langMode, setLangMode] = useState<'auto' | 'manual'>(() => initialLocaleDetection.mode);
+  const [langRaw, setLangRaw] = usePersistedState<Lang>('ngwe_lang', initialLocaleDetection.lang);
   const lang: Lang = isLang(langRaw) ? langRaw : 'my';
   const [, setLocaleRevision] = useState(0);
 
@@ -398,23 +405,29 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // [v7.4.1] Language picker state.
-  // firstLaunchPicker: true only when user has never chosen before (device-global flag).
-  // overlayPickerOpen: user-triggered popup from Navbar/Sidebar/Login buttons.
-  const [firstLaunchPicker, setFirstLaunchPicker] = useState<boolean>(() => {
+  // [v7.4.1 -> phase9] Non-blocking first-visit language notice + on-demand 4-lang picker.
+  const [firstVisitLangNotice, setFirstVisitLangNotice] = useState<boolean>(() => {
     try { return !safeGetItem('ngwe_lang_picker_seen'); }
     catch { return false; }
   });
   const [overlayPickerOpen, setOverlayPickerOpen] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<string>('dashboard');
+  const [activeTab, setActiveTab] = useState<string>(() => defaultStartTab || 'dashboard');
+  const [settingsSubTab, setSettingsSubTab] = useState<SettingsTabId>('general');
+  const handleOpenSettings = (subTab: SettingsTabId = 'general') => {
+    setSettingsSubTab(subTab);
+    setActiveTab('settings');
+  };
   // [phase3] Track visited tabs so heavy lazy chunks (AnalyticsView + charts,
   // ShopsView, VehiclesView, FeedbackView) mount on first visit instead of on
   // boot, while remaining mounted afterwards to preserve scroll/filters.
-  const [visitedTabs, setVisitedTabs] = useState<Record<string, boolean>>({ dashboard: true });
+  const [visitedTabs, setVisitedTabs] = useState<Record<string, boolean>>(() => ({
+    dashboard: true,
+    [defaultStartTab || 'dashboard']: true,
+  }));
   const tabScrollRef = useRef<Record<string, number>>({});
-  const visitedTabsRef = useRef<Set<string>>(new Set(['dashboard']));
-  const prevTabRef = useRef<string>('dashboard');
+  const visitedTabsRef = useRef<Set<string>>(new Set(['dashboard', defaultStartTab || 'dashboard']));
+  const prevTabRef = useRef<string>(defaultStartTab || 'dashboard');
   useEffect(() => {
     setActiveTopicHint(activeTab);
     setVisitedTabs((prev) => (prev[activeTab] ? prev : { ...prev, [activeTab]: true }));
@@ -2945,9 +2958,24 @@ export default function App() {
 
   const handleSelectLang = (next: Lang) => {
     setLangRaw(next);
+    writeLangMode('manual');
+    setLangMode('manual');
     safeSetItem('ngwe_lang_picker_seen', 'true');
-    setFirstLaunchPicker(false);
+    setFirstVisitLangNotice(false);
     setOverlayPickerOpen(false);
+  };
+
+  const handleResetLangToAuto = () => {
+    writeLangMode('auto');
+    setLangMode('auto');
+    const detected = detectDeviceLocale({ ignoreStored: true });
+    setLangRaw(detected.lang);
+    setOverlayPickerOpen(false);
+  };
+
+  const handleDismissFirstVisitLangNotice = () => {
+    safeSetItem('ngwe_lang_picker_seen', 'true');
+    setFirstVisitLangNotice(false);
   };
 
   const handleToggleLang = () => {
@@ -3258,7 +3286,6 @@ export default function App() {
     if (
       !tutorialAutoShownRef.current &&
       !loading &&
-      !firstLaunchPicker &&
       !overlayPickerOpen &&
       !isLocked &&
       !hasSeenTutorial &&
@@ -3268,7 +3295,7 @@ export default function App() {
       tutorialAutoShownRef.current = true;
       openTutorial();
     }
-  }, [loading, firstLaunchPicker, overlayPickerOpen, isLocked, hasSeenTutorial, isAuthModalOpen, isTxModalOpen, openTutorial]);
+  }, [loading, overlayPickerOpen, isLocked, hasSeenTutorial, isAuthModalOpen, isTxModalOpen, openTutorial]);
 
 
 
@@ -3325,22 +3352,6 @@ export default function App() {
     setActiveTab(tab);
   };
 
-  // [v7.4.1] First-launch language picker — full-screen takeover.
-  // Only shown once per device (device-global flag ngwe_lang_picker_seen).
-  if (firstLaunchPicker) {
-    return (
-      <>
-        <LanguagePickerModal
-          isOpen
-          current={langRaw}
-          onSelect={handleSelectLang}
-          isFirstLaunch
-        />
-        {toastElement}
-      </>
-    );
-  }
-
   // Loading screen
   if (loading) {
     return (
@@ -3362,6 +3373,17 @@ export default function App() {
   if (!user && !isGuestSession) {
     return (
       <>
+        {firstVisitLangNotice && (
+          <div className="bg-[#F8FAFC] border-b border-slate-200/70 pb-2">
+            <FirstVisitLanguageNotice
+              visible={firstVisitLangNotice}
+              lang={lang}
+              langMode={langMode}
+              onOpenPicker={() => setOverlayPickerOpen(true)}
+              onDismiss={handleDismissFirstVisitLangNotice}
+            />
+          </div>
+        )}
         <LoginScreen
           lang={lang}
           onToggleLang={handleToggleLang}
@@ -3475,7 +3497,6 @@ export default function App() {
         </div>
       )}
       {pwaPromptReady &&
-        !firstLaunchPicker &&
         !overlayPickerOpen &&
         !isAccountModalOpen &&
         !isVersionHistoryModalOpen &&
@@ -3504,6 +3525,13 @@ export default function App() {
 
       <AdminBroadcastBanner lang={lang} />
       <EmailVerificationBanner lang={lang} variant="banner" />
+      <FirstVisitLanguageNotice
+        visible={firstVisitLangNotice}
+        lang={lang}
+        langMode={langMode}
+        onOpenPicker={() => setOverlayPickerOpen(true)}
+        onDismiss={handleDismissFirstVisitLangNotice}
+      />
       {/* [v7.5.56 D2] Pending share invites — owner label is the
           ownerEmail prefix, never the literal 'Partner' (D5). */}
       {pendingInvites.map((inv) => {
@@ -3584,7 +3612,7 @@ export default function App() {
         <DesktopNavRail
           activeTab={activeTab}
           setActiveTab={setActiveTab}
-          onQuickAdd={() => handleOpenAddTx('expense', globalSingleWalletId)}
+          onQuickAdd={() => handleOpenAddTx(defaultQuickEntryType, globalSingleWalletId)}
           onToggleLang={handleToggleLang}
           lang={lang}
           counts={{
@@ -4130,53 +4158,6 @@ export default function App() {
                   </button>
                 </div>
               </div>
-
-              <div className="mt-6 p-6 rounded-2xl bg-slate-50 border border-slate-200">
-                <div className="flex items-center gap-2 mb-2">
-                  <Trash2 className="w-4 h-4 text-rose-600" />
-                  <h3 className="font-bold text-sm text-slate-900 uppercase tracking-wider">
-                    {pick('ဒေတာ စီမံခန့်ခွဲမှု (Data Management)', 'Data Management', lang)}
-                  </h3>
-                </div>
-
-                <p className="text-xs text-slate-600 mb-4 leading-relaxed">
-                  {pick('စာရင်းမှတ်တမ်းများအား သန့်ရှင်းစင်ကြယ်စွာ အသစ်ပြန်လည်စတင်လိုပါက ဤနေရာမှ ရှင်းလင်းနိုင်ပါသည် (သို့မဟုတ်) Backup သိမ်းဆည်းနိုင်ပါသည်', 'Manage your local dataset, backup file, or reset records to start completely fresh.', lang)}
-                </p>
-
-                <div className="flex flex-wrap items-center gap-3">
-                  <button
-                    type="button"
-                    id="btn-plans-clear-all-data"
-                    onClick={() => handleClearAllData()}
-                    className="px-4 py-2.5 bg-rose-600 hover:bg-rose-700 active:scale-95 text-white text-xs font-bold rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                    <span>{pick('ဒေတာအားလုံး ဖျက်မည်', 'Clear All Data', lang)}</span>
-                  </button>
-
-                  {plan === 'premium' && (
-                    <button
-                      type="button"
-                      onClick={handleExportJson}
-                      className="px-4 py-2.5 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-semibold rounded-xl shadow-2xs transition-colors flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <Download className="w-4 h-4 text-slate-500" />
-                      <span>{pick('JSON Backup သိမ်းမည်', 'Export Backup', lang)}</span>
-                    </button>
-                  )}
-
-                  <label className="px-4 py-2.5 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-semibold rounded-xl shadow-2xs transition-colors flex items-center gap-1.5 cursor-pointer">
-                    <Upload className="w-4 h-4 text-slate-500" />
-                    <span>{pick('JSON Backup ထည့်မည်', 'Import Backup', lang)}</span>
-                    <input
-                      type="file"
-                      accept=".json"
-                      onChange={handleImportJson}
-                      className="hidden"
-                    />
-                  </label>
-                </div>
-              </div>
             </div>
           </div>
         </div>
@@ -4248,9 +4229,37 @@ export default function App() {
               isPinEnabled={Boolean(pinSettings.isEnabled && pinSettings.pin)}
               isCloudSignedIn={Boolean(user && plan !== 'guest')}
               lang={lang}
-              onQuickAdd={() => handleOpenAddTx('expense', globalSingleWalletId)}
+              onQuickAdd={() => handleOpenAddTx(defaultQuickEntryType, globalSingleWalletId)}
               onSelectTab={setActiveTab}
               onOpenSecurity={handleLockApp}
+            />
+          )}
+        </div>
+
+        <div className={activeTab === 'settings' ? '' : 'hidden'}>
+          {visitedTabs.settings && (
+            <SettingsView
+              lang={lang}
+              langMode={langMode}
+              activeSubTab={settingsSubTab}
+              onChangeSubTab={setSettingsSubTab}
+              onToggleLang={handleToggleLang}
+              onResetLangToAuto={handleResetLangToAuto}
+              logoStyle={logoStyle}
+              onSelectLogoStyle={handleSelectLogoStyle}
+              amountDisplayMode={amountDisplayMode}
+              onSetAmountDisplayMode={handleSetAmountDisplayMode}
+              pinSettings={pinSettings}
+              onNavigateTab={setActiveTab}
+              onOpenAccountModal={() => setIsAccountModalOpen(true)}
+              onOpenSyncHealth={() => setIsSyncHealthModalOpen(true)}
+              onOpenSyncTracker={() => setIsSyncStatusDrawerOpen(true)}
+              onOpenQuotaDashboard={isAdmin ? handleOpenAdminPanel : undefined}
+              onOpenUserGuide={() => setIsUserGuideModalOpen(true)}
+              onOpenPrivacy={() => setIsPrivacyModalOpen(true)}
+              onOpenVersionHistory={() => setIsVersionHistoryModalOpen(true)}
+              onOpenAdminPanel={isAdmin ? handleOpenAdminPanel : undefined}
+              onClearAllData={() => handleClearAllData()}
             />
           )}
         </div>
@@ -4311,7 +4320,7 @@ export default function App() {
 
           <div className="-mt-6">
             <ClayFloatingCoinButton
-              onClick={() => handleOpenAddTx('expense', globalSingleWalletId)}
+              onClick={() => handleOpenAddTx(defaultQuickEntryType, globalSingleWalletId)}
               lang={lang}
             />
           </div>
@@ -4711,13 +4720,11 @@ export default function App() {
             onClose={() => setIsAccountModalOpen(false)}
             lang={lang}
             onToggleLang={handleToggleLang}
-            amountDisplayMode={amountDisplayMode}
-            onSetAmountDisplayMode={handleSetAmountDisplayMode}
+            onOpenSettings={handleOpenSettings}
             onManualSyncUp={handleManualSyncUp}
             onManualSyncDown={handleManualSyncDown}
             onOpenLoginScreen={() => setIsAuthModalOpen(true)}
             onExportJson={handleExportJson}
-            onImportJson={handleImportJson}
             pinSettings={pinSettings}
             onUpdatePinSettings={setPinSettings}
             onClearAllData={() => handleClearAllData()}
@@ -4725,7 +4732,6 @@ export default function App() {
             plan={plan}
             onOpenPremium={() => setIsPremiumModalOpen(true)}
             onOpenPrivacy={() => setIsPrivacyModalOpen(true)}
-            onOpenUserGuide={() => setIsUserGuideModalOpen(true)}
             onOpenVersionHistory={() => setIsVersionHistoryModalOpen(true)}
             onNavigateToWallets={() => {
               setIsAccountModalOpen(false);
@@ -4971,6 +4977,8 @@ export default function App() {
         isOpen={overlayPickerOpen}
         current={langRaw}
         onSelect={handleSelectLang}
+        onResetAuto={handleResetLangToAuto}
+        langMode={langMode}
         onClose={() => setOverlayPickerOpen(false)}
       />
 

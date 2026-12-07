@@ -26,6 +26,7 @@ import {
   SlidersHorizontal,
   Sparkles,
   Globe,
+  Settings,
 } from 'lucide-react';
 import { getLocaleMeta, t, type Lang } from '../utils/i18n';
 import { pick } from '../utils/i18nText';
@@ -91,6 +92,7 @@ export const DesktopNavRail: React.FC<DesktopNavRailProps> = ({
   const setupItems = [
     { id: 'categories', label: t('nav.categories', lang), icon: Tags },
     { id: 'data_management', label: t('nav.backupAndData', lang), icon: Database },
+    { id: 'settings', label: t('nav.settings', lang), icon: Settings },
     { id: 'education', label: t('nav.learn', lang), icon: GraduationCap },
     { id: 'feedback', label: t('nav.feedback', lang), icon: MessageCircle },
     { id: 'plans', label: t('nav.plans', lang), icon: Crown },
@@ -222,7 +224,7 @@ export const DesktopNavRail: React.FC<DesktopNavRailProps> = ({
                 />
               </label>
               <label className="flex items-center justify-between cursor-pointer py-0.5">
-                <span className="font-medium text-slate-700">{pick('🏪 ဆိုင်နှင့် ဈေးနှုန်း', '🏪 Shops & Prices', lang)}</span>
+                <span className="font-medium text-slate-700">{t('nav.shops', lang)}</span>
                 <input
                   type="checkbox"
                   checked={powerModules.shops}
@@ -230,6 +232,16 @@ export const DesktopNavRail: React.FC<DesktopNavRailProps> = ({
                   className="accent-emerald-600 w-4 h-4 cursor-pointer"
                 />
               </label>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowModulesPopover(false);
+                  setActiveTab('settings');
+                }}
+                className="w-full pt-1.5 mt-1 border-t border-slate-200 text-left text-[11px] font-bold text-emerald-700 hover:underline cursor-pointer"
+              >
+                {t('settings.openFullSettings', lang)} →
+              </button>
             </div>
           )}
 

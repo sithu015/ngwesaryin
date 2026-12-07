@@ -106,13 +106,10 @@ describe('Price Compare v7.5.88 — answer first, row tap opens the card', () =>
   });
 });
 
-describe('Price Compare v7.5.88 — Plans tile rename', () => {
-  it('Dashboard Plans tile is "Premium ဈေးနှုန်း" / "Premium Pricing"', () => {
-    expect(DASHBOARD_SRC).toContain('Premium ဈေးနှုန်း');
-    expect(DASHBOARD_SRC).toContain('Premium Pricing');
-    expect(DASHBOARD_SRC).not.toContain("{lang === 'my' ? 'ဈေးနှုန်း' : 'Plans'}");
-    // The Price Compare tile itself is unchanged.
-    expect(DASHBOARD_SRC).toContain("{pick('ဈေးနှုန်း နှိုင်းယှဉ်', 'Price Compare', lang)}");
+describe('Price Compare v7.5.88 — Quick Access & Navigation parity', () => {
+  it('Dashboard Quick Access omits Premium Pricing and routes Price Compare via t(nav.compare)', () => {
+    expect(DASHBOARD_SRC).not.toContain("onSelectTab('plans')");
+    expect(DASHBOARD_SRC).toContain("t('nav.compare', lang)");
   });
 
   it('User Guide names the renamed Plans page', () => {

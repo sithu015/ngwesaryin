@@ -45,6 +45,19 @@ export const DailySpendingLimitCard: React.FC<DailySpendingLimitCardProps> = ({
   const cloudReadyRef = useRef(false);
 
   useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onLimitChanged = (e: Event) => {
+      const next = (e as CustomEvent<number>).detail;
+      if (typeof next === 'number' && Number.isFinite(next) && next >= 0) {
+        setDailyLimit(next);
+        setInputLimit(String(next));
+      }
+    };
+    window.addEventListener('ngwe:daily-limit-changed', onLimitChanged);
+    return () => window.removeEventListener('ngwe:daily-limit-changed', onLimitChanged);
+  }, []);
+
+  useEffect(() => {
     safeSetItem('ngwe_daily_spending_limit', String(dailyLimit));
     // [v7.5.60 S10] Push to the user doc once the cloud value has been
     // loaded (the ref stops the pre-load default overwriting the cloud).

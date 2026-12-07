@@ -520,7 +520,7 @@ export const MonthlySummaryChart: React.FC<MonthlySummaryChartProps> = ({
               {chartType === 'bar' ? (
                 <BarChart
                   data={monthlyData}
-                  margin={{ top: 10, right: 10, left: -15, bottom: 0 }}
+                  margin={{ top: 10, right: 12, left: 4, bottom: 0 }}
                 >
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
                   <XAxis
@@ -530,6 +530,8 @@ export const MonthlySummaryChart: React.FC<MonthlySummaryChartProps> = ({
                     tickLine={false}
                   />
                   <YAxis
+                    width={72}
+                    domain={[0, (max: number) => Math.max(max, 100000)]}
                     tick={{ fontSize: 10, fill: '#64748B' }}
                     axisLine={false}
                     tickLine={false}
@@ -562,7 +564,7 @@ export const MonthlySummaryChart: React.FC<MonthlySummaryChartProps> = ({
               ) : (
                 <LineChart
                   data={monthlyData}
-                  margin={{ top: 10, right: 10, left: -15, bottom: 0 }}
+                  margin={{ top: 10, right: 12, left: 4, bottom: 0 }}
                 >
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
                   <XAxis
@@ -572,6 +574,8 @@ export const MonthlySummaryChart: React.FC<MonthlySummaryChartProps> = ({
                     tickLine={false}
                   />
                   <YAxis
+                    width={72}
+                    domain={[0, (max: number) => Math.max(max, 100000)]}
                     tick={{ fontSize: 10, fill: '#64748B' }}
                     axisLine={false}
                     tickLine={false}

@@ -285,9 +285,9 @@ export const SmartCalendarCard: React.FC<SmartCalendarCardProps> = ({
   return (
     // [v7.5.75] Tighter outer padding/gaps so Home is shorter; calendar
     // cells, month switcher (min-h-11 tap targets) and all content unchanged.
-    <div className="bg-white rounded-3xl border border-slate-200/90 shadow-xs p-3 sm:p-3.5 space-y-2.5">
+    <div className="@container bg-white rounded-3xl border border-slate-200/90 shadow-xs p-3 sm:p-3.5 space-y-2.5">
       {/* Header & Month Navigator */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div className="flex flex-col @[460px]:flex-row @[460px]:items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0 shadow-2xs">
             <CalendarIcon className="w-4 h-4 stroke-[2.5]" />
@@ -347,8 +347,8 @@ export const SmartCalendarCard: React.FC<SmartCalendarCardProps> = ({
         <div className="grid grid-cols-7 bg-slate-100 border-b border-slate-200 text-center text-[10px] sm:text-xs font-bold text-slate-600 py-1.5">
           {weekDays.map((w, idx) => (
             <div key={idx} className={idx === 0 || idx === 6 ? 'text-rose-600' : ''}>
-              <span className="sm:hidden">{weekDaysShort[idx]}</span>
-              <span className="hidden sm:inline">{w}</span>
+              <span className="@[500px]:hidden">{weekDaysShort[idx]}</span>
+              <span className="hidden @[500px]:inline">{w}</span>
             </div>
           ))}
         </div>

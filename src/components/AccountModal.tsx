@@ -5,7 +5,7 @@ import {
   getPremiumDaysLeft,
   formatPremiumRemaining,
 } from '../utils/premiumExpiry';
-import { X, Cloud, CheckCircle2, LogOut, Sparkles, Smartphone, Laptop, ArrowUpCircle, ArrowDownCircle, FileJson, Download, Upload, Lock, Trash2, Crown, Clock, Calendar, Users, Mail, ShieldCheck, BookOpen, RefreshCw, AlertCircle, History, Eye, EyeOff, Fingerprint, KeyRound, Globe } from 'lucide-react';
+import { X, Cloud, CheckCircle2, LogOut, Sparkles, Smartphone, Laptop, ArrowUpCircle, ArrowDownCircle, Lock, Trash2, Crown, Clock, Users, Mail, ShieldCheck, RefreshCw, AlertCircle, History, Eye, EyeOff, Fingerprint, KeyRound, Globe, Settings, ChevronRight } from 'lucide-react';
 import {
   getDefaultPasskeyDeviceLabel,
   isPasskeySupportedOnCurrentHost,
@@ -19,7 +19,6 @@ import { writeSavedLoginPreference } from '../lib/savedLoginCookie';
 import { useAuth } from '../context/AuthContext';
 import { resetFirestoreConnection } from '../lib/firebase';
 import { PinLockSettings, PlanType } from '../types';
-import type { AmountDisplayMode } from '../utils/formatters';
 // [v7.5.60 G-M8] Version badge reads the live version, never hardcoded.
 import { CURRENT_APP_VERSION } from '../data/versionMeta';
 // [v7.5.60 G-M3] Google sign-in errors go through the same mapper as
@@ -32,38 +31,17 @@ import { PinLockScreen } from './PinLockScreen';
 import { EmailVerificationBanner } from './EmailVerificationBanner';
 import { t, getLocaleMeta, type Lang } from '../utils/i18n';
 import { pick, pickTpl } from '../utils/i18nText';
-import {
-  formatReminderTime,
-  useDailyReminderConfig,
-} from '../utils/dailyReminderConfig';
-import {
-  getNotificationPermissionSafe,
-  isIOSNonStandalone,
-  isNotificationApiSupported,
-  isWebPushSupported,
-  showWebNotification,
-} from '../utils/webNotifications';
-import {
-  disableWebPushSubscription,
-  enableOrSyncWebPushSubscription,
-  fetchVapidConfigStatus,
-  getCurrentPushSubscription,
-  sendServerTestWebPush,
-  syncExistingPushScheduleIfSubscribed,
-} from '../lib/pushSubscriptionService';
 
 interface AccountModalProps {
   isOpen: boolean;
   onClose: () => void;
   lang: Lang;
   onToggleLang?: () => void;
-  amountDisplayMode?: AmountDisplayMode;
-  onSetAmountDisplayMode?: (mode: AmountDisplayMode) => void;
+  onOpenSettings?: (tab?: 'general' | 'customize' | 'config' | 'advanced') => void;
   onManualSyncUp: () => Promise<void>;
   onManualSyncDown: (overrideWorkspaceId?: string) => Promise<void>;
   onOpenLoginScreen?: () => void;
   onExportJson?: () => void;
-  onImportJson?: (e: React.ChangeEvent<HTMLInputElement>) => void;
   pinSettings?: PinLockSettings;
   onUpdatePinSettings?: (settings: PinLockSettings) => void;
   onClearAllData?: () => void;
@@ -71,7 +49,6 @@ interface AccountModalProps {
   plan?: PlanType;
   onOpenPremium?: () => void;
   onOpenPrivacy?: () => void;
-  onOpenUserGuide?: () => void;
   onOpenVersionHistory?: () => void;
   onNavigateToWallets?: () => void;
 }
@@ -81,13 +58,11 @@ export const AccountModal: React.FC<AccountModalProps> = ({
   onClose,
   lang,
   onToggleLang,
-  amountDisplayMode = 'lakh',
-  onSetAmountDisplayMode,
+  onOpenSettings,
   onManualSyncUp,
   onManualSyncDown,
   onOpenLoginScreen,
   onExportJson,
-  onImportJson,
   pinSettings,
   onUpdatePinSettings,
   onClearAllData,
@@ -95,7 +70,6 @@ export const AccountModal: React.FC<AccountModalProps> = ({
   plan = 'free',
   onOpenPremium,
   onOpenPrivacy,
-  onOpenUserGuide,
   onOpenVersionHistory,
   onNavigateToWallets,
 }) => {
@@ -167,22 +141,6 @@ export const AccountModal: React.FC<AccountModalProps> = ({
   const [passkeyDeviceLabel, setPasskeyDeviceLabel] = useState(() => getDefaultPasskeyDeviceLabel());
   const [passkeyMsg, setPasskeyMsg] = useState<{ type: '' | 'success' | 'error'; text: string }>({ type: '', text: '' });
   const passkeySupportedHere = isPasskeySupportedOnCurrentHost();
-  const [reminderCfg, updateReminderCfg] = useDailyReminderConfig();
-  const [pushConfigured, setPushConfigured] = useState(false);
-  const [pushSubscribed, setPushSubscribed] = useState(false);
-  const [pushBusy, setPushBusy] = useState(false);
-  const [reminderFeedback, setReminderFeedback] = useState<{ kind: 'ok' | 'err' | 'info'; text: string } | null>(null);
-  const notifApiSupported = isNotificationApiSupported();
-  const iosNonStandalone = isIOSNonStandalone();
-  const webPushSupported = isWebPushSupported();
-  const notifPerm = getNotificationPermissionSafe();
-
-  useEffect(() => {
-    if (!isOpen) return;
-    setReminderFeedback(null);
-    fetchVapidConfigStatus().then((st) => setPushConfigured(st.configured)).catch(() => {});
-    getCurrentPushSubscription().then((sub) => setPushSubscribed(Boolean(sub))).catch(() => {});
-  }, [isOpen, isGuest, user?.uid]);
 
   useEffect(() => {
     if (!isOpen || isGuest || !user?.uid) {
@@ -1090,345 +1048,33 @@ export const AccountModal: React.FC<AccountModalProps> = ({
           </div>
         )}
 
-        {/* Local JSON Backup Section */}
-        <div className="mt-6 pt-5 border-t border-slate-100">
-          <div className="flex items-center gap-1.5 mb-3">
-            <FileJson className="w-4 h-4 text-slate-500" />
-            <h3 className="text-xs font-bold text-slate-700">
-              {t('account.localBackupTitle', lang)}
-            </h3>
-          </div>
-          <div className={`grid gap-3 ${plan === 'premium' ? 'grid-cols-2' : 'grid-cols-1'}`}>
-            {plan === 'premium' && (
-              <button
-                onClick={onExportJson}
-                className="p-3 rounded-xl bg-white border border-slate-200 text-slate-700 font-semibold text-xs flex flex-col items-center gap-1 hover:bg-slate-50 transition-colors shadow-xs"
-              >
-                <Download className="w-4 h-4 text-slate-400" />
-                <span>{t('account.exportToFile', lang)}</span>
-              </button>
-            )}
-            <label className="p-3 rounded-xl bg-white border border-slate-200 text-slate-700 font-semibold text-xs flex flex-col items-center gap-1 hover:bg-slate-50 transition-colors shadow-xs cursor-pointer">
-              <Upload className="w-4 h-4 text-slate-400" />
-              <span>{t('account.importFromFile', lang)}</span>
-              <input type="file" accept=".json" onChange={onImportJson} className="hidden" />
-            </label>
-          </div>
-          <p className="text-[10px] text-slate-400 mt-2 text-center">
-            {pick('အင်တာနက်မလိုဘဲ ဖုန်းထဲသို့တိုက်ရိုက်သိမ်းနိုင်သည်', 'Keep an offline copy of your records.', lang)}
-          </p>
-        </div>
-
-        {/* [v6.23.6 + phase7] Reminder & Closed-App Push Notifications Section */}
-        <div className="mt-6 pt-5 border-t border-slate-100">
-          <div className="flex items-center gap-1.5 mb-3">
-            <Calendar className="w-4 h-4 text-slate-500" />
-            <h3 className="text-xs font-bold text-slate-700">
-              {pick('သတိပေးချက်များ (Reminders & Push)', 'Reminders & Notifications', lang)}
-            </h3>
-          </div>
-          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
-            {/* 1. Daily Reminder Enable + Custom Time + Skip-if-logged */}
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0 flex-1">
-                <div className="font-semibold text-sm text-slate-900">
-                  {pick('နေ့စဉ် စာရင်းသွင်း သတိပေးချက်', 'Daily Entry Reminder', lang)}
-                </div>
-                <div className="text-[11px] text-slate-500 mt-0.5 leading-snug">
-                  {lang === 'my'
-                    ? `နေ့စဉ် ${formatReminderTime(reminderCfg.hour, reminderCfg.minute)} နာရီတွင် စာရင်းသွင်းရန် သတိပေးမည်`
-                    : `Daily reminder at ${formatReminderTime(reminderCfg.hour, reminderCfg.minute)} to record your transactions`}
-                </div>
-              </div>
-              <button
-                id="toggle-daily-reminder"
-                type="button"
-                role="switch"
-                aria-checked={reminderCfg.enabled}
-                onClick={() => {
-                  const nextEnabled = !reminderCfg.enabled;
-                  updateReminderCfg({ enabled: nextEnabled });
-                  syncExistingPushScheduleIfSubscribed(lang, { ...reminderCfg, enabled: nextEnabled }).catch(() => {});
-                }}
-                className={`relative w-11 h-6 rounded-full transition-colors cursor-pointer shrink-0 ${
-                  reminderCfg.enabled ? 'bg-emerald-600' : 'bg-slate-300'
-                }`}
-              >
-                <span
-                  className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-all ${
-                    reminderCfg.enabled ? 'left-[22px]' : 'left-0.5'
-                  }`}
-                />
-              </button>
-            </div>
-
-            {reminderCfg.enabled && (
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-200/70">
-                <label className="flex items-center gap-2 text-xs font-semibold text-slate-700">
-                  <span>{lang === 'my' ? 'သတိပေးမည့် အချိန်' : 'Reminder time'}</span>
-                  <input
-                    id="input-daily-reminder-time"
-                    type="time"
-                    value={formatReminderTime(reminderCfg.hour, reminderCfg.minute)}
-                    onChange={(e) => {
-                      const parts = e.target.value.split(':');
-                      if (parts.length !== 2) return;
-                      const h = Number(parts[0]);
-                      const m = Number(parts[1]);
-                      if (!Number.isFinite(h) || !Number.isFinite(m)) return;
-                      updateReminderCfg({ hour: h, minute: m });
-                      syncExistingPushScheduleIfSubscribed(lang, { ...reminderCfg, hour: h, minute: m }).catch(() => {});
-                    }}
-                    className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800"
-                  />
-                </label>
-
-                <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
-                  <input
-                    id="chk-skip-if-logged"
-                    type="checkbox"
-                    checked={reminderCfg.skipIfLoggedToday}
-                    onChange={(e) => {
-                      const skip = e.target.checked;
-                      updateReminderCfg({ skipIfLoggedToday: skip });
-                      syncExistingPushScheduleIfSubscribed(lang, { ...reminderCfg, skipIfLoggedToday: skip }).catch(() => {});
-                    }}
-                    className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
-                  />
-                  <span>{lang === 'my' ? 'ဒီနေ့ စာရင်းသွင်းပြီးလျှင် ကျော်မည်' : 'Skip if already logged today'}</span>
-                </label>
-              </div>
-            )}
-
-            {/* 2. OS Permission + Safe Test Notification */}
-            <div className="flex items-center justify-between gap-3 pt-2 border-t border-slate-200/70">
-              <div className="min-w-0 flex-1">
-                <div className="text-xs font-bold text-slate-800">
-                  {lang === 'my' ? 'စက်တွင်း Notification ခွင့်ပြုချက်' : 'Device Notification Permission'}
-                </div>
-                <div className="mt-1">
-                  {!notifApiSupported && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
-                      {iosNonStandalone
-                        ? (lang === 'my' ? 'iOS: Add to Home Screen အရင်လုပ်ပါ' : 'iOS: Add to Home Screen first')
-                        : (lang === 'my' ? 'Browser မထောက်ပံ့ပါ' : 'Not supported')}
-                    </span>
-                  )}
-                  {notifPerm === 'granted' && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                      <CheckCircle2 className="w-3 h-3" />
-                      {lang === 'my' ? 'ဖွင့်ပြီး' : 'Enabled'}
-                    </span>
-                  )}
-                  {notifPerm === 'denied' && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200">
-                      <AlertCircle className="w-3 h-3" />
-                      {lang === 'my' ? 'ပိတ်ထား (Browser Settings)' : 'Blocked (Browser Settings)'}
-                    </span>
-                  )}
-                  {notifPerm === 'default' && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
-                      {lang === 'my' ? 'မဖွင့်ရသေး' : 'Not enabled'}
-                    </span>
-                  )}
-                </div>
-              </div>
-              {notifApiSupported && (
-                <button
-                  type="button"
-                  onClick={async () => {
-                    setReminderFeedback(null);
-                    if (notifPerm === 'granted') {
-                      window.dispatchEvent(new Event('ngwe:request-notification'));
-                      const r = await showWebNotification(
-                        lang === 'my' ? 'ငွေစာရင်း — စမ်းသပ်သတိပေးချက်' : 'NgweSarYin — Test Reminder',
-                        {
-                          body:
-                            lang === 'my'
-                              ? `နေ့စဉ် ${formatReminderTime(reminderCfg.hour, reminderCfg.minute)} တွင် သတိပေးပါမည်။`
-                              : `Scheduled daily at ${formatReminderTime(reminderCfg.hour, reminderCfg.minute)}.`,
-                          tag: `ngwe-account-test-${Date.now()}`,
-                        },
-                      );
-                      setReminderFeedback(
-                        r.shown
-                          ? { kind: 'ok', text: lang === 'my' ? '✅ စမ်းသပ်သတိပေးချက် ပို့ပြီးပါပြီ။' : '✅ Test notification sent.' }
-                          : { kind: 'err', text: lang === 'my' ? `⚠️ မပို့နိုင်ပါ (${r.reason || 'blocked'})` : `⚠️ Failed (${r.reason || 'blocked'})` },
-                      );
-                    } else {
-                      window.dispatchEvent(new Event('ngwe:request-notification'));
-                    }
-                  }}
-                  className={`px-3 py-2 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer active:scale-95 ${
-                    notifPerm === 'granted'
-                      ? 'bg-slate-200 text-slate-700 hover:bg-slate-300'
-                      : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs'
-                  }`}
-                >
-                  {notifPerm === 'granted'
-                    ? pick('စမ်းသပ်မည်', 'Send Test', lang)
-                    : pick('ဖွင့်မည်', 'Enable', lang)}
-                </button>
-              )}
-            </div>
-
-            {/* 3. True Closed-App Web Push (P2) */}
-            {webPushSupported && pushConfigured && user && !isGuest && (
-              <div className="pt-2 border-t border-slate-200/70 flex flex-wrap items-center justify-between gap-2">
-                <div className="min-w-0 flex-1">
-                  <div className="text-xs font-bold text-slate-800">
-                    {lang === 'my' ? 'App ပိတ်ထားချိန် Background Push' : 'Closed-App Background Push'}
-                  </div>
-                  <div className="text-[10px] text-slate-500">
-                    {pushSubscribed
-                      ? (lang === 'my' ? '🟢 ဤစက်ကို Background Push ချိတ်ဆက်ထားပြီးပါပြီ' : '🟢 Subscribed on this device')
-                      : (lang === 'my' ? 'App ပိတ်ထားချိန်တွင်ပါ ညစဉ် Reminder နှင့် အရေးကြီး Alert ရယူရန်' : 'Receive reminders & alerts even when app is closed')}
-                  </div>
-                </div>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  {pushSubscribed && (
-                    <button
-                      type="button"
-                      disabled={pushBusy}
-                      onClick={async () => {
-                        setPushBusy(true);
-                        const res = await sendServerTestWebPush(lang);
-                        setPushBusy(false);
-                        setReminderFeedback(
-                          res.ok
-                            ? { kind: 'ok', text: lang === 'my' ? '✅ Server Background Push စမ်းသပ်မှု အောင်မြင်ပါသည်။' : '✅ Server Background Push sent!' }
-                            : { kind: 'err', text: lang === 'my' ? `⚠️ Server Push မအောင်မြင်ပါ (${res.error || 'error'})` : `⚠️ Server Push failed (${res.error || 'error'})` },
-                        );
-                      }}
-                      className="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-emerald-100 text-emerald-800 hover:bg-emerald-200 cursor-pointer disabled:opacity-50"
-                    >
-                      {lang === 'my' ? 'Push စမ်းမည်' : 'Test Push'}
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    disabled={pushBusy}
-                    onClick={async () => {
-                      setPushBusy(true);
-                      setReminderFeedback(null);
-                      try {
-                        if (pushSubscribed) {
-                          await disableWebPushSubscription();
-                          setPushSubscribed(false);
-                          setReminderFeedback({ kind: 'info', text: lang === 'my' ? 'Background Push ပိတ်ပြီးပါပြီ။' : 'Background Push disabled.' });
-                        } else {
-                          if (getNotificationPermissionSafe() !== 'granted') {
-                            const perm = await Notification.requestPermission();
-                            if (perm !== 'granted') return;
-                          }
-                          const res = await enableOrSyncWebPushSubscription({ lang, reminderConfig: reminderCfg });
-                          setPushSubscribed(res.subscribed);
-                          setReminderFeedback(
-                            res.ok
-                              ? { kind: 'ok', text: lang === 'my' ? '✅ Background Push ဖွင့်ပြီးပါပြီ။' : '✅ Background Push enabled!' }
-                              : { kind: 'err', text: lang === 'my' ? `⚠️ မအောင်မြင်ပါ (${res.error || 'error'})` : `⚠️ Failed (${res.error || 'error'})` },
-                          );
-                        }
-                      } finally {
-                        setPushBusy(false);
-                      }
-                    }}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer disabled:opacity-50 ${
-                      pushSubscribed
-                        ? 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'
-                        : 'bg-emerald-600 text-white hover:bg-emerald-700'
-                    }`}
-                  >
-                    {pushBusy ? '...' : pushSubscribed ? (lang === 'my' ? 'ပိတ်မည်' : 'Disable') : (lang === 'my' ? 'ဖွင့်မည်' : 'Enable')}
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {iosNonStandalone && (
-              <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-2 leading-snug">
-                {lang === 'my'
-                  ? '📱 iPhone/iPad Safari တွင် Lock Screen Notification များ ရရှိရန် Safari အောက်ခြေ Share ခလုတ် → "Add to Home Screen" ပြုလုပ်ပြီး Home Screen App မှ ဖွင့်ပါ။'
-                  : '📱 On iPhone/iPad Safari, tap Share → "Add to Home Screen" and open the Home Screen app to enable OS & closed-app push notifications.'}
-              </p>
-            )}
-
-            {reminderFeedback && (
-              <p
-                className={`text-[11px] font-medium px-2.5 py-1.5 rounded-lg border ${
-                  reminderFeedback.kind === 'ok'
-                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                    : reminderFeedback.kind === 'err'
-                    ? 'bg-rose-50 text-rose-800 border-rose-200'
-                    : 'bg-sky-50 text-sky-800 border-sky-200'
-                }`}
-              >
-                {reminderFeedback.text}
-              </p>
-            )}
-          </div>
-        </div>
-
-        {/* [v7.5.99] Amount display — lakh or full kyat numbers.
-            Local-only preference (same mechanism as the language
-            switcher); flipping it re-renders the app at once, no
-            reload. Display-only: stored amounts never change. */}
-        {onSetAmountDisplayMode && (
+        {/* Full Settings & Customization Link */}
+        {onOpenSettings && (
           <div className="mt-6 pt-5 border-t border-slate-100">
-            <div className="flex items-center gap-1.5 mb-3">
-              <Eye className="w-4 h-4 text-slate-500" />
-              <h3 className="text-xs font-bold text-slate-700">
-                {pick('ပမာဏ ပြပုံ', 'Amount display', lang)}
-              </h3>
-            </div>
-            <div className="space-y-2" role="radiogroup" aria-label={pick('ပမာဏ ပြပုံ', 'Amount display', lang)}>
-              <button
-                type="button"
-                role="radio"
-                aria-checked={amountDisplayMode === 'lakh'}
-                onClick={() => onSetAmountDisplayMode('lakh')}
-                className={`w-full min-h-11 p-3 rounded-xl border-2 text-left transition-all cursor-pointer active:scale-98 flex items-start gap-3 ${
-                  amountDisplayMode === 'lakh'
-                    ? 'border-emerald-500 bg-emerald-50/60 shadow-sm'
-                    : 'border-slate-200 hover:border-emerald-300 hover:bg-slate-50'
-                }`}
-              >
-                <span className={`mt-0.5 w-4 h-4 rounded-full border-2 shrink-0 flex items-center justify-center ${amountDisplayMode === 'lakh' ? 'border-emerald-600' : 'border-slate-300'}`}>
-                  {amountDisplayMode === 'lakh' && <span className="w-2 h-2 rounded-full bg-emerald-600" />}
-                </span>
-                <span className="min-w-0">
-                  <span className="block font-semibold text-sm text-slate-900">
-                    {pick('သိန်းဂဏန်း ဖြတ်မယ်', 'Show amounts in lakhs', lang)}
-                  </span>
-                  <span className="block text-[11px] text-slate-500 mt-0.5">
-                    {pick('ဥပမာ: 15.07502 သိန်း', 'e.g. 15.07502 lakh', lang)}
-                  </span>
-                </span>
-              </button>
-              <button
-                type="button"
-                role="radio"
-                aria-checked={amountDisplayMode === 'kyat'}
-                onClick={() => onSetAmountDisplayMode('kyat')}
-                className={`w-full min-h-11 p-3 rounded-xl border-2 text-left transition-all cursor-pointer active:scale-98 flex items-start gap-3 ${
-                  amountDisplayMode === 'kyat'
-                    ? 'border-emerald-500 bg-emerald-50/60 shadow-sm'
-                    : 'border-slate-200 hover:border-emerald-300 hover:bg-slate-50'
-                }`}
-              >
-                <span className={`mt-0.5 w-4 h-4 rounded-full border-2 shrink-0 flex items-center justify-center ${amountDisplayMode === 'kyat' ? 'border-emerald-600' : 'border-slate-300'}`}>
-                  {amountDisplayMode === 'kyat' && <span className="w-2 h-2 rounded-full bg-emerald-600" />}
-                </span>
-                <span className="min-w-0">
-                  <span className="block font-semibold text-sm text-slate-900">
-                    {pick('သိန်းဂဏန်း မဖြတ်ဘူး', 'Show full kyat amounts', lang)}
-                  </span>
-                  <span className="block text-[11px] text-slate-500 mt-0.5">
-                    {pick('ဥပမာ: 1,507,502 ကျပ်', 'e.g. 1,507,502 MMK', lang)}
-                  </span>
-                </span>
-              </button>
-            </div>
+            <button
+              type="button"
+              id="btn-account-open-settings"
+              onClick={() => {
+                onClose();
+                onOpenSettings('general');
+              }}
+              className="w-full min-h-11 p-3.5 rounded-2xl bg-emerald-50/70 hover:bg-emerald-100/70 border border-emerald-200 flex items-center justify-between gap-3 text-left transition-all cursor-pointer active:scale-[0.99]"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
+                  <Settings className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-sm font-bold text-slate-900 leading-snug">
+                    {t('settings.openFullSettings', lang)}
+                  </div>
+                  <div className="text-[11px] text-slate-600 leading-snug">
+                    {t('settings.openFullSettingsDesc', lang)}
+                  </div>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-emerald-700 shrink-0" />
+            </button>
           </div>
         )}
 
@@ -1758,92 +1404,6 @@ export const AccountModal: React.FC<AccountModalProps> = ({
             >
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>{pick('ဖွင့်မည်', 'Open', lang)}</span>
-            </button>
-          </div>
-        )}
-
-        {/* PWA Install Option */}
-        <div className="mt-5 p-4 rounded-2xl bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200/80 flex items-center justify-between gap-3">
-          <div className="space-y-0.5 min-w-0">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-950">
-              <Smartphone className="w-4 h-4 text-emerald-600" />
-              <span>
-                {pick('ဖုန်း/ကွန်ပျူတာထဲတွင် App အဖြစ် ထည့်သွင်းမည်', 'Install App on Phone / PC', lang)}
-              </span>
-            </div>
-            <div className="text-[11px] text-emerald-800/80">
-              {pick('Play Store မလိုဘဲ Native App ကဲ့သို့ ဖွင့်လှစ်အသုံးပြုနိုင်ပါသည်', 'Install as standalone PWA app for 1-tap fast access', lang)}
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              onClose();
-              window.dispatchEvent(new CustomEvent('open-pwa-install'));
-            }}
-            className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-xs cursor-pointer shrink-0 flex items-center gap-1.5 active:scale-95"
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span>{pick('App သွင်းမည်', 'Install', lang)}</span>
-          </button>
-        </div>
-
-        {/* User Guide Banner */}
-        {onOpenUserGuide && (
-          <div className="mt-5 p-4 rounded-2xl bg-gradient-to-r from-emerald-900 via-teal-900 to-slate-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm border border-emerald-700/50">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
-                <BookOpen className="w-5 h-5 text-emerald-400" />
-              </div>
-              <div className="min-w-0">
-                <h4 className="font-bold text-xs sm:text-sm text-white">
-                  {pick('အသုံးပြုပုံ လမ်းညွှန်နှင့် Features များ', 'User Guide & App Features', lang)}
-                </h4>
-                <p className="text-[11px] text-slate-300">
-                  {pick('အက်ပလီကေးရှင်း၏ လုပ်ဆောင်ချက်များအား အသေးစိတ် လေ့လာရန်', 'Learn how to use cash flow, debt, budgets & multi-wallets', lang)}
-                </p>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                onOpenUserGuide();
-              }}
-              className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs transition-all cursor-pointer shrink-0 text-center shadow-xs active:scale-95"
-            >
-              {pick('လမ်းညွှန် ကြည့်မည်', 'View Guide', lang)}
-            </button>
-          </div>
-        )}
-
-        {/* Privacy Policy Banner */}
-        {onOpenPrivacy && (
-          <div className="mt-5 p-4 rounded-2xl bg-slate-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
-                <ShieldCheck className="w-5 h-5 text-emerald-400" />
-              </div>
-              <div className="min-w-0">
-                <h4 className="font-bold text-xs sm:text-sm text-white">
-                  {pick('ဒေတာ လုံခြုံရေးနှင့် သီးသန့်မူဝါဒများ', 'Data Privacy Policy & Disclaimer', lang)}
-                </h4>
-                <p className="text-[11px] text-slate-300">
-                  {pick('Google Cloud လုံခြုံရေးနှင့် ဒေတာ အာမခံချက်များကို ဖတ်ရှုရန်', 'View privacy rights, encryption guarantees, and disclaimers', lang)}
-                </p>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                onOpenPrivacy();
-              }}
-              className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs transition-all cursor-pointer shrink-0 text-center border border-white/20 active:scale-95"
-            >
-              {pick('ဖတ်ရှုမည်', 'View Policy', lang)}
             </button>
           </div>
         )}

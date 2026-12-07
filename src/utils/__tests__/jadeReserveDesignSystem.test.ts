@@ -63,6 +63,9 @@ describe('Jade Reserve tokens & SVG repair (phase12)', () => {
     expect(TOKENS_CSS).toContain('--ngwe-canvas: #0b1210;');
     expect(TOKENS_CSS).toContain('--ngwe-surface: #131f1b;');
     expect(TOKENS_CSS).toContain('background-color: #14251e !important;');
+    expect(TOKENS_CSS).toContain('.text-\\[\\#0B2620\\]');
+    expect(TOKENS_CSS).toContain('.hover\\:bg-\\[\\#F3F6F4\\]:hover');
+    expect(TOKENS_CSS).toContain('.from-amber-50\\/75');
     expect(TOKENS_CSS).not.toContain('#161d2f');
     expect(TOKENS_CSS).toContain('.jade-icon-interactive:hover svg');
   });
@@ -98,6 +101,7 @@ describe('Jade Reserve shell, Dashboard & views integration (phase12)', () => {
     expect(NAVBAR).not.toContain('💰');
     expect(NAVBAR).not.toContain('🪙');
     expect(NAVBAR).not.toContain('🦁');
+    expect(NAVBAR).toContain('<div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 flex-1">');
 
     expect(APP_TSX).toContain('<JadeNavIcon name="dashboard"');
     expect(CLAY).toContain('from-[#0E342B] via-[#059669] to-[#047857]');

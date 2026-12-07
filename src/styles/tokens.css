@@ -43,6 +43,7 @@ html[data-theme='dark'] .bg-white\/60 {
 }
 
 html[data-theme='dark'] .bg-\[\#F8FAFC\],
+html[data-theme='dark'] .bg-\[\#F3F6F4\],
 html[data-theme='dark'] .bg-slate-50,
 html[data-theme='dark'] .bg-slate-50\/40,
 html[data-theme='dark'] .bg-slate-50\/50,
@@ -80,17 +81,22 @@ html[data-theme='dark'] .bg-emerald-100\/80 {
 }
 html[data-theme='dark'] .border-emerald-200,
 html[data-theme='dark'] .border-emerald-200\/70,
-html[data-theme='dark'] .border-emerald-300 {
+html[data-theme='dark'] .border-emerald-200\/80,
+html[data-theme='dark'] .border-emerald-300,
+html[data-theme='dark'] .border-\[\#0B2620\] {
   border-color: #1e5240 !important;
 }
 html[data-theme='dark'] .text-emerald-950,
 html[data-theme='dark'] .text-emerald-900,
-html[data-theme='dark'] .text-emerald-800 {
+html[data-theme='dark'] .text-emerald-800,
+html[data-theme='dark'] .text-\[\#0B2620\],
+html[data-theme='dark'] .text-\[\#0E342B\] {
   color: #a7f3d0 !important;
 }
 html[data-theme='dark'] .text-emerald-700,
-html[data-theme='dark'] .text-emerald-600 {
-  color: #6ee7b7 !important;
+html[data-theme='dark'] .text-emerald-600,
+html[data-theme='dark'] .text-\[\#059669\] {
+  color: #34d399 !important;
 }
 
 html[data-theme='dark'] .bg-rose-50,
@@ -150,6 +156,7 @@ html[data-theme='dark'] .from-purple-50 {
 }
 html[data-theme='dark'] .from-amber-50\/90,
 html[data-theme='dark'] .from-amber-50\/80,
+html[data-theme='dark'] .from-amber-50\/75,
 html[data-theme='dark'] .from-amber-50,
 html[data-theme='dark'] .from-amber-50\/30 {
   background-image: none !important;
@@ -158,6 +165,7 @@ html[data-theme='dark'] .from-amber-50\/30 {
 html[data-theme='dark'] .to-emerald-50\/50 {
   background-image: none !important;
 }
+html[data-theme='dark'] .border-amber-200\/70,
 html[data-theme='dark'] .border-amber-200\/80 {
   border-color: #5c4318 !important;
 }
@@ -288,13 +296,18 @@ html[data-theme='dark'] .hover\:bg-purple-100:hover {
   background-color: #2d1b46 !important;
 }
 
+html[data-theme='dark'] .hover\:bg-white:hover,
+html[data-theme='dark'] .hover\:bg-\[\#F3F6F4\]:hover,
 html[data-theme='dark'] .hover\:bg-slate-50:hover,
 html[data-theme='dark'] .hover\:bg-slate-100:hover,
 html[data-theme='dark'] .hover\:bg-slate-200:hover,
 html[data-theme='dark'] .hover\:bg-slate-200\/80:hover {
   background-color: #243932 !important;
 }
-html[data-theme='dark'] .hover\:bg-emerald-100:hover {
+html[data-theme='dark'] .hover\:bg-\[\#EAF0EC\]:hover,
+html[data-theme='dark'] .hover\:bg-\[\#EAF0EC\]\/70:hover,
+html[data-theme='dark'] .hover\:bg-emerald-100:hover,
+html[data-theme='dark'] .hover\:bg-emerald-100\/80:hover {
   background-color: #143b2e !important;
 }
 html[data-theme='dark'] .hover\:bg-amber-100:hover,

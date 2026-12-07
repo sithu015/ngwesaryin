@@ -480,14 +480,14 @@ export const JadeEmptyStateArt: React.FC<{
       <ellipse cx="44" cy="70" rx="22" ry="4" fill="#059669" fillOpacity="0.12" />
       {variant === 'wallets' ? (
         <>
-          <rect x="22" y="30" width="44" height="30" rx="6" fill="#FFFFFF" stroke="#059669" strokeWidth="2" />
+          <rect x="22" y="30" width="44" height="30" rx="6" fill="var(--ngwe-surface, #FFFFFF)" stroke="#059669" strokeWidth="2" />
           <path d="M22 36v-4a4 4 0 0 1 4-4h32a3 3 0 0 1 3 3v3" stroke="#059669" strokeWidth="2" />
           <path d="M52 42h14v8H52a4 4 0 0 1 0-8Z" fill="#E6F4EE" stroke="#059669" strokeWidth="2" />
           <circle cx="54" cy="46" r="1.6" fill="#059669" />
         </>
       ) : (
         <>
-          <rect x="27" y="21" width="34" height="44" rx="5" fill="#FFFFFF" stroke="#059669" strokeWidth="2" />
+          <rect x="27" y="21" width="34" height="44" rx="5" fill="var(--ngwe-surface, #FFFFFF)" stroke="#059669" strokeWidth="2" />
           <path d="M34 33h20M34 41h14M34 49h10" stroke="#94A3B8" strokeWidth="2.2" strokeLinecap="round" />
           <circle cx="58" cy="56" r="10" fill="#0B2620" stroke="#34D399" strokeWidth="2" />
           <path d="M58 52v8M54 56h8" stroke="#34D399" strokeWidth="2" strokeLinecap="round" />

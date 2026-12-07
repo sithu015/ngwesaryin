@@ -143,7 +143,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       <div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8">
         <div className="flex items-center justify-between h-14 sm:h-18 gap-1.5 sm:gap-2">
           {/* Left: Logo & Brand */}
-          <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 flex-1 overflow-hidden">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 flex-1">
             {/* [v7.5.84] Top Menu button removed — the bottom-nav "မီနူး"
                 button is the single entry point to the sidebar. */}
             {/* Fortune Logo with Quick Auspicious Switcher */}

@@ -14,7 +14,7 @@ import {
   SyncOperationLog,
 } from '../lib/syncOperationLogger';
 import { baseFirebaseConfig as firebaseConfig } from '../lib/firebaseClientConfig';
-import type { Lang } from '../utils/i18n';
+import { t, type Lang } from '../utils/i18n';
 import { pick, pickTpl } from '../utils/i18nText';
 
 // [v7.5.55] Hardcoded Myanmar month names (no 'my-MM' Intl reliance).
@@ -985,7 +985,7 @@ export const DatabaseSyncTrackerModal: React.FC<DatabaseSyncTrackerModalProps> =
                         logFilter === 'push' ? 'bg-blue-600 text-white shadow-2xs' : 'text-slate-600'
                       }`}
                     >
-                      ⬆️ {pick('Push', 'Push', lang)} ({pushLogsCount})
+                      ⬆️ {t('sync.push', lang)} ({pushLogsCount})
                     </button>
                     <button
                       type="button"
@@ -994,7 +994,7 @@ export const DatabaseSyncTrackerModal: React.FC<DatabaseSyncTrackerModalProps> =
                         logFilter === 'pull' ? 'bg-indigo-600 text-white shadow-2xs' : 'text-slate-600'
                       }`}
                     >
-                      ⬇️ {pick('Pull', 'Pull', lang)} ({pullLogsCount})
+                      ⬇️ {t('sync.pull', lang)} ({pullLogsCount})
                     </button>
                     <button
                       type="button"

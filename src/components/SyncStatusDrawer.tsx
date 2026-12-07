@@ -8,7 +8,7 @@ import { friendlySyncErrorMessage } from '../utils/syncErrorMessage';
 import { formatMMK, formatLakhAmount as formatLakhs, getCategoryDisplayName } from '../utils/formatters';
 import { useAuth } from '../context/AuthContext';
 import { Transaction, Category } from '../types';
-import type { Lang } from '../utils/i18n';
+import { t, type Lang } from '../utils/i18n';
 import { pick, pickTpl } from '../utils/i18nText';
 
 interface SyncStatusDrawerProps {
@@ -269,7 +269,7 @@ export const SyncStatusDrawer: React.FC<SyncStatusDrawerProps> = ({
             </div>
             <div className="min-w-0">
               <h2 className="font-bold text-sm sm:text-base text-slate-900">
-                {pick('Database Sync Status & Error Tracker', 'Sync Status & Error Tracker', lang)}
+                {t('sync.trackerTitle', lang)}
               </h2>
               <p className="text-[11px] text-slate-500 font-medium">
                 {pickTpl('မအောင်မြင်သေးသော / စောင့်ဆိုင်းနေသော မှတ်တမ်းများ ({0} ခု)', '{0} items pending or failed sync', lang, headerPendingCount)}
@@ -311,7 +311,7 @@ export const SyncStatusDrawer: React.FC<SyncStatusDrawerProps> = ({
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-slate-700">
-                    {pick('Sync Queue & Failed Operations', 'Sync Queue & Failed Operations', lang)}
+                    {t('sync.queueAndFailed', lang)}
                   </span>
                   <button
                     type="button"

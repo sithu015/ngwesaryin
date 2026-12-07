@@ -33,7 +33,7 @@ import {
   getRateSnapshot,
   type RateSnapshot,
 } from '../lib/exchangeRates';
-import type { Lang } from '../utils/i18n';
+import { t, type Lang } from '../utils/i18n';
 import { nameOf, pick, pickTpl } from '../utils/i18nText';
 
 interface WalletModalProps {
@@ -439,12 +439,12 @@ export const WalletModal: React.FC<WalletModalProps> = ({
                         {rateSnapshot.source === 'cache' && (
                           <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-700">
                             <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                            {pick('Cache', 'Cache', lang)}
+                            {t('wallet.rateCached', lang)}
                           </span>
                         )}
                         {rateSnapshot.source === 'default' && (
                           <span className="text-[10px] font-bold text-slate-500">
-                            {pick('Default', 'Default', lang)}
+                            {t('wallet.rateDefault', lang)}
                           </span>
                         )}
                       </div>

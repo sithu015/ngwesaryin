@@ -157,7 +157,7 @@ export const QuotaExceededNotificationBanner: React.FC<QuotaExceededNotification
               ) : (
                 <>
                   <RotateCcw className="w-4 h-4 text-rose-600" />
-                  <span>{pick('🔄 Retry & Verify Sync', '🔄 Retry & Verify Sync', lang)}</span>
+                  <span>{pick('🔄 ပြန်ပို့၍ စစ်ဆေးမည်', '🔄 Retry & Verify Sync', lang)}</span>
                 </>
               )}
             </button>

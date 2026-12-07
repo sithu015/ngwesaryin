@@ -25,8 +25,9 @@ import {
   PanelLeftOpen,
   SlidersHorizontal,
   Sparkles,
+  Globe,
 } from 'lucide-react';
-import type { Lang } from '../utils/i18n';
+import { getLocaleMeta, t, type Lang } from '../utils/i18n';
 import { pick } from '../utils/i18nText';
 import { helpTopicForTab, usePreferences } from '../context/PreferencesContext';
 
@@ -34,6 +35,7 @@ interface DesktopNavRailProps {
   activeTab: string;
   setActiveTab: (tab: string) => void;
   onQuickAdd: () => void;
+  onToggleLang?: () => void;
   lang: Lang;
   counts: {
     transactions: number;
@@ -50,6 +52,7 @@ export const DesktopNavRail: React.FC<DesktopNavRailProps> = ({
   activeTab,
   setActiveTab,
   onQuickAdd,
+  onToggleLang,
   lang,
   counts,
   shopReminderCount = 0,
@@ -68,15 +71,15 @@ export const DesktopNavRail: React.FC<DesktopNavRailProps> = ({
   } = usePreferences();
 
   const coreItems = [
-    { id: 'dashboard', label: pick('ပင်မ', 'Home', lang), icon: LayoutDashboard },
-    { id: 'transactions', label: pick('စာရင်း', 'Records', lang), icon: ArrowLeftRight, count: counts.transactions },
-    { id: 'budget', label: pick('ဘတ်ဂျက်', 'Budget', lang), icon: PieChart },
-    { id: 'reports', label: pick('အစီရင်ခံစာ', 'Reports', lang), icon: BarChart3 },
-    { id: 'wallets', label: pick('ပိုက်ဆံအိတ်', 'Wallets', lang), icon: Wallet, count: counts.wallets },
-    { id: 'debts', label: pick('အကြွေး', 'Debts', lang), icon: HandCoins, count: counts.debts },
+    { id: 'dashboard', label: t('nav.home', lang), icon: LayoutDashboard },
+    { id: 'transactions', label: t('nav.records', lang), icon: ArrowLeftRight, count: counts.transactions },
+    { id: 'budget', label: t('nav.budget', lang), icon: PieChart },
+    { id: 'reports', label: t('nav.reports', lang), icon: BarChart3 },
+    { id: 'wallets', label: t('nav.wallets', lang), icon: Wallet, count: counts.wallets },
+    { id: 'debts', label: t('nav.debts', lang), icon: HandCoins, count: counts.debts },
     {
       id: 'badges',
-      label: pick('ဆုတံဆိပ်များ', 'Badges', lang),
+      label: t('nav.badges', lang),
       icon: Award,
       badgeText:
         counts.badgesTotal !== undefined
@@ -86,26 +89,26 @@ export const DesktopNavRail: React.FC<DesktopNavRailProps> = ({
   ];
 
   const setupItems = [
-    { id: 'categories', label: pick('ကဏ္ဍများ', 'Categories', lang), icon: Tags },
-    { id: 'data_management', label: pick('ဒေတာ Backup', 'Backup & Data', lang), icon: Database },
-    { id: 'education', label: pick('ပညာပေး', 'Learn', lang), icon: GraduationCap },
-    { id: 'feedback', label: pick('အကြံပြုချက်', 'Feedback', lang), icon: MessageCircle },
-    { id: 'plans', label: pick('အစီအစဉ်များ', 'Plans', lang), icon: Crown },
+    { id: 'categories', label: t('nav.categories', lang), icon: Tags },
+    { id: 'data_management', label: t('nav.backupAndData', lang), icon: Database },
+    { id: 'education', label: t('nav.learn', lang), icon: GraduationCap },
+    { id: 'feedback', label: t('nav.feedback', lang), icon: MessageCircle },
+    { id: 'plans', label: t('nav.plans', lang), icon: Crown },
   ];
 
   const optionalItems = [
     ...(powerModules.vehicles
-      ? [{ id: 'vehicles', label: pick('ယာဉ်များ', 'Vehicles', lang), icon: Car, count: counts.vehicles }]
+      ? [{ id: 'vehicles', label: t('nav.vehicles', lang), icon: Car, count: counts.vehicles }]
       : []),
     ...(powerModules.shops
       ? [
           {
             id: 'shops',
-            label: pick('ဆိုင်လိပ်စာ', 'Shops', lang),
+            label: t('nav.shops', lang),
             icon: Store,
             alertCount: shopReminderCount,
           },
-          { id: 'compare', label: pick('ဈေးနှိုင်းယှဉ်', 'Price Compare', lang), icon: Scale },
+          { id: 'compare', label: t('nav.compare', lang), icon: Scale },
         ]
       : []),
   ];
@@ -134,7 +137,7 @@ export const DesktopNavRail: React.FC<DesktopNavRailProps> = ({
           title={pick('မှတ်တမ်းအသစ် ထည့်မည်', 'Add new record', lang)}
         >
           <Plus className="w-4 h-4 shrink-0" />
-          {!collapsed && <span className="truncate">{pick('မှတ်တမ်းသစ်', 'New Record', lang)}</span>}
+          {!collapsed && <span className="truncate">{t('nav.newRecord', lang)}</span>}
         </button>
         <button
           type="button"
@@ -151,7 +154,7 @@ export const DesktopNavRail: React.FC<DesktopNavRailProps> = ({
         <div className="space-y-1">
           {!collapsed && (
             <div className="px-2.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-              {pick('နေ့စဉ်သုံး', 'Daily Essentials', lang)}
+              {t('nav.dailyEssentials', lang)}
             </div>
           )}
           {coreItems.map((item) => {
@@ -194,7 +197,7 @@ export const DesktopNavRail: React.FC<DesktopNavRailProps> = ({
           {!collapsed && (
             <div className="px-2.5 pb-1 flex items-center justify-between">
               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                {pick('လုပ်ငန်းသုံး ကဏ္ဍများ', 'Extra Modules', lang)}
+                {t('nav.extraModules', lang)}
               </span>
               <button
                 type="button"
@@ -202,7 +205,7 @@ export const DesktopNavRail: React.FC<DesktopNavRailProps> = ({
                 className="text-[10px] font-bold text-emerald-700 hover:underline cursor-pointer flex items-center gap-0.5"
               >
                 <SlidersHorizontal className="w-3 h-3" />
-                <span>{pick('ရွေးမည်', 'Customize', lang)}</span>
+                <span>{t('nav.customize', lang)}</span>
               </button>
             </div>
           )}
@@ -279,7 +282,7 @@ export const DesktopNavRail: React.FC<DesktopNavRailProps> = ({
         <div className="space-y-1 pt-2 border-t border-slate-100">
           {!collapsed && (
             <div className="px-2.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-              {pick('စီမံခန့်ခွဲမှု', 'Setup & More', lang)}
+              {t('nav.setupAndMore', lang)}
             </div>
           )}
           {setupItems.map((item) => {
@@ -314,19 +317,19 @@ export const DesktopNavRail: React.FC<DesktopNavRailProps> = ({
             type="button"
             onClick={() => openHelp(helpTopicForTab(activeTab))}
             className="flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-emerald-50 hover:text-emerald-800 hover:border-emerald-200 text-[11px] font-bold cursor-pointer transition-colors"
-            title={pick('အကူအညီ', 'Help & Guide', lang)}
+            title={t('nav.help', lang)}
           >
             <HelpCircle className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-            {!collapsed && <span>{pick('အကူအညီ', 'Help', lang)}</span>}
+            {!collapsed && <span className="truncate">{t('nav.help', lang)}</span>}
           </button>
           <button
             type="button"
             onClick={openTutorial}
             className="flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-amber-50 hover:text-amber-900 hover:border-amber-200 text-[11px] font-bold cursor-pointer transition-colors"
-            title={pick('စတင်နည်း လေ့ကျင့်ခန်း', 'Interactive Tutorial', lang)}
+            title={t('nav.tour', lang)}
           >
             <Sparkles className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-            {!collapsed && <span>{pick('လမ်းညွှန်', 'Tour', lang)}</span>}
+            {!collapsed && <span className="truncate">{t('nav.tour', lang)}</span>}
           </button>
         </div>
 
@@ -339,21 +342,38 @@ export const DesktopNavRail: React.FC<DesktopNavRailProps> = ({
                 ? 'bg-slate-900 text-white border-slate-900'
                 : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'
             }`}
-            title={hideBalances ? pick('ငွေပမာဏ ပြမည်', 'Show amounts', lang) : pick('ငွေပမာဏ ဝှက်မည်', 'Privacy hide amounts', lang)}
+            title={hideBalances ? t('privacy.showAll', lang) : t('privacy.hideAll', lang)}
           >
             {hideBalances ? <EyeOff className="w-3.5 h-3.5 shrink-0" /> : <Eye className="w-3.5 h-3.5 shrink-0" />}
-            {!collapsed && <span>{hideBalances ? pick('ဝှက်ထား', 'Hidden', lang) : pick('Privacy', 'Privacy', lang)}</span>}
+            {!collapsed && <span className="truncate">{hideBalances ? t('privacy.hiddenShort', lang) : t('privacy.hideShort', lang)}</span>}
           </button>
           <button
             type="button"
             onClick={toggleThemeMode}
             className="flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 text-[11px] font-bold cursor-pointer transition-colors"
-            title={themeMode === 'dark' ? pick('အလင်းပုံစံ', 'Light Mode', lang) : pick('အမှောင်ပုံစံ', 'Dark Mode', lang)}
+            title={themeMode === 'dark' ? t('theme.switchToLight', lang) : t('theme.switchToDark', lang)}
           >
             {themeMode === 'dark' ? <Sun className="w-3.5 h-3.5 text-amber-500 shrink-0" /> : <Moon className="w-3.5 h-3.5 text-indigo-600 shrink-0" />}
-            {!collapsed && <span>{themeMode === 'dark' ? pick('Light', 'Light', lang) : pick('Dark', 'Dark', lang)}</span>}
+            {!collapsed && <span className="truncate">{themeMode === 'dark' ? t('theme.light', lang) : t('theme.dark', lang)}</span>}
           </button>
         </div>
+
+        {onToggleLang && (
+          <button
+            type="button"
+            id="rail-lang-btn"
+            onClick={onToggleLang}
+            className="w-full flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-emerald-50 hover:text-emerald-800 hover:border-emerald-200 text-[11px] font-bold cursor-pointer transition-colors"
+            title={t('common.languageTitle', lang)}
+          >
+            <Globe className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+            {!collapsed && (
+              <span className="truncate">
+                {getLocaleMeta(lang).nativeLabel} · {t('common.languageLabel', lang)}
+              </span>
+            )}
+          </button>
+        )}
       </div>
     </aside>
   );

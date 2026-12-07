@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { safeGetItem, safeSetItem } from '../utils/storage';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import { Download, Smartphone, Apple, X, ShieldCheck, Zap } from 'lucide-react';
-import type { Lang } from '../utils/i18n';
+import { t, type Lang } from '../utils/i18n';
 import { pick } from '../utils/i18nText';
 
 interface PWAInstallPromptProps {
@@ -241,7 +241,7 @@ export const PWAInstallPrompt: React.FC<PWAInstallPromptProps> = ({ lang }) => {
                 className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition-all active:scale-95 cursor-pointer flex items-center gap-1 shadow-sm"
               >
                 <Download className="w-3.5 h-3.5" />
-                <span>{isIOS ? (pick('သွင်းနည်း', 'How to install', lang)) : (pick('Install', 'Install', lang))}</span>
+                <span>{isIOS ? (pick('သွင်းနည်း', 'How to install', lang)) : t('common.install', lang)}</span>
               </button>
               <button
                 type="button"

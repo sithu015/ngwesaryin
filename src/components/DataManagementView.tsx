@@ -9,7 +9,7 @@ import { parseCsvImport, type CsvImportResult, type CsvImportRow } from '../util
 import { syncQueue, type SyncQueueItem } from '../lib/syncQueue';
 import { getTransactionSyncSummary } from '../utils/transactionSyncSummary';
 import { HeadingInfoButton, useHeadingInfo } from './HeadingInfo';
-import type { Lang } from '../utils/i18n';
+import { t, type Lang } from '../utils/i18n';
 import { nameOf, pick, pickTpl } from '../utils/i18nText';
 
 interface DataManagementViewProps {
@@ -169,7 +169,7 @@ export const DataManagementView: React.FC<DataManagementViewProps> = ({
               }`}
             >
               {plan === 'premium' ? <Crown className="w-3.5 h-3.5 text-amber-600" /> : null}
-              <span>{plan === 'premium' ? 'Premium Active' : isGuest ? (pick('Guest', 'Guest', lang)) : 'Free Plan'}</span>
+              <span>{plan === 'premium' ? 'Premium Active' : isGuest ? t('common.guest', lang) : 'Free Plan'}</span>
             </span>
           </div>
         </div>

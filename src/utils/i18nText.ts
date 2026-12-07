@@ -1,49 +1,47 @@
-// [v7.6.85] Four-language text selection. Pair/template tables live in
-// src/data/i18nTables.ts (789KB). my/en render from the call-site arguments
-// verbatim without loading th/zh lookup maps; th/zh tables load on demand via
-// ensureLocaleTablesLoaded() and notify subscribers when ready.
+// Language-agnostic phrase, template, and record-field translation helpers.
+// Core languages ('my' and 'en') render directly; extensible locale packs
+// (e.g. 'th', 'zh', or future locales in `src/locales/registry.ts`) load
+// lazily on demand and resolve via `getLoadedLocalePack(lang)`.
+import {
+  getLoadedLocalePack,
+  getLocaleMeta,
+  loadLocalePack,
+  setLoadedLocalePack,
+  subscribeLocalePacksReady,
+} from '../locales';
+import { thMessages } from '../locales/packs/th';
+import { zhMessages } from '../locales/packs/zh';
 import type { Lang } from './i18n';
 
 type PairMap = ReadonlyMap<string, readonly [string, string]>;
 type TemplateMap = ReadonlyMap<string, { readonly th: string; readonly zh: string }>;
 
-let activePairs: PairMap | null = null;
-let activeTemplates: TemplateMap | null = null;
-let loadPromise: Promise<boolean> | null = null;
-const readyListeners = new Set<() => void>();
+const keyOf = (my: string, en: string): string => my + '\u0000' + en;
 
 export function seedLocaleTablesForTest(pairs: PairMap, templates: TemplateMap): void {
-  activePairs = pairs;
-  activeTemplates = templates;
+  const thPairs = new Map<string, string>();
+  const zhPairs = new Map<string, string>();
+  for (const [k, tuple] of pairs.entries()) {
+    if (tuple[0]) thPairs.set(k, tuple[0]);
+    if (tuple[1]) zhPairs.set(k, tuple[1]);
+  }
+  const thTemplates = new Map<string, string>();
+  const zhTemplates = new Map<string, string>();
+  for (const [k, row] of templates.entries()) {
+    if (row.th) thTemplates.set(k, row.th);
+    if (row.zh) zhTemplates.set(k, row.zh);
+  }
+  setLoadedLocalePack('th', { code: 'th', messages: thMessages, pairs: thPairs, templates: thTemplates });
+  setLoadedLocalePack('zh', { code: 'zh', messages: zhMessages, pairs: zhPairs, templates: zhTemplates });
 }
 
 export function subscribeLocaleTablesReady(listener: () => void): () => void {
-  readyListeners.add(listener);
-  return () => {
-    readyListeners.delete(listener);
-  };
+  return subscribeLocalePacksReady(listener);
 }
 
 export async function ensureLocaleTablesLoaded(lang?: Lang): Promise<boolean> {
-  if (lang === 'my' || lang === 'en') return true;
-  if (activePairs && activeTemplates) return true;
-  if (!loadPromise) {
-    loadPromise = import('../data/i18nTables')
-      .then((mod) => {
-        activePairs = mod.PAIRS;
-        activeTemplates = mod.TEMPLATE_TABLE;
-        readyListeners.forEach((cb) => {
-          try { cb(); } catch {}
-        });
-        return true;
-      })
-      .catch(() => false);
-  }
-  return loadPromise;
+  return loadLocalePack(lang);
 }
-
-// Table keys are my + '\u0000' + en (the generated module's key shape).
-const keyOf = (my: string, en: string): string => my + '\u0000' + en;
 
 function missing(kind: string, my: string, en: string): void {
   if (typeof console !== 'undefined' && typeof import.meta !== 'undefined' && (import.meta as unknown as { env?: { DEV?: boolean } }).env?.DEV) {
@@ -54,10 +52,12 @@ function missing(kind: string, my: string, en: string): void {
 export function pick(my: string, en: string, lang: Lang): string {
   if (lang === 'my') return my;
   if (lang === 'en') return en;
-  const hit = activePairs?.get(keyOf(my, en));
-  if (hit) return lang === 'th' ? hit[0] : hit[1];
-  if (activePairs) missing('pair', my, en);
-  return en;
+  const pack = getLoadedLocalePack(lang);
+  const hit = pack?.pairs.get(keyOf(my, en));
+  if (hit) return hit;
+  if (pack) missing('pair', my, en);
+  const fallback = getLocaleMeta(lang).fallbackCode;
+  return fallback === 'my' ? my : en;
 }
 
 export function pickTpl(myTpl: string, enTpl: string, lang: Lang, ...args: unknown[]): string {
@@ -65,11 +65,13 @@ export function pickTpl(myTpl: string, enTpl: string, lang: Lang, ...args: unkno
   if (lang === 'my') tpl = myTpl;
   else if (lang === 'en') tpl = enTpl;
   else {
-    const hit = activeTemplates?.get(keyOf(myTpl, enTpl));
-    if (hit) tpl = lang === 'th' ? hit.th : hit.zh;
+    const pack = getLoadedLocalePack(lang);
+    const hit = pack?.templates.get(keyOf(myTpl, enTpl));
+    if (hit) tpl = hit;
     else {
-      if (activeTemplates) missing('template', myTpl, enTpl);
-      tpl = enTpl;
+      if (pack) missing('template', myTpl, enTpl);
+      const fallback = getLocaleMeta(lang).fallbackCode;
+      tpl = fallback === 'my' ? myTpl : enTpl;
     }
   }
   return tpl.replace(/\{(\d+)\}/g, (_m: string, n: string) => {
@@ -127,13 +129,6 @@ export type ChangesFields = {
   changesZh?: string[];
 };
 
-// [v7.6.85] Version-history change lists. my/en preserve the old behaviour
-// exactly (changesMy ?? [], changesEn ?? []); th/zh fall back to English,
-// then to the Myanmar list, per the v7.6.85 changelog contract. An EMPTY
-// th/zh array is NOT a rendering: it falls through to English (the new
-// entry ships changesTh/changesZh as empty arrays precisely so the modal
-// shows the English list in th/zh mode — a present-but-empty array must
-// never render as an empty change list).
 export function changesOf(item: ChangesFields, lang: Lang): string[] {
   if (lang === 'my') return item.changesMy ?? [];
   if (lang === 'en') return item.changesEn ?? [];

@@ -5,7 +5,7 @@ import {
   getPremiumDaysLeft,
   formatPremiumRemaining,
 } from '../utils/premiumExpiry';
-import { X, Cloud, CheckCircle2, LogOut, Sparkles, Smartphone, Laptop, ArrowUpCircle, ArrowDownCircle, FileJson, Download, Upload, Lock, Trash2, Crown, Clock, Calendar, Users, Mail, ShieldCheck, BookOpen, RefreshCw, AlertCircle, History, Eye, EyeOff, Fingerprint, KeyRound } from 'lucide-react';
+import { X, Cloud, CheckCircle2, LogOut, Sparkles, Smartphone, Laptop, ArrowUpCircle, ArrowDownCircle, FileJson, Download, Upload, Lock, Trash2, Crown, Clock, Calendar, Users, Mail, ShieldCheck, BookOpen, RefreshCw, AlertCircle, History, Eye, EyeOff, Fingerprint, KeyRound, Globe } from 'lucide-react';
 import {
   getDefaultPasskeyDeviceLabel,
   isPasskeySupportedOnCurrentHost,
@@ -30,7 +30,7 @@ import { friendlySyncErrorMessage } from '../utils/syncErrorMessage';
 import { PinSetupModal } from './PinSetupModal';
 import { PinLockScreen } from './PinLockScreen';
 import { EmailVerificationBanner } from './EmailVerificationBanner';
-import type { Lang } from '../utils/i18n';
+import { t, getLocaleMeta, type Lang } from '../utils/i18n';
 import { pick, pickTpl } from '../utils/i18nText';
 import {
   formatReminderTime,
@@ -56,6 +56,7 @@ interface AccountModalProps {
   isOpen: boolean;
   onClose: () => void;
   lang: Lang;
+  onToggleLang?: () => void;
   amountDisplayMode?: AmountDisplayMode;
   onSetAmountDisplayMode?: (mode: AmountDisplayMode) => void;
   onManualSyncUp: () => Promise<void>;
@@ -79,6 +80,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
   isOpen,
   onClose,
   lang,
+  onToggleLang,
   amountDisplayMode = 'lakh',
   onSetAmountDisplayMode,
   onManualSyncUp,
@@ -757,7 +759,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
               >
                 {plan === 'premium'
                   ? pick('သက်တမ်းတိုး', 'Extend / Renew', lang)
-                  : pick('Upgrade', 'Upgrade', lang)}
+                  : t('common.upgrade', lang)}
               </button>
             )}
           </div>
@@ -1093,7 +1095,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
           <div className="flex items-center gap-1.5 mb-3">
             <FileJson className="w-4 h-4 text-slate-500" />
             <h3 className="text-xs font-bold text-slate-700">
-              {pick('Manual Backup (JSON)', 'Local File Backup', lang)}
+              {t('account.localBackupTitle', lang)}
             </h3>
           </div>
           <div className={`grid gap-3 ${plan === 'premium' ? 'grid-cols-2' : 'grid-cols-1'}`}>
@@ -1103,12 +1105,12 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                 className="p-3 rounded-xl bg-white border border-slate-200 text-slate-700 font-semibold text-xs flex flex-col items-center gap-1 hover:bg-slate-50 transition-colors shadow-xs"
               >
                 <Download className="w-4 h-4 text-slate-400" />
-                <span>{pick('Save to File', 'Export Data', lang)}</span>
+                <span>{t('account.exportToFile', lang)}</span>
               </button>
             )}
             <label className="p-3 rounded-xl bg-white border border-slate-200 text-slate-700 font-semibold text-xs flex flex-col items-center gap-1 hover:bg-slate-50 transition-colors shadow-xs cursor-pointer">
               <Upload className="w-4 h-4 text-slate-400" />
-              <span>{pick('Restore from File', 'Import Data', lang)}</span>
+              <span>{t('account.importFromFile', lang)}</span>
               <input type="file" accept=".json" onChange={onImportJson} className="hidden" />
             </label>
           </div>
@@ -1733,7 +1735,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <h4 className="font-extrabold text-xs sm:text-sm text-white truncate">
-                    {pick('Admin Control Center', 'Admin Control Center', lang)}
+                    {t('account.adminCenter', lang)}
                   </h4>
                   <span className="px-2 py-0.2 rounded-full text-[9px] font-bold bg-purple-500/30 text-purple-200 border border-purple-400/30">
                     Dashboard
@@ -1842,6 +1844,36 @@ export const AccountModal: React.FC<AccountModalProps> = ({
               className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs transition-all cursor-pointer shrink-0 text-center border border-white/20 active:scale-95"
             >
               {pick('ဖတ်ရှုမည်', 'View Policy', lang)}
+            </button>
+          </div>
+        )}
+
+        {/* Language Selector */}
+        {onToggleLang && (
+          <div className="mt-5 p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center shrink-0">
+                <Globe className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <div className="font-bold text-sm text-slate-900 truncate">
+                  {t('account.languageSection', lang)}
+                </div>
+                <div className="text-xs text-slate-500 truncate">
+                  {getLocaleMeta(lang).flag} {getLocaleMeta(lang).nativeLabel}
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              id="btn-account-language"
+              onClick={() => {
+                onClose();
+                onToggleLang();
+              }}
+              className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 font-bold text-xs transition-all cursor-pointer shrink-0 shadow-2xs active:scale-95 whitespace-nowrap"
+            >
+              {t('common.languageLabel', lang)}
             </button>
           </div>
         )}

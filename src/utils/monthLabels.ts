@@ -268,41 +268,41 @@ export const SCOPE_LABELS_ZH: Record<string, string> = {
 // dicts via this helper.
 export function getScopeLabels(lang: Lang): Record<string, string> {
   if (lang === 'my') return SCOPE_LABELS_MY;
-  if (lang === 'en') return SCOPE_LABELS_EN;
   if (lang === 'th') return SCOPE_LABELS_TH;
-  return SCOPE_LABELS_ZH;
+  if (lang === 'zh') return SCOPE_LABELS_ZH;
+  return SCOPE_LABELS_EN;
 }
 
-const _monthMap: Record<Lang, string[]> = {
+const _monthMap: Partial<Record<Lang, string[]>> = {
   my: MONTHS_MY_FULL, en: MONTHS_EN_FULL, th: MONTHS_TH_FULL, zh: MONTHS_ZH_FULL,
 };
-export function getMonthNames(lang: Lang): string[] { return _monthMap[lang]; }
-const _monthShortMap: Record<Lang, string[]> = {
+export function getMonthNames(lang: Lang): string[] { return _monthMap[lang] ?? MONTHS_EN_FULL; }
+const _monthShortMap: Partial<Record<Lang, string[]>> = {
   my: MONTHS_SHORT_MY, en: MONTHS_SHORT_EN, th: MONTHS_SHORT_TH, zh: MONTHS_SHORT_ZH,
 };
-export function getMonthShortNames(lang: Lang): string[] { return _monthShortMap[lang]; }
-const _monthShortAltMap: Record<Lang, string[]> = {
+export function getMonthShortNames(lang: Lang): string[] { return _monthShortMap[lang] ?? MONTHS_SHORT_EN; }
+const _monthShortAltMap: Partial<Record<Lang, string[]>> = {
   my: MONTHS_SHORT_MY_ALT, en: MONTHS_SHORT_EN, th: MONTHS_SHORT_TH, zh: MONTHS_SHORT_ZH,
 };
-export function getMonthShortNamesAlt(lang: Lang): string[] { return _monthShortAltMap[lang]; }
-const _weekdayMap: Record<Lang, string[]> = {
+export function getMonthShortNamesAlt(lang: Lang): string[] { return _monthShortAltMap[lang] ?? MONTHS_SHORT_EN; }
+const _weekdayMap: Partial<Record<Lang, string[]>> = {
   my: WEEKDAYS_MY, en: WEEKDAYS_EN, th: WEEKDAYS_TH_FULL, zh: WEEKDAYS_ZH_FULL,
 };
-export function getWeekdayNames(lang: Lang): string[] { return _weekdayMap[lang]; }
-const _weekdayShortMap: Record<Lang, string[]> = {
+export function getWeekdayNames(lang: Lang): string[] { return _weekdayMap[lang] ?? WEEKDAYS_EN; }
+const _weekdayShortMap: Partial<Record<Lang, string[]>> = {
   my: WEEKDAYS_SHORT_MY, en: WEEKDAYS_SHORT_EN, th: WEEKDAYS_SHORT_TH, zh: WEEKDAYS_SHORT_ZH,
 };
-export function getWeekdayShortNames(lang: Lang): string[] { return _weekdayShortMap[lang]; }
-const _weekdayShortAltMap: Record<Lang, string[]> = {
+export function getWeekdayShortNames(lang: Lang): string[] { return _weekdayShortMap[lang] ?? WEEKDAYS_SHORT_EN; }
+const _weekdayShortAltMap: Partial<Record<Lang, string[]>> = {
   my: WEEKDAYS_SHORT_MY_ALT, en: WEEKDAYS_SHORT_EN, th: WEEKDAYS_SHORT_TH, zh: WEEKDAYS_SHORT_ZH,
 };
-export function getWeekdayShortNamesAlt(lang: Lang): string[] { return _weekdayShortAltMap[lang]; }
+export function getWeekdayShortNamesAlt(lang: Lang): string[] { return _weekdayShortAltMap[lang] ?? WEEKDAYS_SHORT_EN; }
 // [v7.6.85] SmartCalendarCard weekDays variant: my full weekdays,
 // en 3-letter abbreviations (Sun/Mon/...). th/zh use the filed full sets.
-const _weekdayMediumMap: Record<Lang, string[]> = {
+const _weekdayMediumMap: Partial<Record<Lang, string[]>> = {
   my: WEEKDAYS_MEDIUM_MY, en: WEEKDAYS_MEDIUM_EN, th: WEEKDAYS_TH_FULL, zh: WEEKDAYS_ZH_FULL,
 };
-export function getWeekdayMediumNames(lang: Lang): string[] { return _weekdayMediumMap[lang]; }
+export function getWeekdayMediumNames(lang: Lang): string[] { return _weekdayMediumMap[lang] ?? WEEKDAYS_MEDIUM_EN; }
 
 export const formatMonthPrefixLabel = (prefix: string, lang: Lang): string => {
   const parts = prefix.split('-');

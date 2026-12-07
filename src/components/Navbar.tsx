@@ -528,7 +528,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                           <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-sky-500"></span>
                         </span>
                         <span className="hidden xl:inline text-[9px] font-extrabold uppercase tracking-wider text-sky-600 animate-pulse">
-                          {pick('Syncing...', 'Syncing', lang)}
+                          {pick('ချိတ်ဆက်နေ...', 'Syncing', lang)}
                         </span>
                       </span>
                     )}

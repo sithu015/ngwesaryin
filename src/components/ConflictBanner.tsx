@@ -17,7 +17,7 @@ import {
 } from '../utils/conflictResolver';
 import { syncQueue, type SyncEntityType } from '../lib/syncQueue';
 import { useAuth } from '../context/AuthContext';
-import type { Lang } from '../utils/i18n';
+import { t, type Lang } from '../utils/i18n';
 import { textOf, pick, pickTpl } from '../utils/i18nText';
 
 // [v7.5.60] Human-readable diff (F-S13): raw JSON is unreadable for a
@@ -209,7 +209,7 @@ export const ConflictBanner: React.FC<ConflictBannerProps> = ({ lang }) => {
               <div className="flex items-center gap-2 min-w-0">
                 <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0" />
                 <h3 className="text-sm font-bold text-slate-900 truncate">
-                  {pick('Conflict Resolution', 'Conflict Resolution', lang)}
+                  {t('sync.conflictResolution', lang)}
                 </h3>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-100 text-amber-900">
                   {unresolved.length}

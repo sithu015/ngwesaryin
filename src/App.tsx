@@ -3585,6 +3585,7 @@ export default function App() {
           activeTab={activeTab}
           setActiveTab={setActiveTab}
           onQuickAdd={() => handleOpenAddTx('expense', globalSingleWalletId)}
+          onToggleLang={handleToggleLang}
           lang={lang}
           counts={{
             transactions: transactions.length,
@@ -4270,7 +4271,7 @@ export default function App() {
               type="button"
               onClick={() => setIsVersionHistoryModalOpen(true)}
               className="text-emerald-700 hover:text-emerald-800 font-bold hover:underline cursor-pointer flex items-center gap-1"
-              title="Click to view full version history and changelog"
+              title={t('common.version', lang)}
             >
               <span>{CURRENT_APP_VERSION}</span>
               <span>({pick('ဗားရှင်းမှတ်တမ်း', 'Changelog', lang)})</span>
@@ -4709,6 +4710,7 @@ export default function App() {
             isOpen={isAccountModalOpen}
             onClose={() => setIsAccountModalOpen(false)}
             lang={lang}
+            onToggleLang={handleToggleLang}
             amountDisplayMode={amountDisplayMode}
             onSetAmountDisplayMode={handleSetAmountDisplayMode}
             onManualSyncUp={handleManualSyncUp}

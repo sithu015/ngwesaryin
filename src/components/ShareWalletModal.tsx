@@ -321,11 +321,11 @@ export const ShareWalletModal: React.FC<ShareWalletModalProps> = ({
               </p>
               <div className="text-xs text-slate-700 space-y-1 leading-relaxed">
                 <p>
-                  <span className="font-semibold">{pick('Email: ', 'Email: ', lang)}</span>
+                  <span className="font-semibold">{pick('အီးမေးလ် - ', 'Email: ', lang)}</span>
                   <span className="font-bold text-slate-900 break-all">{pendingInvite}</span>
                 </p>
                 <p>
-                  <span className="font-semibold">{pick('Wallet: ', 'Wallet: ', lang)}</span>
+                  <span className="font-semibold">{pick('ပိုက်ဆံအိတ် - ', 'Wallet: ', lang)}</span>
                   <span className="font-bold text-slate-900 break-words">{nameOf(wallet, lang)}</span>
                 </p>
                 <p className="text-[11px] text-slate-600">

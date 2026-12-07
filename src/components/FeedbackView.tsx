@@ -6,7 +6,7 @@ import { subscribeFeedbacks, readFeedbacksCache, replyToFeedback, deleteFeedback
 import { FeedbackModal } from './FeedbackModal';
 import { HeadingInfoButton, useHeadingInfo } from './HeadingInfo';
 import { ConfirmDialog } from './ConfirmDialog';
-import type { Lang } from '../utils/i18n';
+import { t, type Lang } from '../utils/i18n';
 import { labelOf, pick, pickTpl } from '../utils/i18nText';
 
 interface FeedbackViewProps {
@@ -134,25 +134,25 @@ export const FeedbackView: React.FC<FeedbackViewProps> = ({
       case 'app_review':
         return {
           icon: Star,
-          label: pick('⭐ App Review', 'App Review', lang),
+          label: t('feedback.appReview', lang),
           className: 'bg-amber-100 text-amber-800 border-amber-300',
         };
       case 'feature_request':
         return {
           icon: Lightbulb,
-          label: pick('💡 Feature Request', 'Feature Request', lang),
+          label: t('feedback.featureRequest', lang),
           className: 'bg-indigo-100 text-indigo-800 border-indigo-300',
         };
       case 'bug_report':
         return {
           icon: Bug,
-          label: pick('🐛 Bug Report', 'Bug Report', lang),
+          label: t('feedback.bugReport', lang),
           className: 'bg-rose-100 text-rose-800 border-rose-300',
         };
       default:
         return {
           icon: Smile,
-          label: pick('💬 General', 'General', lang),
+          label: t('feedback.general', lang),
           className: 'bg-emerald-100 text-emerald-800 border-emerald-300',
         };
     }

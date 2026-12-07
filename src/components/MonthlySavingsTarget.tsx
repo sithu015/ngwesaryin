@@ -7,7 +7,7 @@ import { Target, TrendingUp, AlertTriangle, CheckCircle2, Edit3, Calendar, X, Po
 import { formatMMK, formatLakhs, getAmountDisplayMode } from '../utils/formatters';
 import { parseMyanmarNumber } from '../utils/myanmarDigits';
 import { PlanType } from '../types';
-import type { Lang } from '../utils/i18n';
+import { t, type Lang } from '../utils/i18n';
 import { pick, pickTpl } from '../utils/i18nText';
 import { getMonthNames } from '../utils/monthLabels';
 
@@ -52,7 +52,7 @@ export const MonthlySavingsTarget: React.FC<MonthlySavingsTargetProps> = ({
             onClick={onOpenUpgrade}
             className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs rounded-xl shadow-xs shrink-0 self-start sm:self-auto cursor-pointer"
           >
-            {pick('Sign In / Upgrade', 'Sign In / Upgrade', lang)}
+            {t('account.signInOrUpgrade', lang)}
           </button>
         )}
       </div>

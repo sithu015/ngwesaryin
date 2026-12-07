@@ -9,7 +9,7 @@ import { normalizeItemName, parseNoteAsItem } from '../utils/itemIntelligence';
 import { CategoryTile } from './CategoryIcon';
 import { buildWalletMap } from '../utils/walletBalance';
 import { HeadingInfoButton, useHeadingInfo } from './HeadingInfo';
-import type { Lang } from '../utils/i18n';
+import { t, type Lang } from '../utils/i18n';
 import { nameOf, pick, pickTpl } from '../utils/i18nText';
 
 interface PriceRecord {
@@ -453,7 +453,7 @@ export const ItemPriceHistoryModal: React.FC<ItemPriceHistoryModalProps> = ({
                             </span>
                             {item.isShoppingItem && (
                               <span className="text-[10px] px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 font-bold border border-amber-200">
-                                🛒 {pick('Shopping List', 'Shopping List', lang)}
+                                🛒 {t('quickEntry.shoppingList', lang)}
                               </span>
                             )}
                           </div>

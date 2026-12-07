@@ -21,6 +21,7 @@
 // [phase6.3] Service Worker byte bump: batched precache & non-blocking Google Fonts for iOS Standalone PWA.
 // [phase7] Service Worker Web Push (push, notificationclick, pushsubscriptionchange) & badge support.
 // [phase8] Service Worker byte bump for unwrapped Passkey errors, stale asset prune, and staging Google OAuth authDomain.
+// [phase8.1] Service Worker byte bump for modular localization registry, my/en parity, and navigation harmonization.
 const APP_VERSION = 'v7.6.85';
 const CACHE_NAME = 'ngwesaryin-live-' + APP_VERSION;
 // [v7.6.34] ATOMIC GENERATIONS — bump CACHE_NAME on EVERY release.

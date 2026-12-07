@@ -6,7 +6,7 @@ import {
   resumeNetworkFromQuota,
   isQuotaExhausted,
 } from '../lib/firebase';
-import type { Lang } from '../utils/i18n';
+import { t, type Lang } from '../utils/i18n';
 import { pick, pickTpl } from '../utils/i18nText';
 
 
@@ -234,7 +234,7 @@ export const QuotaDashboard: React.FC<QuotaDashboardProps> = ({
             <div>
               <div className="flex items-center gap-2.5 flex-wrap">
                 <h3 className="text-base sm:text-lg font-black tracking-tight text-white flex items-center gap-2">
-                  {pick('🔥 Firestore Daily Quota Dashboard', '🔥 Firestore Daily Quota Dashboard', lang)}
+                  🔥 {t('sync.quotaDashboardTitle', lang)}
                 </h3>
                 {getStatusBadge(currentlyExhausted ? 'exhausted' : stats.overallStatus)}
               </div>

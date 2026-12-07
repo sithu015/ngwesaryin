@@ -25,6 +25,8 @@
 
 import { doc, setDoc, getDoc, collection, onSnapshot, Unsubscribe, getDocs } from 'firebase/firestore';
 import { db, cleanForFirestore, safeSetDoc, safeDeleteDoc } from './firebase';
+import { isPostgresEngine } from './dbEngine';
+import { apiGetMe, getInMemoryAccessToken } from './postgresApiClient';
 
 export interface SharedWalletRef {
   docId: string;
@@ -53,6 +55,7 @@ export async function writeSharedWalletRef(
   recipientEmail: string,
   ref: SharedWalletRef
 ): Promise<boolean> {
+  if (isPostgresEngine() && getInMemoryAccessToken()) return true;
   const email = normalizeEmail(recipientEmail);
   if (!email || !email.includes('@')) return false;
   if (!ref.docId || !ref.ownerUid) return false;
@@ -93,6 +96,7 @@ export async function deleteSharedWalletRef(
   recipientEmail: string,
   docId: string
 ): Promise<boolean> {
+  if (isPostgresEngine() && getInMemoryAccessToken()) return true;
   const email = normalizeEmail(recipientEmail);
   if (!email || !docId) return false;
   try {
@@ -120,6 +124,24 @@ export async function deleteRefsForWallet(
  * Fetch this user's shared wallet refs once (non-live).
  */
 export async function fetchMyRefs(myEmail: string): Promise<SharedWalletRef[]> {
+  if (isPostgresEngine() && getInMemoryAccessToken()) {
+    try {
+      const me = await apiGetMe();
+      const invited = Array.isArray((me as any)?.user?.invitedWorkspaces)
+        ? (me as any).user.invitedWorkspaces
+        : [];
+      return invited.map((w: any) => ({
+        docId: String(w.sharedDocId || w.id || ''),
+        ownerUid: String(w.ownerUid || ''),
+        ownerEmail: String(w.ownerEmail || ''),
+        walletName: String(w.walletName || w.name || ''),
+        addedAt: Number(w.addedAt || 0),
+        status: w.status === 'accepted' ? 'accepted' : 'pending',
+      })).filter((r: SharedWalletRef) => Boolean(r.docId));
+    } catch {
+      return [];
+    }
+  }
   const email = normalizeEmail(myEmail);
   if (!email) return [];
   try {
@@ -153,6 +175,10 @@ export function subscribeMyRefs(
   onUpdate: (refs: SharedWalletRef[]) => void,
   onError?: (err: any) => void
 ): Unsubscribe {
+  if (isPostgresEngine() && getInMemoryAccessToken()) {
+    fetchMyRefs(myEmail).then(onUpdate).catch(() => onUpdate([]));
+    return () => {};
+  }
   const email = normalizeEmail(myEmail);
   if (!email) {
     onUpdate([]);

@@ -27,6 +27,7 @@
 // [phase9.2] Sync URL ?lang= and auto-detected locale cleanly before persisted state init.
 // [phase10] Role-separated Help/Guide/Tips/Tutorial, daily-user maturity gating & factual copy audit.
 // [phase11] PostgreSQL Double-Entry Ledger, Redis Ephemeral Session/Challenge & Tiered Defense-in-Depth.
+// [phase11.1] Route sharedWalletRefs to PostgreSQL in dual-engine sessions & allow Cloudflare Insights CSP.
 const APP_VERSION = 'v7.6.85';
 const CACHE_NAME = 'ngwesaryin-live-' + APP_VERSION;
 // [v7.6.34] ATOMIC GENERATIONS — bump CACHE_NAME on EVERY release.

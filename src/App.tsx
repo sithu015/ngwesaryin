@@ -358,7 +358,20 @@ export default function App() {
   // [v7.6.85] G-M7 unwind: zh/th render real translations now — a
   // stored legacy value is validated by isLang below; anything else
   // falls through to 'my' (the default), never to English by accident.
-  const initialLocaleDetection = useMemo(() => detectDeviceLocale(), []);
+  const initialLocaleDetection = useMemo(() => {
+    const res = detectDeviceLocale();
+    if ((res.source === 'url' || res.mode === 'auto') && typeof window !== 'undefined' && window.localStorage) {
+      try {
+        window.localStorage.setItem('ngwe_lang', JSON.stringify(res.lang));
+      } catch {
+        // ignore quota/private mode errors
+      }
+      if (res.source === 'url') {
+        writeLangMode('manual');
+      }
+    }
+    return res;
+  }, []);
   const [langMode, setLangMode] = useState<'auto' | 'manual'>(() => initialLocaleDetection.mode);
   const [langRaw, setLangRaw] = usePersistedState<Lang>('ngwe_lang', initialLocaleDetection.lang);
   const lang: Lang = isLang(langRaw) ? langRaw : 'my';

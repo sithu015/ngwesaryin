@@ -62,7 +62,8 @@ import { collectSharedUnits, missingSharedUnits, publishSharedUnits } from './ut
 import { LoginScreen } from './components/LoginScreen';
 import { FortuneLogo, LogoStyle } from './components/FortuneLogo';
 import { ClayFloatingCoinButton } from './components/ClayIllustrations';
-import { LayoutDashboard, ArrowLeftRight, Search, Cloud, KeyRound, Trash2, Download, Upload, Menu, Store, PieChart, Shield } from 'lucide-react';
+import { JadeNavIcon } from './components/icons/JadeReserveIcons';
+import { Search, Cloud, KeyRound, Trash2, Download, Upload, Menu, Shield } from 'lucide-react';
 import { DesktopNavRail } from './components/DesktopNavRail';
 import { GuestSummaryCard } from './components/GuestSummaryCard';
 import { usePreferences } from './context/PreferencesContext';
@@ -4330,7 +4331,7 @@ export default function App() {
 
       {/* [v7.5.68 R5] Bottom bar (Mobile only — Desktop/Tablet uses persistent DesktopNavRail): safe-area-aware offset */}
       <div className="md:hidden fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-40 w-[94%] max-w-md">
-        <div className="bg-white/95 backdrop-blur-md border border-slate-200/80 rounded-2xl px-3 sm:px-4 py-2.5 shadow-lg shadow-slate-900/5 flex items-center justify-between">
+        <div className="bg-white/95 backdrop-blur-md border border-[#DDE5E0] rounded-2xl px-3 sm:px-4 py-2.5 shadow-lg shadow-emerald-950/10 flex items-center justify-between">
           <button
             onClick={() => handleBottomTabSelect('dashboard')}
             className={`flex flex-col items-center gap-0.5 px-3 py-2 rounded-xl transition-all cursor-pointer ${
@@ -4340,7 +4341,7 @@ export default function App() {
             }`}
             title="Dashboard"
           >
-            <LayoutDashboard className="w-6 h-6" />
+            <JadeNavIcon name="dashboard" active={activeTab === 'dashboard'} className="w-6 h-6" />
             <span className="text-[10px] leading-[1.6]">{pick('ပင်မ', 'Home', lang)}</span>
           </button>
 
@@ -4353,7 +4354,7 @@ export default function App() {
             }`}
             title="Transactions"
           >
-            <ArrowLeftRight className="w-6 h-6" />
+            <JadeNavIcon name="transactions" active={activeTab === 'transactions'} className="w-6 h-6" />
             <span className="text-[10px] leading-[1.6]">{pick('စာရင်း', 'Records', lang)}</span>
           </button>
 
@@ -4384,7 +4385,7 @@ export default function App() {
               }`}
               title="Shops"
             >
-              <Store className="w-6 h-6" />
+              <JadeNavIcon name="shops" active={activeTab === 'shops'} className="w-6 h-6" />
               <span className="text-[10px] leading-[1.6]">{pick('ဆိုင်လိပ်စာ', 'Shops', lang)}</span>
             </button>
             {shopDetailReminders.length > 0 && (
@@ -4417,7 +4418,7 @@ export default function App() {
               }`}
               title="Budget"
             >
-              <PieChart className="w-6 h-6" />
+              <JadeNavIcon name="budget" active={activeTab === 'budget' || activeTab === 'budgets'} className="w-6 h-6" />
               <span className="text-[10px] leading-[1.6]">{pick('ဘတ်ဂျက်', 'Budget', lang)}</span>
             </button>
           )}

@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { WalletCards, Plus, ArrowRightLeft, Lock, Edit2, Trash2, TrendingUp, Scale, UserPlus, Users, LogOut, Building2, CreditCard, Smartphone, Coins, PiggyBank, DollarSign, Globe, Landmark, ShieldCheck, ChevronDown, ChevronUp, Calculator, Crown } from 'lucide-react';
+import { Plus, ArrowRightLeft, Lock, Edit2, Trash2, TrendingUp, Scale, UserPlus, Users, LogOut, Ban, ChevronDown, ChevronUp, Calculator, Crown, X } from 'lucide-react';
+import { JadeWalletIcon, JadeEmptyStateArt } from './icons/JadeReserveIcons';
 import { PlanType, Wallet, WalletPermissions, Transaction, Category } from '../types';
 import { formatMMK, formatLakhs } from '../utils/formatters';
 import {
@@ -66,18 +67,7 @@ interface WalletsViewProps {
   onOpenSignIn?: () => void;
 }
 
-const WALLET_ICONS_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
-  wallet: WalletCards,
-  bank: Building2,
-  card: CreditCard,
-  mobile: Smartphone,
-  cash: Coins,
-  piggy: PiggyBank,
-  dollar: DollarSign,
-  globe: Globe,
-  landmark: Landmark,
-  shield: ShieldCheck,
-};
+// Wallet glyphs render via JadeWalletIcon duotone SVG suite.
 
 export const WalletsView: React.FC<WalletsViewProps> = ({
   wallets,
@@ -515,8 +505,8 @@ export const WalletsView: React.FC<WalletsViewProps> = ({
             onClick={() => setShowExchangeRatesPanel(!showExchangeRatesPanel)}
             className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition-all cursor-pointer active:scale-95 shadow-2xs ${
               showExchangeRatesPanel
-                ? 'bg-indigo-600 text-white border-indigo-600'
-                : 'bg-indigo-50 hover:bg-indigo-100/80 text-indigo-900 border-indigo-200'
+                ? 'bg-[#0B2620] text-white border-[#0B2620]'
+                : 'bg-[#EAF0EC] hover:bg-emerald-100/80 text-[#0B2620] border-emerald-200'
             }`}
             title="Exchange Rates & Converter"
           >
@@ -536,7 +526,7 @@ export const WalletsView: React.FC<WalletsViewProps> = ({
           {/* Add Wallet Button */}
           <button
             onClick={handleOpenAddWallet}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 shadow-xs active:scale-95 transition-all cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-gradient-to-br from-[#0E342B] to-[#059669] hover:brightness-110 shadow-xs active:scale-95 transition-all cursor-pointer"
           >
             <Plus className="w-4 h-4 text-white stroke-[2.5]" />
             <span>{pick('အကောင့်သစ်', 'Add Wallet', lang)}</span>
@@ -592,9 +582,11 @@ export const WalletsView: React.FC<WalletsViewProps> = ({
 
             {/* [v7.5.56] "Of which shared" line on the banner total. */}
             {hasSharedWallets && (
-              <div className="mt-1 text-xs font-semibold text-indigo-300" title={hideBalances ? undefined : formatMMK(totalSharedIncludedMMK)}>
-                🤝{' '}
-                {pickTpl('ယင်းအထဲက မျှဝေထားသော အကောင့်: {0}', 'of which shared: {0}', lang, hideBalances ? '••••' : formatLakhs(totalSharedIncludedMMK, lang))}
+              <div className="mt-1 text-xs font-semibold text-emerald-300 flex items-center gap-1.5" title={hideBalances ? undefined : formatMMK(totalSharedIncludedMMK)}>
+                <Users className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  {pickTpl('ယင်းအထဲက မျှဝေထားသော အကောင့်: {0}', 'of which shared: {0}', lang, hideBalances ? '••••' : formatLakhs(totalSharedIncludedMMK, lang))}
+                </span>
               </div>
             )}
 
@@ -602,7 +594,7 @@ export const WalletsView: React.FC<WalletsViewProps> = ({
             {excludedWallets.length > 0 && (
               <div className="mt-1.5 flex items-center gap-2 flex-wrap text-xs">
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-500/30 font-semibold" title={hideBalances ? undefined : formatMMK(totalExcludedMMK)}>
-                  <span>🚫</span>
+                  <Ban className="w-3 h-3 shrink-0" />
                   <span>
                     {pickTpl('သီးသန့် (မရောပါ) {0} ခု: {1}', 'Excluded (Separate) {0} wallets: {1}', lang, excludedWallets.length, hideBalances ? '••••' : formatLakhs(totalExcludedMMK, lang))}
                   </span>
@@ -640,9 +632,9 @@ export const WalletsView: React.FC<WalletsViewProps> = ({
           <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
             <button
               onClick={() => onOpenReconcileModal()}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-200 text-xs sm:text-sm font-semibold backdrop-blur-xs border border-indigo-400/30 transition-all cursor-pointer active:scale-95"
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-emerald-200 text-xs sm:text-sm font-semibold backdrop-blur-xs border border-emerald-400/30 transition-all cursor-pointer active:scale-95"
             >
-              <Scale className="w-4 h-4 text-indigo-300" />
+              <Scale className="w-4 h-4 text-[#34D399]" />
               <span>{pick('စာရင်းညှိမည်', 'Reconcile', lang)}</span>
             </button>
             <button
@@ -658,10 +650,10 @@ export const WalletsView: React.FC<WalletsViewProps> = ({
 
       {/* Expandable Exchange Rates & Quick Converter Panel */}
       {showExchangeRatesPanel && (
-        <div className="bg-white rounded-2xl border border-indigo-100 shadow-sm p-3.5 space-y-2.5">
+        <div className="bg-white rounded-2xl border border-emerald-200/80 shadow-sm p-3.5 space-y-2.5">
           <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold">
+              <div className="w-8 h-8 rounded-xl bg-[#EAF0EC] text-[#059669] flex items-center justify-center font-bold">
                 <TrendingUp className="w-4 h-4" />
               </div>
               <div>
@@ -681,17 +673,18 @@ export const WalletsView: React.FC<WalletsViewProps> = ({
             </div>
             <button
               onClick={() => setShowExchangeRatesPanel(false)}
-              className="text-slate-400 hover:text-slate-600 text-xs font-bold"
+              aria-label={pick('ပိတ်မည်', 'Close', lang)}
+              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
             >
-              ✕
+              <X className="w-4 h-4" />
             </button>
           </div>
 
           {/* Quick Converter Bar */}
-          <div className="p-3.5 bg-indigo-50/60 rounded-xl border border-indigo-100 flex flex-col sm:flex-row items-center gap-3">
+          <div className="p-3.5 bg-[#F3F6F4] rounded-xl border border-[#DDE5E0] flex flex-col sm:flex-row items-center gap-3">
             <div className="flex items-center gap-2 w-full sm:w-auto">
-              <Calculator className="w-4 h-4 text-indigo-600 shrink-0" />
-              <span className="text-xs font-bold text-indigo-950 whitespace-nowrap">
+              <Calculator className="w-4 h-4 text-[#059669] shrink-0" />
+              <span className="text-xs font-bold text-[#0B2620] whitespace-nowrap">
                 {pick('ချက်ချင်း တွက်ရန်:', 'Quick Convert:', lang)}
               </span>
             </div>
@@ -703,7 +696,7 @@ export const WalletsView: React.FC<WalletsViewProps> = ({
                   value={calcAmount}
                   onChange={(e) => setCalcAmount(e.target.value)}
                   placeholder="100"
-                  className="w-full p-2 bg-white border border-indigo-200 rounded-lg text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full p-2 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 />
               </div>
 
@@ -714,7 +707,7 @@ export const WalletsView: React.FC<WalletsViewProps> = ({
                     setCalcCurrency(e.target.value);
                     setCalcCustomRate('');
                   }}
-                  className="w-full p-2 bg-white border border-indigo-200 rounded-lg text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
+                  className="w-full p-2 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
                 >
                   {SUPPORTED_CURRENCIES.filter((c) => c.code !== 'MMK').map((curr) => (
                     <option key={curr.code} value={curr.code}>
@@ -771,7 +764,7 @@ export const WalletsView: React.FC<WalletsViewProps> = ({
                 try { await refreshExchangeRates(true); } finally { setIsRefreshingRates(false); }
               }}
               disabled={isRefreshingRates}
-              className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-700 hover:text-indigo-900 disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 hover:text-emerald-900 disabled:opacity-50 cursor-pointer"
             >
               <TrendingUp className="w-3 h-3" />
               <span>{pick('ပေါက်ဈေး ပြန်ရယူမည်', 'Refresh rates', lang)}</span>
@@ -795,7 +788,7 @@ export const WalletsView: React.FC<WalletsViewProps> = ({
                       <span className="text-sm">{curr.flag}</span>
                       <span className="text-xs font-black text-slate-900">{curr.code}</span>
                     </div>
-                    <div className="text-xs font-bold text-indigo-900">
+                    <div className="text-xs font-bold text-[#0E342B]">
                       1 {curr.code} ≈ {curr.defaultRateToMMK.toLocaleString()} Ks
                     </div>
                     <div className="text-[10px] text-slate-500 truncate">
@@ -874,7 +867,8 @@ export const WalletsView: React.FC<WalletsViewProps> = ({
 
       {/* Wallets Grid */}
       {displayedWallets.length === 0 ? (
-        <div className="px-4 py-5 text-center bg-white rounded-3xl border border-dashed border-slate-200">
+        <div className="px-4 py-5 text-center bg-white rounded-3xl border border-dashed border-[#DDE5E0]">
+          <JadeEmptyStateArt variant="wallets" className="w-20 h-20 mx-auto mb-2" />
           <p className="text-sm font-semibold text-slate-500">
             {walletFilter === 'excluded'
               ? (pick('စုစုပေါင်းထဲ မရောဘဲ သီးသန့်ထားသော အကောင့် မရှိသေးပါ', 'No wallets excluded from totals', lang))
@@ -884,7 +878,6 @@ export const WalletsView: React.FC<WalletsViewProps> = ({
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
           {displayedWallets.map((wallet) => {
-            const IconComp = WALLET_ICONS_MAP[wallet.icon] || WalletCards;
             const currInfo = getCurrencyInfo(wallet.currency || 'MMK');
             const isForeign = wallet.currency && wallet.currency !== 'MMK';
             const effectiveRate = wallet.exchangeRate || currInfo.defaultRateToMMK;
@@ -927,9 +920,9 @@ export const WalletsView: React.FC<WalletsViewProps> = ({
                     <div className="flex items-center gap-2 shrink-0">
                       <div
                         className="w-10 h-10 rounded-2xl flex items-center justify-center text-white shadow-xs"
-                        style={{ backgroundColor: wallet.color || '#6366F1' }}
+                        style={{ backgroundColor: wallet.color || '#059669' }}
                       >
-                        <IconComp className="w-5 h-5 text-white" />
+                        <JadeWalletIcon iconKey={wallet.icon} className="w-5 h-5 text-white" />
                       </div>
                       <span
                         className="px-2 py-0.5 rounded-full text-[10px] font-bold border"
@@ -976,19 +969,19 @@ export const WalletsView: React.FC<WalletsViewProps> = ({
                         {effectiveScope ? (
                           <>
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                            <span>{pick('📊 စုစုပေါင်းထဲ ရောမည်', 'In Totals', lang)}</span>
+                            <span>{pick('📊 စုစုပေါင်းထဲ ရောမည်', 'In Totals', lang).replace(/^📊\s*/u, '')}</span>
                           </>
                         ) : (
                           <>
                             <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                            <span>{pick('🚫 စုစုပေါင်းထဲ မရောပါ', 'Separate', lang)}</span>
+                            <span>{pick('🚫 စုစုပေါင်းထဲ မရောပါ', 'Separate', lang).replace(/^🚫\s*/u, '')}</span>
                           </>
                         )}
                       </button>
 
                       {wallet.isSharedFromOther && (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full border border-indigo-200">
-                          <span>🤝</span>
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-800 bg-[#EAF0EC] px-2 py-0.5 rounded-full border border-emerald-200">
+                          <Users className="w-3 h-3 text-emerald-700 shrink-0" />
                           <span className="break-words">
                             {pickTpl('{0} မှ မျှဝေထားသည်', 'Shared by {0}', lang, sharedByLabel(wallet))}
                           </span>
@@ -998,10 +991,10 @@ export const WalletsView: React.FC<WalletsViewProps> = ({
                       {!wallet.isSharedFromOther && wallet.sharedWith && wallet.sharedWith.length > 0 && (
                         <span
                           onClick={() => setSelectedWalletForShare(wallet)}
-                          className="inline-flex items-center gap-1 text-[10px] font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 px-2 py-0.5 rounded-full border border-indigo-200 cursor-pointer transition-colors"
+                          className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-800 bg-[#EAF0EC] hover:bg-emerald-100 px-2 py-0.5 rounded-full border border-emerald-200 cursor-pointer transition-colors"
                           title={pick('မျှဝေထားသော သူများနှင့် ခွင့်ပြုချက်များ', 'Shared users & permissions', lang)}
                         >
-                          <Users className="w-3 h-3 text-indigo-600" />
+                          <Users className="w-3 h-3 text-emerald-700" />
                           <span>
                             {wallet.sharedWith.length} {pick('ဦးနှင့် မျှဝေထားသည်', 'shared', lang)}
                           </span>
@@ -1026,8 +1019,8 @@ export const WalletsView: React.FC<WalletsViewProps> = ({
                               onClick={() => setSelectedWalletForShare(wallet)}
                               className={`min-w-9 min-h-9 p-2.5 rounded-lg cursor-pointer transition-colors flex items-center justify-center ${
                                 wallet.sharedWith && wallet.sharedWith.length > 0
-                                  ? 'text-indigo-600 bg-indigo-50 hover:bg-indigo-100'
-                                  : 'text-slate-400 hover:text-indigo-600 hover:bg-indigo-50'
+                                  ? 'text-emerald-700 bg-[#EAF0EC] hover:bg-emerald-100'
+                                  : 'text-slate-400 hover:text-emerald-700 hover:bg-[#EAF0EC]'
                               }`}
                               title={pick('Wallet မျှဝေမည် နှင့် ခွင့်ပြုချက်များ သတ်မှတ်မည်', 'Share Wallet & Set Rights', lang)}
                             >
@@ -1172,10 +1165,10 @@ export const WalletsView: React.FC<WalletsViewProps> = ({
                     <button
                       type="button"
                       onClick={() => onOpenReconcileModal(wallet.id)}
-                      className="ml-auto shrink-0 text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 cursor-pointer hover:underline"
+                      className="ml-auto shrink-0 text-[11px] font-semibold text-emerald-700 hover:text-emerald-900 flex items-center gap-1 cursor-pointer hover:underline"
                       title="Reconcile this wallet balance"
                     >
-                      <Scale className="w-3 h-3 text-indigo-600" />
+                      <Scale className="w-3 h-3 text-emerald-700" />
                       <span>{pick('စာရင်းညှိမည်', 'Reconcile', lang)}</span>
                     </button>
                   )}
@@ -1186,7 +1179,7 @@ export const WalletsView: React.FC<WalletsViewProps> = ({
                     same values. */}
                 {isForeign && (
                   <div className="mt-0.5 flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
-                    <TrendingUp className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                    <TrendingUp className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
                     <span>1 {wallet.currency} = {effectiveRate.toLocaleString()} Ks</span>
                     <span className="text-slate-300">·</span>
                     <span className="font-bold text-emerald-700">
@@ -1215,7 +1208,7 @@ export const WalletsView: React.FC<WalletsViewProps> = ({
                             className={`col-span-3 py-2 px-2.5 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-98 border shadow-2xs truncate ${
                               wallet.isSharedFromOther
                                 ? 'bg-amber-50 hover:bg-amber-100 text-amber-900 border-amber-300'
-                                : 'bg-indigo-50/80 hover:bg-indigo-100 text-indigo-700 border-indigo-200/80'
+                                : 'bg-[#EAF0EC] hover:bg-emerald-100 text-[#0B2620] border-emerald-200/80'
                             }`}
                           >
                             <Plus className="w-3.5 h-3.5 stroke-[2.5] shrink-0" />

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { HandCoins, Plus, ArrowUpRight, ArrowDownLeft, Phone, Clock, AlertTriangle, CreditCard, Trash2, Lock, ChevronDown, ChevronUp, Pencil } from 'lucide-react';
+import { Plus, ArrowUpRight, ArrowDownLeft, Phone, Clock, AlertTriangle, CreditCard, Trash2, Lock, ChevronDown, ChevronUp, Pencil } from 'lucide-react';
+import { JadeEmptyStateArt } from './icons/JadeReserveIcons';
 import { Debt, PlanType, Wallet } from '../types';
 import { formatMMK, formatLakhs, formatShortDate, isOverdue } from '../utils/formatters';
 import { buildWalletMap, getMatchingWalletIds } from '../utils/walletBalance';
@@ -511,7 +512,7 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
       <div className="space-y-3">
         {filteredDebts.length === 0 ? (
           <div className="bg-white p-4 text-center rounded-2xl border border-slate-200 text-slate-400 space-y-2">
-            <HandCoins className="w-12 h-12 mx-auto text-slate-300" />
+            <JadeEmptyStateArt variant="debts" className="w-20 h-20 mx-auto" />
             <p className="text-sm font-medium text-slate-600">
               {pick('ဤကဏ္ဍတွင် အကြွေးမှတ်တမ်း မရှိသေးပါ', 'No debt records in this category.', lang)}
             </p>

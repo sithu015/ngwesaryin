@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
-import { Award, Flame, Trophy, Sparkles, Plus, ShieldCheck, CheckCircle2, Lock } from 'lucide-react';
+import { Award, Sparkles, Plus, ShieldCheck, CheckCircle2, Lock } from 'lucide-react';
+import { JadeBadgeEmblem, JadeStreakFlame, JadeTrophyEmblem } from './icons/JadeReserveIcons';
 import { BudgetConfig, Debt, Transaction, Wallet } from '../types';
 import type { Lang } from '../utils/i18n';
 import { pick } from '../utils/i18nText';
@@ -71,11 +72,11 @@ export const BadgesView: React.FC<BadgesViewProps> = ({
   return (
     <div className="space-y-4">
       {/* Header Banner */}
-      <div className="bg-gradient-to-br from-slate-900 via-emerald-950 to-slate-900 rounded-3xl p-5 sm:p-6 text-white shadow-md border border-emerald-900/40">
+      <div className="bg-gradient-to-br from-[#081E19] via-[#0E342B] to-[#0B2620] rounded-3xl p-5 sm:p-6 text-white shadow-md border border-emerald-400/20">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1.5">
             <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 text-[11px] font-bold">
-              <Trophy className="w-3.5 h-3.5 text-amber-300" />
+              <JadeTrophyEmblem className="w-3.5 h-3.5 text-amber-300" />
               <span>{pick('နေ့စဉ် ငွေကြေးအလေ့အထ ဆုတံဆိပ်များ', 'Daily Habit & Milestone Badges', lang)}</span>
             </div>
             <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight">
@@ -95,7 +96,7 @@ export const BadgesView: React.FC<BadgesViewProps> = ({
           <div className="flex items-center gap-3 shrink-0">
             <div className="px-4 py-3 rounded-2xl bg-white/10 border border-white/15 backdrop-blur-xs text-center min-w-[100px]">
               <div className="flex items-center justify-center gap-1 text-amber-300 font-black text-2xl tabular-nums">
-                <Flame className="w-5 h-5 fill-amber-400" />
+                <JadeStreakFlame className="w-5 h-5" />
                 <span>{report.streak.currentStreak}</span>
               </div>
               <div className="text-[10px] font-bold text-slate-300 uppercase tracking-wider mt-0.5">
@@ -126,7 +127,7 @@ export const BadgesView: React.FC<BadgesViewProps> = ({
                 </>
               ) : (
                 <>
-                  <Flame className="w-4 h-4 text-amber-300" />
+                  <JadeStreakFlame className="w-4 h-4 shrink-0" />
                   {pick('ယနေ့ မှတ်တမ်း ၁ ခု ထည့်ပြီး Streak ဆက်ထိန်းပါ!', 'Add 1 quick record today to keep your streak growing!', lang)}
                 </>
               )}
@@ -177,13 +178,13 @@ export const BadgesView: React.FC<BadgesViewProps> = ({
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <div
-                      className={`w-11 h-11 rounded-2xl flex items-center justify-center text-2xl shrink-0 ${
+                      className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${
                         badge.unlocked
-                          ? 'bg-emerald-50 border border-emerald-200'
+                          ? 'bg-[#EAF0EC] border border-emerald-200'
                           : 'bg-slate-200/70 grayscale'
                       }`}
                     >
-                      {badge.def.emoji}
+                      <JadeBadgeEmblem badgeId={badge.def.id} unlocked={badge.unlocked} className="w-6 h-6" />
                     </div>
                     <div className="min-w-0">
                       <h3 className="font-bold text-sm text-slate-900 truncate">
@@ -227,7 +228,7 @@ export const BadgesView: React.FC<BadgesViewProps> = ({
                 <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden">
                   <div
                     className={`h-full rounded-full transition-all duration-300 ${
-                      badge.unlocked ? 'bg-emerald-500' : 'bg-indigo-400'
+                      badge.unlocked ? 'bg-emerald-500' : 'bg-amber-400'
                     }`}
                     style={{ width: `${badge.pct}%` }}
                   />

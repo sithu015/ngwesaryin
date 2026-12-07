@@ -4,6 +4,7 @@ import {
   FinancialHealthResult,
   FINANCIAL_HEALTH_TIERS,
 } from '../utils/financialHealth';
+import { JadeHealthIcon } from './icons/JadeReserveIcons';
 import { formatMMK, formatLakhs } from '../utils/formatters';
 import type { Lang } from '../utils/i18n';
 import { pick, textOf } from '../utils/i18nText';
@@ -38,7 +39,7 @@ export const FinancialHealthModal: React.FC<FinancialHealthModalProps> = ({
               : health.tier === 'negative'
               ? 'bg-gradient-to-r from-slate-950 via-slate-900 to-rose-950 text-white border-rose-900/60'
               : health.tier === 'super_surplus'
-              ? 'bg-gradient-to-r from-purple-900 via-indigo-900 to-purple-800 text-white border-purple-800'
+              ? 'bg-gradient-to-r from-[#081E19] via-[#0E342B] to-[#065F46] text-white border-emerald-700'
               : health.tier === 'perfect'
               ? 'bg-gradient-to-r from-emerald-800 to-teal-900 text-white border-emerald-700'
               : health.tier === 'good'
@@ -60,13 +61,13 @@ export const FinancialHealthModal: React.FC<FinancialHealthModalProps> = ({
 
           <div className="flex items-start gap-4">
             <div
-              className={`w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 text-2xl shadow-md border ${
+              className={`w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 shadow-md border ${
                 health.tier === 'negative'
                   ? 'bg-rose-950 text-rose-300 border-rose-700 animate-pulse'
                   : 'bg-white/15 backdrop-blur-md text-white border-white/20'
               }`}
             >
-              {health.emoji}
+              <JadeHealthIcon tier={health.tier} className="w-7 h-7" />
             </div>
 
             <div className="space-y-1 pr-6 min-w-0">
@@ -94,7 +95,7 @@ export const FinancialHealthModal: React.FC<FinancialHealthModalProps> = ({
               with exact kyat in the title tooltip. */}
           <div className="space-y-2">
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
+              <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
               <span>{pick('လက်ရှိ ငွေကြေးအခြေအနေ စာရင်းအင်းများ', 'Current Financial Standing', lang)}</span>
             </h3>
 

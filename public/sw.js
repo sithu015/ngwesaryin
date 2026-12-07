@@ -29,6 +29,7 @@
 // [phase11] PostgreSQL Double-Entry Ledger, Redis Ephemeral Session/Challenge & Tiered Defense-in-Depth.
 // [phase11.1] Route sharedWalletRefs to PostgreSQL in dual-engine sessions & allow Cloudflare Insights CSP.
 // [phase11.2] Zero-false-positive conflict resolution & end-user friendly ConflictBanner UI.
+// [phase12] Jade Reserve color concept, fixed FortuneLogo SVG gradients & lively Duotone SVG icon suite.
 const APP_VERSION = 'v7.6.85';
 const CACHE_NAME = 'ngwesaryin-live-' + APP_VERSION;
 // [v7.6.34] ATOMIC GENERATIONS — bump CACHE_NAME on EVERY release.

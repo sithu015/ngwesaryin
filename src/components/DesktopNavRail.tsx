@@ -1,20 +1,5 @@
 import React, { useState } from 'react';
 import {
-  LayoutDashboard,
-  ArrowLeftRight,
-  PieChart,
-  BarChart3,
-  Wallet,
-  HandCoins,
-  Award,
-  Tags,
-  Database,
-  Car,
-  Store,
-  Scale,
-  GraduationCap,
-  MessageCircle,
-  Crown,
   Plus,
   HelpCircle,
   Sun,
@@ -26,11 +11,11 @@ import {
   SlidersHorizontal,
   Sparkles,
   Globe,
-  Settings,
 } from 'lucide-react';
 import { getLocaleMeta, t, type Lang } from '../utils/i18n';
 import { pick } from '../utils/i18nText';
 import { helpTopicForTab, usePreferences } from '../context/PreferencesContext';
+import { JadeNavIcon } from './icons/JadeReserveIcons';
 
 interface DesktopNavRailProps {
   activeTab: string;
@@ -72,16 +57,15 @@ export const DesktopNavRail: React.FC<DesktopNavRailProps> = ({
   } = usePreferences();
 
   const coreItems = [
-    { id: 'dashboard', label: t('nav.home', lang), icon: LayoutDashboard },
-    { id: 'transactions', label: t('nav.records', lang), icon: ArrowLeftRight, count: counts.transactions },
-    { id: 'budget', label: t('nav.budget', lang), icon: PieChart },
-    { id: 'reports', label: t('nav.reports', lang), icon: BarChart3 },
-    { id: 'wallets', label: t('nav.wallets', lang), icon: Wallet, count: counts.wallets },
-    { id: 'debts', label: t('nav.debts', lang), icon: HandCoins, count: counts.debts },
+    { id: 'dashboard', label: t('nav.home', lang) },
+    { id: 'transactions', label: t('nav.records', lang), count: counts.transactions },
+    { id: 'budget', label: t('nav.budget', lang) },
+    { id: 'reports', label: t('nav.reports', lang) },
+    { id: 'wallets', label: t('nav.wallets', lang), count: counts.wallets },
+    { id: 'debts', label: t('nav.debts', lang), count: counts.debts },
     {
       id: 'badges',
       label: t('nav.badges', lang),
-      icon: Award,
       badgeText:
         counts.badgesTotal !== undefined
           ? `${counts.badgesUnlocked ?? 0}/${counts.badgesTotal}`
@@ -90,27 +74,26 @@ export const DesktopNavRail: React.FC<DesktopNavRailProps> = ({
   ];
 
   const setupItems = [
-    { id: 'categories', label: t('nav.categories', lang), icon: Tags },
-    { id: 'data_management', label: t('nav.backupAndData', lang), icon: Database },
-    { id: 'settings', label: t('nav.settings', lang), icon: Settings },
-    { id: 'education', label: t('nav.learn', lang), icon: GraduationCap },
-    { id: 'feedback', label: t('nav.feedback', lang), icon: MessageCircle },
-    { id: 'plans', label: t('nav.plans', lang), icon: Crown },
+    { id: 'categories', label: t('nav.categories', lang) },
+    { id: 'data_management', label: t('nav.backupAndData', lang) },
+    { id: 'settings', label: t('nav.settings', lang) },
+    { id: 'education', label: t('nav.learn', lang) },
+    { id: 'feedback', label: t('nav.feedback', lang) },
+    { id: 'plans', label: t('nav.plans', lang) },
   ];
 
   const optionalItems = [
     ...(powerModules.vehicles
-      ? [{ id: 'vehicles', label: t('nav.vehicles', lang), icon: Car, count: counts.vehicles }]
+      ? [{ id: 'vehicles', label: t('nav.vehicles', lang), count: counts.vehicles }]
       : []),
     ...(powerModules.shops
       ? [
           {
             id: 'shops',
             label: t('nav.shops', lang),
-            icon: Store,
             alertCount: shopReminderCount,
           },
-          { id: 'compare', label: t('nav.compare', lang), icon: Scale },
+          { id: 'compare', label: t('nav.compare', lang) },
         ]
       : []),
   ];
@@ -124,7 +107,7 @@ export const DesktopNavRail: React.FC<DesktopNavRailProps> = ({
   return (
     <aside
       aria-label={pick('ပင်မလမ်းညွှန်', 'Desktop Navigation', lang)}
-      className={`hidden md:flex flex-col shrink-0 sticky top-14 sm:top-18 h-[calc(100dvh-3.5rem)] sm:h-[calc(100dvh-4.5rem)] bg-white border-r border-slate-200/90 transition-[width] duration-200 z-30 ${
+      className={`hidden md:flex flex-col shrink-0 sticky top-14 sm:top-18 h-[calc(100dvh-3.5rem)] sm:h-[calc(100dvh-4.5rem)] bg-white border-r border-[#DDE5E0] transition-[width] duration-200 z-30 ${
         collapsed ? 'w-[74px]' : 'w-60'
       }`}
     >
@@ -133,7 +116,7 @@ export const DesktopNavRail: React.FC<DesktopNavRailProps> = ({
         <button
           type="button"
           onClick={onQuickAdd}
-          className={`flex-1 min-h-11 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition-all active:scale-95 flex items-center justify-center gap-2 cursor-pointer ${
+          className={`flex-1 min-h-11 rounded-xl bg-gradient-to-br from-[#0E342B] to-[#059669] hover:brightness-110 text-white font-bold text-xs shadow-sm shadow-emerald-950/15 transition-all active:scale-95 flex items-center justify-center gap-2 cursor-pointer ${
             collapsed ? 'px-0' : 'px-3'
           }`}
           title={pick('မှတ်တမ်းအသစ် ထည့်မည်', 'Add new record', lang)}
@@ -160,7 +143,6 @@ export const DesktopNavRail: React.FC<DesktopNavRailProps> = ({
             </div>
           )}
           {coreItems.map((item) => {
-            const Icon = item.icon;
             const active = isTabActive(item.id);
             return (
               <button
@@ -172,18 +154,22 @@ export const DesktopNavRail: React.FC<DesktopNavRailProps> = ({
                   collapsed ? 'justify-center' : 'justify-between'
                 } ${
                   active
-                    ? 'bg-emerald-600 text-white shadow-xs'
-                    : 'text-slate-700 hover:bg-slate-100'
+                    ? 'bg-[#0B2620] text-white shadow-sm shadow-emerald-950/15'
+                    : 'text-slate-700 hover:bg-[#F3F6F4]'
                 }`}
               >
                 <span className="flex items-center gap-2.5 min-w-0">
-                  <Icon className="w-4 h-4 shrink-0" />
+                  <JadeNavIcon
+                    name={item.id}
+                    active={active}
+                    className={`w-4 h-4 shrink-0 ${active ? 'text-[#34D399]' : 'text-slate-500'}`}
+                  />
                   {!collapsed && <span className="truncate">{item.label}</span>}
                 </span>
                 {!collapsed && (item.badgeText || typeof item.count === 'number') && (
                   <span
                     className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
-                      active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
+                      active ? 'bg-white/15 text-[#A7F3D0]' : 'bg-[#EAF0EC] text-slate-600'
                     }`}
                   >
                     {item.badgeText ?? item.count}
@@ -215,7 +201,10 @@ export const DesktopNavRail: React.FC<DesktopNavRailProps> = ({
           {showModulesPopover && !collapsed && (
             <div className="mx-1 mb-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5 text-xs">
               <label className="flex items-center justify-between cursor-pointer py-0.5">
-                <span className="font-medium text-slate-700">{pick('🚗 ယာဉ်စီမံခန့်ခွဲမှု', '🚗 Vehicle Fleet', lang)}</span>
+                <span className="flex items-center gap-2 font-medium text-slate-700">
+                  <JadeNavIcon name="vehicles" className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                  <span>{t('nav.vehicles', lang)}</span>
+                </span>
                 <input
                   type="checkbox"
                   checked={powerModules.vehicles}
@@ -224,7 +213,10 @@ export const DesktopNavRail: React.FC<DesktopNavRailProps> = ({
                 />
               </label>
               <label className="flex items-center justify-between cursor-pointer py-0.5">
-                <span className="font-medium text-slate-700">{t('nav.shops', lang)}</span>
+                <span className="flex items-center gap-2 font-medium text-slate-700">
+                  <JadeNavIcon name="shops" className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                  <span>{t('nav.shops', lang)}</span>
+                </span>
                 <input
                   type="checkbox"
                   checked={powerModules.shops}
@@ -247,7 +239,6 @@ export const DesktopNavRail: React.FC<DesktopNavRailProps> = ({
 
           {optionalItems.length > 0 ? (
             optionalItems.map((item) => {
-              const Icon = item.icon;
               const active = isTabActive(item.id);
               return (
                 <button
@@ -259,12 +250,16 @@ export const DesktopNavRail: React.FC<DesktopNavRailProps> = ({
                     collapsed ? 'justify-center' : 'justify-between'
                   } ${
                     active
-                      ? 'bg-emerald-600 text-white shadow-xs'
-                      : 'text-slate-700 hover:bg-slate-100'
+                      ? 'bg-[#0B2620] text-white shadow-sm shadow-emerald-950/15'
+                      : 'text-slate-700 hover:bg-[#F3F6F4]'
                   }`}
                 >
                   <span className="flex items-center gap-2.5 min-w-0">
-                    <Icon className="w-4 h-4 shrink-0" />
+                    <JadeNavIcon
+                      name={item.id}
+                      active={active}
+                      className={`w-4 h-4 shrink-0 ${active ? 'text-[#34D399]' : 'text-slate-500'}`}
+                    />
                     {!collapsed && <span className="truncate">{item.label}</span>}
                   </span>
                   {!collapsed && ('alertCount' in item && (item.alertCount || 0) > 0) ? (
@@ -272,7 +267,7 @@ export const DesktopNavRail: React.FC<DesktopNavRailProps> = ({
                       {item.alertCount}
                     </span>
                   ) : !collapsed && typeof item.count === 'number' ? (
-                    <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'}`}>
+                    <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${active ? 'bg-white/15 text-[#A7F3D0]' : 'bg-[#EAF0EC] text-slate-600'}`}>
                       {item.count}
                     </span>
                   ) : null}
@@ -298,7 +293,6 @@ export const DesktopNavRail: React.FC<DesktopNavRailProps> = ({
             </div>
           )}
           {setupItems.map((item) => {
-            const Icon = item.icon;
             const active = isTabActive(item.id);
             return (
               <button
@@ -310,11 +304,15 @@ export const DesktopNavRail: React.FC<DesktopNavRailProps> = ({
                   collapsed ? 'justify-center' : 'justify-start'
                 } ${
                   active
-                    ? 'bg-emerald-600 text-white shadow-xs'
-                    : 'text-slate-600 hover:bg-slate-100'
+                    ? 'bg-[#0B2620] text-white shadow-sm shadow-emerald-950/15'
+                    : 'text-slate-600 hover:bg-[#F3F6F4]'
                 }`}
               >
-                <Icon className="w-4 h-4 shrink-0" />
+                <JadeNavIcon
+                  name={item.id}
+                  active={active}
+                  className={`w-4 h-4 shrink-0 ${active ? 'text-[#34D399]' : 'text-slate-500'}`}
+                />
                 {!collapsed && <span className="truncate">{item.label}</span>}
               </button>
             );
@@ -365,7 +363,7 @@ export const DesktopNavRail: React.FC<DesktopNavRailProps> = ({
             className="flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 text-[11px] font-bold cursor-pointer transition-colors"
             title={themeMode === 'dark' ? t('theme.switchToLight', lang) : t('theme.switchToDark', lang)}
           >
-            {themeMode === 'dark' ? <Sun className="w-3.5 h-3.5 text-amber-500 shrink-0" /> : <Moon className="w-3.5 h-3.5 text-indigo-600 shrink-0" />}
+            {themeMode === 'dark' ? <Sun className="w-3.5 h-3.5 text-amber-500 shrink-0" /> : <Moon className="w-3.5 h-3.5 text-emerald-700 shrink-0" />}
             {!collapsed && <span className="truncate">{themeMode === 'dark' ? t('theme.light', lang) : t('theme.dark', lang)}</span>}
           </button>
         </div>

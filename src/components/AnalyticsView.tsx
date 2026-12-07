@@ -388,7 +388,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
         <button type="button" onClick={() => goToSubTab('reports')}
           className={'flex-1 py-2 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all cursor-pointer ' +
             (subTab === 'reports'
-              ? 'bg-indigo-600 text-white shadow-sm'
+              ? 'bg-[#0B2620] text-white shadow-sm'
               : 'text-slate-600 hover:bg-slate-50')}>
           <BarChart3 className="w-4 h-4" />
           {pick('အစီရင်ခံစာ', 'Reports', lang)}
@@ -396,7 +396,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
         <button type="button" onClick={() => goToSubTab('budget')}
           className={'flex-1 py-2 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all cursor-pointer ' +
             (subTab === 'budget'
-              ? 'bg-emerald-600 text-white shadow-sm'
+              ? 'bg-[#059669] text-white shadow-sm'
               : 'text-slate-600 hover:bg-slate-50')}>
           <Wallet className="w-4 h-4" />
           {pick('ဘတ်ဂျက်', 'Budget', lang)}

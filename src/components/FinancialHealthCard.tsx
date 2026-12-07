@@ -1,6 +1,7 @@
 import React from 'react';
-import { Activity } from 'lucide-react';
+import { Activity, AlertTriangle } from 'lucide-react';
 import { FinancialHealthResult } from '../utils/financialHealth';
+import { JadeHealthIcon } from './icons/JadeReserveIcons';
 import type { Lang } from '../utils/i18n';
 import { pick, textOf } from '../utils/i18nText';
 
@@ -15,7 +16,7 @@ export const FinancialHealthCard: React.FC<FinancialHealthCardProps> = ({
   lang,
   onClick,
 }) => {
-  const { theme, emoji, tier, metrics } = health;
+  const { theme, tier, metrics } = health;
 
   // [v7.5.60 E-S68] A wallet balance alone (no income/expense/debt
   // records at all) scores a false "100% perfect" — show the no-data
@@ -38,14 +39,14 @@ export const FinancialHealthCard: React.FC<FinancialHealthCardProps> = ({
         <div
           className={`w-10 h-10 rounded-xl flex items-center justify-center transition-transform group-hover:scale-105 shadow-2xs ${theme.iconBg}`}
         >
-          <span className="text-lg select-none">{emoji}</span>
+          <JadeHealthIcon tier={showNoData ? 'no_data' : tier} className="w-5 h-5" />
         </div>
 
         <span
           className={`text-[10px] font-extrabold px-2.5 py-1 rounded-full whitespace-nowrap tracking-wide border ${showNoData ? 'bg-slate-500 text-white border-slate-400' : `${theme.badgeBg} ${theme.badgeText}`}`}
         >
           {showNoData
-            ? (pick('📭 ဒေတာ မလုံလောက်သေးပါ', '📭 Not enough data yet', lang))
+            ? (pick('ဒေတာ မလုံလောက်သေးပါ', 'Not enough data yet', lang))
             : (textOf(health.badgeText, lang))}
         </span>
       </div>
@@ -93,12 +94,17 @@ export const FinancialHealthCard: React.FC<FinancialHealthCardProps> = ({
         </div>
 
         <div className="flex items-center justify-between text-[10px] font-bold pt-1 opacity-80">
-          <span className={theme.isDarkTheme ? 'text-slate-300' : 'text-slate-500'}>
-            {tier === 'negative'
-              ? (pick('⚠️ အနှုတ် — ထွက်ငွေက ဝင်ငွေထက် များနေသည်', '⚠️ Deficit — spending exceeds income', lang))
-              : (textOf(health.colorName, lang))}
+          <span className={`inline-flex items-center gap-1 ${theme.isDarkTheme ? 'text-slate-300' : 'text-slate-500'}`}>
+            {tier === 'negative' ? (
+              <>
+                <AlertTriangle className="w-3 h-3 text-rose-500 shrink-0" />
+                <span>{pick('⚠️ အနှုတ် — ထွက်ငွေက ဝင်ငွေထက် များနေသည်', '⚠️ Deficit — spending exceeds income', lang).replace(/^⚠️\s*/u, '')}</span>
+              </>
+            ) : (
+              textOf(health.colorName, lang)
+            )}
           </span>
-          <span className={theme.isDarkTheme ? 'text-rose-300 underline' : 'text-indigo-600 underline'}>
+          <span className={theme.isDarkTheme ? 'text-rose-300 underline' : 'text-emerald-700 underline'}>
             {pick('အသေးစိတ် ❯', 'Details ❯', lang)}
           </span>
         </div>

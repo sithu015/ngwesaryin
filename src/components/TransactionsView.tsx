@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import {  Search, Filter, ArrowDownLeft, ArrowUpRight, Trash2, Edit2, Lock, Tag, History, ChevronLeft, ChevronRight, ChevronDown, Cloud, WifiOff, AlertTriangle, Clock, Package , ShoppingCart, Eye, EyeOff, RefreshCw } from 'lucide-react';
+import { Search, Filter, ArrowDownLeft, ArrowUpRight, Trash2, Edit2, Lock, History, ChevronLeft, ChevronRight, ChevronDown, Cloud, WifiOff, AlertTriangle, Clock, Package, ShoppingCart, Eye, EyeOff, RefreshCw } from 'lucide-react';
 import { Category, FuelLog, PlanType, SubCategory, Transaction, VehicleMaintenance, Wallet, DataScope } from '../types';
 import { formatMMK, formatLakhs, getCategoryDisplayName } from '../utils/formatters';
 import { formatCurrency, convertToMMK } from '../utils/currency';
@@ -7,6 +7,7 @@ import { getLocalDateString } from '../utils/dateUtils';
 import { DELETED_USER_LABEL } from '../data/accountDeletionPolicy';
 import { safeSetItem } from '../utils/storage';
 import { CategoryTile, CategoryIcon } from './CategoryIcon';
+import { JadeEmptyStateArt } from './icons/JadeReserveIcons';
 import { resolveSubCategoryIconValue } from '../utils/categoryPictures';
 import { ItemPriceHistoryModal } from './ItemPriceHistoryModal';
 import { MultiWalletSelector } from './MultiWalletSelector';
@@ -1374,7 +1375,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
       {filtered.length === 0 ? (
         <div className="bg-white/95 backdrop-blur-xl rounded-3xl border border-white/90 overflow-hidden shadow-[0_10px_28px_rgba(139,92,246,0.08),inset_1.5px_1.5px_3px_rgba(255,255,255,0.9)]">
           <div className="py-5 text-center text-slate-400 space-y-2 px-4">
-            <Tag className="w-10 h-10 mx-auto text-slate-300" />
+            <JadeEmptyStateArt variant="records" className="w-20 h-20 mx-auto" />
             <p className="text-sm font-medium text-slate-600">
               {transactions.length > 0
                 ? (pickTpl('ရွေးချယ်ထားသော Filter နှင့် ကိုက်ညီသည့် မှတ်တမ်း မရှိပါ (စုစုပေါင်း မှတ်တမ်း {0} ခု ရှိပါသည်)', 'No transactions match your current filters (Total {0} records exist)', lang, transactions.length))
@@ -1391,7 +1392,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                   onResetWalletSelection();
                   setEffectiveDataScope('all');
                 }}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition-colors cursor-pointer shadow-xs"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-[#0B2620] bg-[#EAF0EC] hover:bg-emerald-100 border border-emerald-200 transition-colors cursor-pointer shadow-xs"
               >
                 <span>{pick('🔍 Filter အားလုံးကို ဖြုတ်ပြီး အားလုံးကြည့်မည်', '🔍 Clear All Filters & Show All', lang)}</span>
               </button>

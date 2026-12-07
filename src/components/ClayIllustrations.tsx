@@ -87,11 +87,11 @@ export const FloatingAddButton: React.FC<{
     <button
       id="floating-quick-add-btn"
       onClick={onClick}
-      className="relative -mt-6 group cursor-pointer active:scale-95 transition-all duration-200 flex items-center justify-center w-12 h-12 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white shadow-md hover:shadow-lg border-2 border-white"
+      className="relative -mt-6 group cursor-pointer active:scale-95 transition-all duration-200 flex items-center justify-center w-12 h-12 rounded-full bg-gradient-to-br from-[#0E342B] via-[#059669] to-[#047857] hover:brightness-110 text-white shadow-lg shadow-emerald-950/25 hover:shadow-emerald-900/35 border-2 border-white dark:border-[#131F1B] ring-1 ring-emerald-400/30"
       aria-label={pick('စာရင်း အမြန်ထည့်မည်', 'Quick Add', lang)}
       title={pick('စာရင်း အမြန်ထည့်မည်', 'Quick Add', lang)}
     >
-      <Plus className="w-5 h-5 stroke-[2.5]" />
+      <Plus className="w-5 h-5 stroke-[2.5] transition-transform duration-200 group-hover:rotate-90" />
     </button>
   );
 };

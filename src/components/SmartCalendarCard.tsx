@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
-import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, Tag } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Users, Store, X } from 'lucide-react';
+import { JadeCalendarEmblem } from './icons/JadeReserveIcons';
 import { Transaction, Category, Wallet, FuelLog } from '../types';
 import { formatMMK, getAmountDisplayMode, formatAbsoluteKyats, getCategoryDisplayName } from '../utils/formatters';
 import {
@@ -289,8 +290,8 @@ export const SmartCalendarCard: React.FC<SmartCalendarCardProps> = ({
       {/* Header & Month Navigator */}
       <div className="flex flex-col @[460px]:flex-row @[460px]:items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0 shadow-2xs">
-            <CalendarIcon className="w-4 h-4 stroke-[2.5]" />
+          <div className="w-8 h-8 rounded-xl bg-[#EAF0EC] text-[#059669] flex items-center justify-center shrink-0 shadow-2xs">
+            <JadeCalendarEmblem className="w-4 h-4" />
           </div>
           <div>
             <div className="flex items-center gap-1">
@@ -309,8 +310,11 @@ export const SmartCalendarCard: React.FC<SmartCalendarCardProps> = ({
             )}
             {/* [v7.5.56] Month shared split (finding 24). */}
             {(monthSharedSummary.income > 0 || monthSharedSummary.expense > 0) && (
-              <p className="text-[11px] text-amber-700 font-semibold" title={`🤝 Shared in: ${formatMMK(monthSharedSummary.income)} · out: ${formatMMK(monthSharedSummary.expense)}`}>
-                {pickTpl('🤝 ဒီလ မျှဝေထား — ဝင် +{0} · ထွက် -{1} · ကျန် {2}{3}', '🤝 Shared this month — in +{0} · out -{1} · net {2}{3}', lang, fmtCell(monthSharedSummary.income), fmtCell(monthSharedSummary.expense), monthSharedSummary.net < 0 ? '-' : '+', fmtCell(monthSharedSummary.net))}
+              <p className="text-[11px] text-amber-700 font-semibold flex items-center gap-1" title={`Shared in: ${formatMMK(monthSharedSummary.income)} · out: ${formatMMK(monthSharedSummary.expense)}`}>
+                <Users className="w-3 h-3 shrink-0" />
+                <span>
+                  {pickTpl('🤝 ဒီလ မျှဝေထား — ဝင် +{0} · ထွက် -{1} · ကျန် {2}{3}', '🤝 Shared this month — in +{0} · out -{1} · net {2}{3}', lang, fmtCell(monthSharedSummary.income), fmtCell(monthSharedSummary.expense), monthSharedSummary.net < 0 ? '-' : '+', fmtCell(monthSharedSummary.net)).replace(/^🤝\s*/u, '')}
+                </span>
               </p>
             )}
           </div>
@@ -440,22 +444,24 @@ export const SmartCalendarCard: React.FC<SmartCalendarCardProps> = ({
 
       {/* Selected Day Details Card with Clean Structured Table */}
       {selectedDayStr && (
-        <div className="bg-gradient-to-br from-indigo-50/50 via-white to-slate-50 rounded-2xl p-3.5 border border-indigo-200/90 shadow-2xs space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-indigo-100 pb-2.5">
+        <div className="bg-gradient-to-br from-[#F3F6F4] via-white to-emerald-50/40 rounded-2xl p-3.5 border border-emerald-200/80 shadow-2xs space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-100 pb-2.5">
             <div className="flex items-center gap-2.5 min-w-0 flex-1">
-              <span className="font-black text-xs sm:text-sm text-indigo-950 font-mono bg-white px-2.5 py-1 rounded-xl border border-indigo-200 shadow-2xs min-w-0 leading-snug">
-                📅 {formatSelectedDay(selectedDayStr)}
+              <span className="font-black text-xs sm:text-sm text-[#0B2620] font-mono bg-white px-2.5 py-1 rounded-xl border border-emerald-200 shadow-2xs inline-flex items-center gap-1.5 min-w-0 leading-snug">
+                <JadeCalendarEmblem className="w-3.5 h-3.5 text-[#059669] shrink-0" />
+                <span>{formatSelectedDay(selectedDayStr)}</span>
               </span>
-              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 shrink-0">
+              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#EAF0EC] text-[#0E342B] shrink-0">
                 {selectedDayTxs.length} {pick('မှတ်တမ်း', 'records', lang)}
               </span>
             </div>
             <button
               type="button"
               onClick={() => setSelectedDayStr(null)}
-              className="text-slate-400 hover:text-slate-700 text-xs font-bold px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer shrink-0"
+              className="text-slate-500 hover:text-slate-700 text-xs font-bold px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1"
             >
-              ✕ {pick('ပိတ်မည်', 'Close', lang)}
+              <X className="w-3.5 h-3.5 shrink-0" />
+              <span>{pick('ပိတ်မည်', 'Close', lang)}</span>
             </button>
           </div>
 
@@ -469,7 +475,7 @@ export const SmartCalendarCard: React.FC<SmartCalendarCardProps> = ({
               <div className="text-[10px] font-sans font-semibold text-rose-700">{pick('ထွက်ငွေ', 'Expense', lang)}</div>
               <button type="button" onClick={toggleExactAmounts} className={`inline-block max-w-full ${isKyatMode ? 'break-all leading-tight' : 'truncate'} text-xs sm:text-sm font-black cursor-pointer`} title={`-${formatMMK(selectedDaySummary.expense)}`}>-{fmtCell(selectedDaySummary.expense)}</button>
             </div>
-            <div className={`p-2.5 rounded-2xl border text-center shadow-2xs ${selectedDaySummary.net >= 0 ? 'bg-indigo-50 text-indigo-950 border-indigo-200' : 'bg-rose-50 text-rose-950 border-rose-200'}`}>
+            <div className={`p-2.5 rounded-2xl border text-center shadow-2xs ${selectedDaySummary.net >= 0 ? 'bg-[#EAF0EC] text-[#0B2620] border-emerald-200' : 'bg-rose-50 text-rose-950 border-rose-200'}`}>
               <div className="text-[10px] font-sans font-semibold opacity-85">{pick('အသားတင်', 'Net', lang)}</div>
               <button type="button" onClick={toggleExactAmounts} className={`inline-block max-w-full ${isKyatMode ? 'break-all leading-tight' : 'truncate'} text-xs sm:text-sm font-black cursor-pointer`} title={`${selectedDaySummary.net >= 0 ? '+' : ''}${formatMMK(selectedDaySummary.net)}`}>{selectedDaySummary.net < 0 ? '-' : '+'}{fmtCell(selectedDaySummary.net)}</button>
             </div>
@@ -477,8 +483,11 @@ export const SmartCalendarCard: React.FC<SmartCalendarCardProps> = ({
 
           {/* [v7.5.56] Selected-day shared split (finding 24). */}
           {(selectedDaySharedSummary.income > 0 || selectedDaySharedSummary.expense > 0) && (
-            <div className="text-[11px] text-amber-800 font-semibold bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1.5" title={`🤝 Shared in: ${formatMMK(selectedDaySharedSummary.income)} · out: ${formatMMK(selectedDaySharedSummary.expense)}`}>
-              {pickTpl('🤝 မျှဝေထား — ဝင် +{0} · ထွက် -{1} · ကျန် {2}{3}', '🤝 Shared — in +{0} · out -{1} · net {2}{3}', lang, fmtCell(selectedDaySharedSummary.income), fmtCell(selectedDaySharedSummary.expense), selectedDaySharedSummary.net < 0 ? '-' : '+', fmtCell(selectedDaySharedSummary.net))}
+            <div className="text-[11px] text-amber-800 font-semibold bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1.5 flex items-center gap-1.5" title={`Shared in: ${formatMMK(selectedDaySharedSummary.income)} · out: ${formatMMK(selectedDaySharedSummary.expense)}`}>
+              <Users className="w-3.5 h-3.5 shrink-0" />
+              <span>
+                {pickTpl('🤝 မျှဝေထား — ဝင် +{0} · ထွက် -{1} · ကျန် {2}{3}', '🤝 Shared — in +{0} · out -{1} · net {2}{3}', lang, fmtCell(selectedDaySharedSummary.income), fmtCell(selectedDaySharedSummary.expense), selectedDaySharedSummary.net < 0 ? '-' : '+', fmtCell(selectedDaySharedSummary.net)).replace(/^🤝\s*/u, '')}
+              </span>
             </div>
           )}
 
@@ -548,8 +557,9 @@ export const SmartCalendarCard: React.FC<SmartCalendarCardProps> = ({
                               <div className="font-bold text-slate-900 break-words leading-snug">
                                 {detailMainLabel}
                                 {txShared && (
-                                  <span className="ml-1.5 text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded px-1 py-0.5 whitespace-nowrap" title={txOwner ? `${pick('ပိုင်ရှင်', 'Owner', lang)}: ${txOwner}` : undefined}>
-                                    🤝 {txOwner || (pick('မျှဝေထား', 'Shared', lang))}
+                                  <span className="ml-1.5 inline-flex items-center gap-0.5 text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded px-1 py-0.5 whitespace-nowrap" title={txOwner ? `${pick('ပိုင်ရှင်', 'Owner', lang)}: ${txOwner}` : undefined}>
+                                    <Users className="w-2.5 h-2.5 shrink-0" />
+                                    <span>{txOwner || (pick('မျှဝေထား', 'Shared', lang))}</span>
                                   </span>
                                 )}
                               </div>
@@ -559,7 +569,10 @@ export const SmartCalendarCard: React.FC<SmartCalendarCardProps> = ({
                                 <div className="text-[11px] text-slate-500 truncate italic">"{t.note}"</div>
                               ) : null}
                               {shopLine ? (
-                                <div className="text-[11px] text-slate-500 truncate">🏪 {shopLine}</div>
+                                <div className="text-[11px] text-slate-500 truncate flex items-center gap-1">
+                                  <Store className="w-3 h-3 text-emerald-700 shrink-0" />
+                                  <span className="truncate">{shopLine}</span>
+                                </div>
                               ) : null}
                             </div>
                           </div>

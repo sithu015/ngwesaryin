@@ -1,21 +1,12 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { getAmountDisplayMode } from '../utils/formatters';
 import {
-  WalletCards,
-  CreditCard,
-  Coins,
-  Building2,
-  Smartphone,
-  PiggyBank,
-  DollarSign,
-  Globe,
-  Landmark,
-  ShieldCheck,
   Check,
   X,
   TrendingUp,
   Calendar,
 } from 'lucide-react';
+import { JadeWalletIcon } from './icons/JadeReserveIcons';
 import { Wallet, Category } from '../types';
 import {
   SUPPORTED_CURRENCIES,
@@ -62,16 +53,16 @@ const WALLET_COLORS = [
 ];
 
 const WALLET_ICONS = [
-  { id: 'wallet', label: 'Wallet', icon: WalletCards },
-  { id: 'bank', label: 'Bank', icon: Building2 },
-  { id: 'card', label: 'Card', icon: CreditCard },
-  { id: 'mobile', label: 'Mobile / Pay', icon: Smartphone },
-  { id: 'cash', label: 'Cash / Coins', icon: Coins },
-  { id: 'piggy', label: 'Savings', icon: PiggyBank },
-  { id: 'dollar', label: 'Foreign Currency', icon: DollarSign },
-  { id: 'globe', label: 'Global Account', icon: Globe },
-  { id: 'landmark', label: 'Institution', icon: Landmark },
-  { id: 'shield', label: 'Safe Storage', icon: ShieldCheck },
+  { id: 'wallet', label: 'Wallet' },
+  { id: 'bank', label: 'Bank' },
+  { id: 'card', label: 'Card' },
+  { id: 'mobile', label: 'Mobile / Pay' },
+  { id: 'cash', label: 'Cash / Coins' },
+  { id: 'piggy', label: 'Savings' },
+  { id: 'dollar', label: 'Foreign Currency' },
+  { id: 'globe', label: 'Global Account' },
+  { id: 'landmark', label: 'Institution' },
+  { id: 'shield', label: 'Safe Storage' },
 ];
 
 export const WalletModal: React.FC<WalletModalProps> = ({
@@ -422,9 +413,9 @@ export const WalletModal: React.FC<WalletModalProps> = ({
             {currency !== 'MMK' && (
               <div className="pt-2 border-t border-slate-200/80 space-y-3">
                 {/* [v7.5.1] Live rate status banner */}
-                <div className="p-2.5 rounded-xl bg-white border border-indigo-100 flex items-center justify-between gap-2">
+                <div className="p-2.5 rounded-xl bg-white border border-emerald-200/80 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
-                    <TrendingUp className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                    <TrendingUp className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
                         <span className="text-xs font-bold text-slate-900">
@@ -465,7 +456,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({
                       setOverrideRate(on);
                       if (!on) setExchangeRate(String(selectedCurrInfo.defaultRateToMMK));
                     }}
-                    className="w-4 h-4 accent-indigo-600 cursor-pointer"
+                    className="w-4 h-4 accent-emerald-600 cursor-pointer"
                   />
                   <span className="text-xs font-bold text-slate-800">
                     {pick('ငွေလဲနှုန်း ကိုယ်တိုင် သတ်မှတ်မည် (Override)', 'Override exchange rate manually', lang)}
@@ -481,7 +472,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({
                       value={exchangeRate}
                       onChange={(e) => setExchangeRate(e.target.value)}
                       placeholder={String(selectedCurrInfo.defaultRateToMMK)}
-                      className="w-full p-2.5 bg-white border border-indigo-200 rounded-xl font-bold text-slate-800 pr-16 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                      className="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-bold text-slate-800 pr-16 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
                     />
                     <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">
                       MMK
@@ -645,21 +636,20 @@ export const WalletModal: React.FC<WalletModalProps> = ({
               </label>
               <div className="flex items-center gap-2 flex-wrap">
                 {WALLET_ICONS.map((item) => {
-                  const IconComp = item.icon;
                   const isSelected = icon === item.id;
                   return (
                     <button
                       key={item.id}
                       type="button"
                       onClick={() => setIcon(item.id)}
-                      className={`p-1.5 rounded-xl border transition-all cursor-pointer ${
+                      className={`p-2 rounded-xl border transition-all cursor-pointer ${
                         isSelected
-                          ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
-                          : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                          ? 'bg-[#0B2620] text-[#34D399] border-[#0B2620] shadow-xs'
+                          : 'bg-[#F3F6F4] text-slate-600 border-slate-200 hover:bg-[#EAF0EC]'
                       }`}
                       title={item.label}
                     >
-                      <IconComp className="w-4 h-4" />
+                      <JadeWalletIcon iconKey={item.id} className="w-4 h-4" />
                     </button>
                   );
                 })}
@@ -805,11 +795,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({
           <div className="p-3.5 rounded-2xl text-white shadow-sm flex items-center justify-between" style={{ backgroundColor: color }}>
             <div className="flex items-center gap-3 min-w-0">
               <div className="w-10 h-10 rounded-xl bg-white/20 backdrop-blur-xs flex items-center justify-center shrink-0">
-                {(() => {
-                  const IconItem = WALLET_ICONS.find((i) => i.id === icon) || WALLET_ICONS[0];
-                  const Comp = IconItem.icon;
-                  return <Comp className="w-5 h-5 text-white" />;
-                })()}
+                <JadeWalletIcon iconKey={icon} className="w-5 h-5 text-white" />
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">

@@ -1,10 +1,11 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { LayoutDashboard, Wallet, Tags, ArrowLeftRight, HandCoins, Crown, X, Search, Cloud, RefreshCw, WifiOff, User as UserIcon, Download, ShieldCheck, ChevronRight, Sliders, LogIn, Lock, BookOpen, Share2, Car, History, Database, Clock, Award, Sparkles, HelpCircle, Sun, Moon, BarChart3, PieChart, Store, Scale, Settings } from 'lucide-react';
+import { Crown, X, Search, Cloud, RefreshCw, WifiOff, User as UserIcon, Download, ShieldCheck, ChevronRight, Sliders, LogIn, Lock, BookOpen, Share2, History, Clock, Sparkles, HelpCircle, Sun, Moon, Globe } from 'lucide-react';
 import { PlanType } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { helpTopicForTab, usePreferences } from '../context/PreferencesContext';
 import { syncQueue } from '../lib/syncQueue';
 import { FortuneLogo } from './FortuneLogo';
+import { JadeNavIcon } from './icons/JadeReserveIcons';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import { CURRENT_APP_VERSION } from '../data/versionMeta';
 import { t, type Lang } from '../utils/i18n';
@@ -125,23 +126,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
   // now (they were removed from the Dashboard Quick Access grid).
   // Analytics / Plans / Feedback / Education stay on the Dashboard
   // Quick Access grid only — they are not duplicated here.
-  const navItems: Array<{ id: string; label: string; icon: React.ComponentType<{ className?: string }>; count?: number }> = [
-    { id: 'dashboard', label: t('nav.home', lang), icon: LayoutDashboard },
-    { id: 'transactions', label: t('nav.records', lang), icon: ArrowLeftRight, count: transactionsCount },
-    { id: 'budget', label: t('nav.budget', lang), icon: PieChart },
-    { id: 'reports', label: t('nav.reports', lang), icon: BarChart3 },
-    { id: 'wallets', label: t('nav.wallets', lang), icon: Wallet, count: walletsCount },
-    { id: 'debts', label: t('nav.debts', lang), icon: HandCoins, count: debtsCount },
-    { id: 'categories', label: t('nav.categories', lang), icon: Tags },
-    { id: 'data_management', label: t('nav.backupAndData', lang), icon: Database },
-    { id: 'settings', label: t('nav.settings', lang), icon: Settings },
+  const navItems: Array<{ id: string; label: string; count?: number }> = [
+    { id: 'dashboard', label: t('nav.home', lang) },
+    { id: 'transactions', label: t('nav.records', lang), count: transactionsCount },
+    { id: 'budget', label: t('nav.budget', lang) },
+    { id: 'reports', label: t('nav.reports', lang) },
+    { id: 'wallets', label: t('nav.wallets', lang), count: walletsCount },
+    { id: 'debts', label: t('nav.debts', lang), count: debtsCount },
+    { id: 'categories', label: t('nav.categories', lang) },
+    { id: 'data_management', label: t('nav.backupAndData', lang) },
+    { id: 'settings', label: t('nav.settings', lang) },
     ...(powerModules.vehicles
-      ? [{ id: 'vehicles', label: t('nav.vehicles', lang), icon: Car, count: vehiclesCount }]
+      ? [{ id: 'vehicles', label: t('nav.vehicles', lang), count: vehiclesCount }]
       : []),
     ...(powerModules.shops
       ? [
-          { id: 'shops', label: t('nav.shops', lang), icon: Store },
-          { id: 'compare', label: t('nav.compare', lang), icon: Scale },
+          { id: 'shops', label: t('nav.shops', lang) },
+          { id: 'compare', label: t('nav.compare', lang) },
         ]
       : []),
   ];
@@ -184,8 +185,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   }
                 >
                   <FortuneLogo size="md" animate />
-                  <span className="absolute -bottom-1 -right-1 w-4 h-4 bg-white border border-amber-300 rounded-full flex items-center justify-center text-[9px] text-amber-700 shadow-2xs group-hover:scale-110 transition-transform">
-                    ✨
+                  <span className="absolute -bottom-1 -right-1 w-4 h-4 bg-white border border-amber-300 rounded-full flex items-center justify-center shadow-2xs group-hover:scale-110 transition-transform">
+                    <Sparkles className="w-2.5 h-2.5 text-amber-600" />
                   </span>
                 </button>
 
@@ -345,7 +346,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       onOpenLogin();
                       onClose();
                     }}
-                    className="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs transition-all active:scale-95 cursor-pointer flex items-center gap-1"
+                    className="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-gradient-to-br from-[#0E342B] to-[#059669] hover:brightness-110 text-white shadow-2xs transition-all active:scale-95 cursor-pointer flex items-center gap-1"
                   >
                     <LogIn className="w-3 h-3" />
                     <span>{pick('ဝင်မည်', 'Sign In', lang)}</span>
@@ -363,7 +364,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   onClose();
                 }}
                 disabled={isSyncing}
-                className="w-full mt-2.5 py-2 px-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-2 shadow-xs transition-all active:scale-95 cursor-pointer disabled:opacity-50"
+                className="w-full mt-2.5 py-2 px-3 bg-gradient-to-br from-[#0E342B] to-[#059669] hover:brightness-110 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-2 shadow-xs transition-all active:scale-95 cursor-pointer disabled:opacity-50"
               >
                 <RefreshCw className={`w-3.5 h-3.5 text-white ${isSyncing ? 'animate-spin' : ''}`} />
                 <span>
@@ -384,7 +385,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
           {navItems.map((item) => {
             const isActive = activeTab === item.id;
-            const Icon = item.icon;
 
             return (
               <button
@@ -398,19 +398,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 // order and navigation are unchanged.
                 className={`w-full flex items-center justify-between px-3.5 py-3 min-h-12 rounded-2xl text-xs sm:text-sm font-semibold transition-all cursor-pointer group border active:scale-[0.98] ${
                   isActive
-                    ? 'bg-slate-900 text-white border-slate-900 shadow-md'
-                    : 'bg-white text-slate-700 border-slate-200 shadow-sm hover:bg-slate-50 hover:border-slate-300 hover:text-slate-900'
+                    ? 'bg-[#0B2620] text-white border-[#0B2620] shadow-md shadow-emerald-950/15'
+                    : 'bg-white text-slate-700 border-[#DDE5E0] shadow-sm hover:bg-[#F3F6F4] hover:border-slate-300 hover:text-slate-900'
                 }`}
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <div
                     className={`w-8 h-8 rounded-xl flex items-center justify-center transition-colors ${
                       isActive
-                        ? 'bg-white/20 text-white'
-                        : 'bg-slate-100 text-slate-600 group-hover:bg-slate-200 group-hover:text-slate-900'
+                        ? 'bg-white/10 text-[#34D399]'
+                        : 'bg-[#EAF0EC] text-slate-600 group-hover:bg-emerald-100/80 group-hover:text-emerald-800'
                     }`}
                   >
-                    <Icon className="w-4 h-4" />
+                    <JadeNavIcon name={item.id} active={isActive} className="w-4 h-4" />
                   </div>
                   <span className="leading-snug">{item.label}</span>
                 </div>
@@ -452,13 +452,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
             onClick={() => handleSelectNav('badges')}
             className={`w-full flex items-center justify-between px-3.5 py-3 min-h-12 rounded-2xl text-xs sm:text-sm font-semibold transition-all cursor-pointer group border active:scale-[0.98] ${
               activeTab === 'badges'
-                ? 'bg-emerald-700 text-white border-emerald-700 shadow-md'
+                ? 'bg-[#0B2620] text-white border-[#0B2620] shadow-md shadow-emerald-950/15'
                 : 'bg-amber-50/70 text-amber-950 border-amber-200/80 shadow-sm hover:bg-amber-100/70'
             }`}
           >
             <div className="flex items-center gap-3 min-w-0">
-              <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${activeTab === 'badges' ? 'bg-white/20 text-white' : 'bg-amber-500/20 text-amber-700'}`}>
-                <Award className="w-4 h-4" />
+              <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${activeTab === 'badges' ? 'bg-white/10 text-[#FCD34D]' : 'bg-amber-500/15 text-amber-700'}`}>
+                <JadeNavIcon name="badges" active={activeTab === 'badges'} className="w-4 h-4" />
               </div>
               <span className="leading-snug">{t('nav.badges', lang)}</span>
             </div>
@@ -490,9 +490,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               type="button"
               onClick={onToggleLang}
-              className="flex-1 py-2 px-3 text-xs font-bold rounded-xl text-slate-700 hover:bg-white bg-slate-200/70 border border-slate-300/60 transition-colors text-center cursor-pointer active:scale-95"
+              className="flex-1 py-2 px-3 text-xs font-bold rounded-xl text-slate-700 hover:bg-white bg-slate-200/70 border border-slate-300/60 transition-colors flex items-center justify-center gap-1.5 cursor-pointer active:scale-95"
             >
-              🌐 ဘာသာစကား / Language
+              <Globe className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+              <span>ဘာသာစကား / Language</span>
             </button>
 
             {isAdmin && onOpenAdminPanel && (
@@ -541,7 +542,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClick={toggleThemeMode}
               className="py-2 px-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold text-[11px] flex items-center justify-center gap-1 cursor-pointer"
             >
-              {themeMode === 'dark' ? <Sun className="w-3.5 h-3.5 text-amber-500 shrink-0" /> : <Moon className="w-3.5 h-3.5 text-indigo-600 shrink-0" />}
+              {themeMode === 'dark' ? <Sun className="w-3.5 h-3.5 text-amber-500 shrink-0" /> : <Moon className="w-3.5 h-3.5 text-emerald-700 shrink-0" />}
               <span>{themeMode === 'dark' ? t('theme.light', lang) : t('theme.dark', lang)}</span>
             </button>
           </div>

@@ -87,7 +87,7 @@ export const ACCOUNT_DELETION_POLICY = {
   my: {
     title: 'အကောင့်ဖျက်သိမ်းခြင်းဆိုင်ရာ မူဝါဒ (Account Deletion Policy)',
     intro:
-      'NgweSarYin (https://www.ngwesaryin.cc.cd) အသုံးပြုသူများသည် မိမိတို့၏ အကောင့်နှင့် ကိုယ်ပိုင်ငွေစာရင်း အချက်အလက်များကို အချိန်မရွေး ဖျက်သိမ်းပိုင်ခွင့် ရှိပါသည်။ တစ်ဦးချင်းသာမက အဖွဲ့လိုက် မျှဝေသုံးစွဲထားသော ငွေစာရင်းများ မပျက်စီးစေရန် အောက်ပါအဆင့်များအတိုင်း ဆောင်ရွက်ရပါမည်။',
+      'NgweSarYin (https://dev.ngwesaryin.cc.cd) အသုံးပြုသူများသည် မိမိတို့၏ အကောင့်နှင့် ကိုယ်ပိုင်ငွေစာရင်း အချက်အလက်များကို အချိန်မရွေး ဖျက်သိမ်းပိုင်ခွင့် ရှိပါသည်။ တစ်ဦးချင်းသာမက အဖွဲ့လိုက် မျှဝေသုံးစွဲထားသော ငွေစာရင်းများ မပျက်စီးစေရန် အောက်ပါအဆင့်များအတိုင်း ဆောင်ရွက်ရပါမည်။',
     sections: [
       {
         heading: '၁။ မျှဝေထားသော စာရင်းများအတွက် စီမံခန့်ခွဲခွင့် လွှဲပြောင်းခြင်း (Pre-Deletion Requirement)',
@@ -117,7 +117,7 @@ export const ACCOUNT_DELETION_POLICY = {
   en: {
     title: 'Account Deletion Policy',
     intro:
-      'At NgweSarYin (https://www.ngwesaryin.cc.cd), users have full control over their personal accounts and financial records. To protect shared financial ledgers and prevent accidental data loss, account deletion follows a structured, multi-step process.',
+      'At NgweSarYin (https://dev.ngwesaryin.cc.cd), users have full control over their personal accounts and financial records. To protect shared financial ledgers and prevent accidental data loss, account deletion follows a structured, multi-step process.',
     sections: [
       {
         heading: '1. Ownership Transfer for Shared Ledgers (Prerequisite)',

@@ -17,15 +17,15 @@ describe('Phase 2: Official Domain Unification', () => {
     }
   });
 
-  it('defaults official URL to custom primary domain https://www.ngwesaryin.cc.cd', () => {
-    expect(getOfficialAppUrl()).toBe('https://www.ngwesaryin.cc.cd');
+  it('defaults official URL to custom primary domain https://dev.ngwesaryin.cc.cd', () => {
+    expect(getOfficialAppUrl()).toBe('https://dev.ngwesaryin.cc.cd');
   });
 
   it('uses runtime non-localhost origin and falls back cleanly on localhost', () => {
     (globalThis as { window?: { location: { origin: string } } }).window = {
       location: { origin: 'http://localhost:5173' },
     };
-    expect(getRuntimeAppUrl()).toBe('https://www.ngwesaryin.cc.cd');
+    expect(getRuntimeAppUrl()).toBe('https://dev.ngwesaryin.cc.cd');
 
     (globalThis as { window?: { location: { origin: string } } }).window = {
       location: { origin: 'https://ngwesaryin.pages.dev/' },

@@ -1373,8 +1373,8 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                 {!passkeySupportedHere ? (
                   <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900">
                     {lang === 'my'
-                      ? 'Passkey ကို https://www.ngwesaryin.cc.cd (သို့မဟုတ် https://ngwesaryin.cc.cd) တွင်သာ ဖွင့်သုံးနိုင်ပါသည်။'
-                      : 'Passkeys require https://www.ngwesaryin.cc.cd or https://ngwesaryin.cc.cd in a WebAuthn-capable browser.'}
+                      ? 'Passkey ကို https://dev.ngwesaryin.cc.cd (သို့မဟုတ် https://ngwesaryin.cc.cd) တွင်သာ ဖွင့်သုံးနိုင်ပါသည်။'
+                      : 'Passkeys require https://dev.ngwesaryin.cc.cd or https://ngwesaryin.cc.cd in a WebAuthn-capable browser.'}
                   </div>
                 ) : (
                   <div className="space-y-2.5">

@@ -101,7 +101,9 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   const appUrl = getRuntimeAppUrl();
   const passkeySupported = isPasskeySupportedOnCurrentHost();
   const isPagesDevHost =
-    typeof window !== 'undefined' && window.location?.hostname?.toLowerCase() === 'ngwesaryin.pages.dev';
+    typeof window !== 'undefined' &&
+    (window.location?.hostname?.toLowerCase() === 'ngwesaryin-dev.pages.dev' ||
+      window.location?.hostname?.toLowerCase() === 'ngwesaryin.pages.dev');
 
   // Passive WebAuthn Conditional UI autofill while on Sign In mode
   useEffect(() => {
@@ -470,8 +472,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             ) : isPagesDevHost ? (
               <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600 text-center">
                 {lang === 'my'
-                  ? 'Passkey ဖြင့် ဝင်ရောက်ရန် Official domain (https://www.ngwesaryin.cc.cd) မှ ဖွင့်ပါ။'
-                  : 'For Passkey sign-in, open https://www.ngwesaryin.cc.cd.'}
+                  ? 'Passkey ဖြင့် ဝင်ရောက်ရန် Official domain (https://dev.ngwesaryin.cc.cd) မှ ဖွင့်ပါ။'
+                  : 'For Passkey sign-in, open https://dev.ngwesaryin.cc.cd.'}
               </div>
             ) : null
           )}

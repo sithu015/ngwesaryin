@@ -67,8 +67,8 @@ describe('Account Deletion Policy & 90-Day Grace Period', () => {
   it('provides complete bilingual Myanmar & English deletion policy sections', () => {
     expect(ACCOUNT_DELETION_POLICY.my.sections.length).toBeGreaterThanOrEqual(3);
     expect(ACCOUNT_DELETION_POLICY.en.sections.length).toBeGreaterThanOrEqual(3);
-    expect(ACCOUNT_DELETION_POLICY.my.intro).toContain('https://www.ngwesaryin.cc.cd');
-    expect(ACCOUNT_DELETION_POLICY.en.intro).toContain('https://www.ngwesaryin.cc.cd');
+    expect(ACCOUNT_DELETION_POLICY.my.intro).toContain('https://dev.ngwesaryin.cc.cd');
+    expect(ACCOUNT_DELETION_POLICY.en.intro).toContain('https://dev.ngwesaryin.cc.cd');
     expect(DELETED_USER_LABEL.my).toBeTruthy();
     expect(DELETED_USER_LABEL.en).toBe('Deleted User');
   });

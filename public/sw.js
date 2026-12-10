@@ -35,6 +35,7 @@
 // [phase13.1] Deduplicate mobile Quick Access vs bottom floating bar Budget shortcut.
 // [phase13.2] Bypass Service Worker interception for standalone /privacy page.
 // [phase13.3] Public OAuth landing homepage & unified NgweSarYin branding.
+// [phase13.4] Primary domain dev.ngwesaryin.cc.cd & first-party /__/auth/handler.
 const APP_VERSION = 'v7.6.85';
 const CACHE_NAME = 'ngwesaryin-live-' + APP_VERSION;
 // [v7.6.34] ATOMIC GENERATIONS — bump CACHE_NAME on EVERY release.

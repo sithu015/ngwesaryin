@@ -43,6 +43,7 @@ export interface SignedChallengePayload {
 }
 
 const PROD_ORIGINS = new Set([
+  'https://dev.ngwesaryin.cc.cd',
   'https://www.ngwesaryin.cc.cd',
   'https://ngwesaryin.cc.cd',
 ]);
@@ -95,7 +96,7 @@ export function resolvePasskeyOriginAndRpId(
   return {
     ok: false,
     error: 'UNSUPPORTED_ORIGIN',
-    message: 'Passkeys are supported only on https://www.ngwesaryin.cc.cd and https://ngwesaryin.cc.cd',
+    message: 'Passkeys are supported only on https://dev.ngwesaryin.cc.cd, https://www.ngwesaryin.cc.cd, and https://ngwesaryin.cc.cd',
   };
 }
 

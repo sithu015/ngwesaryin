@@ -1,4 +1,4 @@
-const DEFAULT_OFFICIAL_APP_URL = 'https://www.ngwesaryin.cc.cd';
+const DEFAULT_OFFICIAL_APP_URL = 'https://dev.ngwesaryin.cc.cd';
 
 function trimTrailingSlash(url: string): string {
   return url.replace(/\/+$/, '');

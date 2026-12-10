@@ -25,6 +25,7 @@ export interface UserPasskeyRecord {
 }
 
 const PASSKEY_SUPPORTED_HOSTS = new Set([
+  'dev.ngwesaryin.cc.cd',
   'www.ngwesaryin.cc.cd',
   'ngwesaryin.cc.cd',
   'localhost',

@@ -14,9 +14,13 @@ describe("First-Party Auth Domain (ngwesaryin.cc.cd) & /__/auth Proxy", () => {
 
   it("uses the first-party hostname on ngwesaryin domains and falls back on localhost/other hosts", () => {
     expect(FIRST_PARTY_AUTH_HOSTS.has("www.ngwesaryin.cc.cd")).toBe(true);
+    expect(FIRST_PARTY_AUTH_HOSTS.has("dev.ngwesaryin.cc.cd")).toBe(true);
+    expect(FIRST_PARTY_AUTH_HOSTS.has("ngwesaryin-dev.pages.dev")).toBe(true);
     expect(FIRST_PARTY_AUTH_HOSTS.has("ngwesaryin.cc.cd")).toBe(true);
     expect(FIRST_PARTY_AUTH_HOSTS.has("ngwesaryin.pages.dev")).toBe(true);
 
+    expect(resolveAuthDomain("dev.ngwesaryin.cc.cd", "ngwesaryin.firebaseapp.com")).toBe("dev.ngwesaryin.cc.cd");
+    expect(resolveAuthDomain("ngwesaryin-dev.pages.dev", "ngwesaryin.firebaseapp.com")).toBe("ngwesaryin-dev.pages.dev");
     expect(resolveAuthDomain("www.ngwesaryin.cc.cd", "ngwesaryin.firebaseapp.com")).toBe("www.ngwesaryin.cc.cd");
     expect(resolveAuthDomain("NGWESARYIN.CC.CD", "ngwesaryin.firebaseapp.com")).toBe("ngwesaryin.cc.cd");
     expect(resolveAuthDomain("ngwesaryin.pages.dev", "ngwesaryin.firebaseapp.com")).toBe("ngwesaryin.pages.dev");

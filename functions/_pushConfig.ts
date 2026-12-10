@@ -7,7 +7,7 @@ export interface PushEnv extends PasskeyEnv {
   PUSH_CRON_SECRET?: string;
 }
 
-export const DEFAULT_VAPID_SUBJECT = 'https://www.ngwesaryin.cc.cd';
+export const DEFAULT_VAPID_SUBJECT = 'https://dev.ngwesaryin.cc.cd';
 
 export function isPushServerConfigured(env: PushEnv): boolean {
   return Boolean(

@@ -19,6 +19,8 @@ import { isPostgresEngine } from './dbEngine';
 import { getInMemoryAccessToken } from './postgresApiClient';
 
 export const FIRST_PARTY_AUTH_HOSTS = new Set([
+  'dev.ngwesaryin.cc.cd',
+  'ngwesaryin-dev.pages.dev',
   'www.ngwesaryin.cc.cd',
   'ngwesaryin.cc.cd',
   'ngwesaryin.pages.dev',

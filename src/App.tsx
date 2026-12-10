@@ -4352,8 +4352,25 @@ export default function App() {
             <span className="font-semibold text-slate-700">ငွေစာရင်း (NgweSarYin)</span> —{' '}
             {pick('ဝင်ငွေ၊ ထွက်ငွေနှင့် အကြွေးစာရင်း စီမံခန့်ခွဲမှု', 'Income, Expense & Debt Manager', lang)}
           </div>
-          <div className="flex items-center gap-2 text-[11px] text-slate-400">
+          <div className="flex flex-wrap items-center justify-center gap-2 text-[11px] text-slate-400">
             <span>{pick('လုံခြုံစိတ်ချစွာ သိမ်းဆည်းထားပါသည်', 'Secure & Cloud-synced', lang)}</span>
+            <span>•</span>
+            <button
+              type="button"
+              onClick={() => setIsPrivacyModalOpen(true)}
+              className="text-slate-600 hover:text-emerald-700 font-semibold hover:underline cursor-pointer"
+            >
+              {pick('ကိုယ်ရေးအချက်အလက် မူဝါဒ', 'Privacy Policy', lang)}
+            </button>
+            <a
+              href="/privacy"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-slate-400 hover:text-emerald-700 font-medium hover:underline"
+              title={pick('ကိုယ်ရေးအချက်အလက် မူဝါဒ စာမျက်နှာသီးသန့် ဖွင့်ရန်', 'Open standalone Privacy Policy page', lang)}
+            >
+              (/privacy)
+            </a>
             <span>•</span>
             <button
               type="button"

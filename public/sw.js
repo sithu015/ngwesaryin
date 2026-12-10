@@ -33,6 +33,7 @@
 // [phase12.1] Jade Reserve Dark Mode arbitrary-hex contrast fixes & Navbar logo dropdown overflow fix.
 // [phase13] Smart Myanmar unit hierarchy (သိန်း > သောင်း > ထောင် > ကျပ်) & Supabase ES256 JWKS auth exchange.
 // [phase13.1] Deduplicate mobile Quick Access vs bottom floating bar Budget shortcut.
+// [phase13.2] Bypass Service Worker interception for standalone /privacy page.
 const APP_VERSION = 'v7.6.85';
 const CACHE_NAME = 'ngwesaryin-live-' + APP_VERSION;
 // [v7.6.34] ATOMIC GENERATIONS — bump CACHE_NAME on EVERY release.
@@ -230,6 +231,11 @@ self.addEventListener('fetch', (event) => {
   // good connection. Returning here (no respondWith) lets the
   // browser fetch it directly from the server.
   if (url.pathname === '/version.json') {
+    return;
+  }
+
+  // [phase13.2] Never intercept standalone public legal pages (/privacy, /privacy.html).
+  if (url.pathname === '/privacy' || url.pathname === '/privacy.html') {
     return;
   }
 

@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="my">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Privacy Policy — ငွေစာရင်း (NgweSarYin)</title>
+    <meta
+      name="description"
+      content="ငွေစာရင်း (NgweSarYin) ကိုယ်ရေးအချက်အလက် လုံခြုံရေး မူဝါဒ — Audited Privacy Policy covering Guest Mode AES-256-GCM, Firebase & PostgreSQL Cloud Sync, WebAuthn Passkeys, and 90-day Account Deletion."
+    />
+    <meta name="theme-color" content="#059669" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <style>
+      :root {
+        --bg: #f8fafc;
+        --surface: #ffffff;
+        --surface-muted: #f1f5f9;
+        --border: #e2e8f0;
+        --text: #0f172a;
+        --text-muted: #475569;
+        --emerald: #059669;
+        --emerald-soft: #ecfdf5;
+        --emerald-border: #a7f3d0;
+        --rose-soft: #fff1f2;
+        --rose-border: #fecdd3;
+        --rose-text: #be123c;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0b1220;
+          --surface: #111827;
+          --surface-muted: #1e293b;
+          --border: #263244;
+          --text: #f1f5f9;
+          --text-muted: #94a3b8;
+          --emerald: #10b981;
+          --emerald-soft: rgba(16, 185, 129, 0.12);
+          --emerald-border: rgba(16, 185, 129, 0.35);
+          --rose-soft: rgba(244, 63, 94, 0.12);
+          --rose-border: rgba(244, 63, 94, 0.35);
+          --rose-text: #fda4af;
+        }
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, 'Noto Sans Myanmar', 'Pyidaungsu', 'Segoe UI', Roboto, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.72;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        backdrop-filter: blur(12px);
+        background: color-mix(in srgb, var(--surface) 88%, transparent);
+        border-bottom: 1px solid var(--border);
+      }
+
+      .topbar-inner {
+        max-width: 920px;
+        margin: 0 auto;
+        padding: 14px 20px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        text-decoration: none;
+        color: var(--text);
+      }
+
+      .brand img {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+      }
+
+      .brand-title {
+        font-weight: 800;
+        font-size: 16px;
+        letter-spacing: -0.01em;
+      }
+
+      .brand-sub {
+        display: block;
+        font-size: 11px;
+        color: var(--text-muted);
+      }
+
+      .nav-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        font-size: 12px;
+        font-weight: 600;
+        text-decoration: none;
+      }
+
+      .pill:hover {
+        border-color: var(--emerald);
+        color: var(--emerald);
+      }
+
+      .pill-primary {
+        background: var(--emerald);
+        border-color: var(--emerald);
+        color: #ffffff;
+      }
+
+      .pill-primary:hover {
+        opacity: 0.92;
+        color: #ffffff;
+      }
+
+      .container {
+        max-width: 920px;
+        margin: 0 auto;
+        padding: 28px 20px 64px;
+      }
+
+      .hero {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 26px;
+        margin-bottom: 24px;
+      }
+
+      .badge-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+
+      .badge {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: var(--emerald-soft);
+        border: 1px solid var(--emerald-border);
+        color: var(--emerald);
+        font-size: 11px;
+        font-weight: 700;
+      }
+
+      .updated {
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+
+      h1 {
+        margin: 0 0 8px;
+        font-size: clamp(22px, 3.2vw, 30px);
+        line-height: 1.3;
+        font-weight: 800;
+      }
+
+      .hero-sub {
+        margin: 0 0 18px;
+        color: var(--text-muted);
+        font-size: 14px;
+      }
+
+      .highlights {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 10px;
+      }
+
+      .highlight-item {
+        padding: 11px 13px;
+        border-radius: 12px;
+        background: var(--surface-muted);
+        border: 1px solid var(--border);
+        font-size: 12px;
+        font-weight: 600;
+      }
+
+      .lang-section {
+        margin-top: 32px;
+      }
+
+      .lang-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding-bottom: 10px;
+        margin-bottom: 18px;
+        border-bottom: 2px solid var(--emerald-border);
+      }
+
+      .lang-header h2 {
+        margin: 0;
+        font-size: 20px;
+        font-weight: 800;
+      }
+
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 20px 22px;
+        margin-bottom: 14px;
+      }
+
+      .card h3 {
+        margin: 0 0 6px;
+        font-size: 16px;
+        font-weight: 700;
+      }
+
+      .card-summary {
+        margin: 0 0 10px;
+        color: var(--text-muted);
+        font-size: 13px;
+      }
+
+      .card ul {
+        margin: 0;
+        padding-left: 18px;
+        font-size: 13.5px;
+      }
+
+      .card li + li {
+        margin-top: 7px;
+      }
+
+      .card-danger {
+        background: var(--rose-soft);
+        border-color: var(--rose-border);
+      }
+
+      .card-danger h3 {
+        color: var(--rose-text);
+      }
+
+      .footer {
+        margin-top: 40px;
+        padding-top: 20px;
+        border-top: 1px solid var(--border);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: 12.5px;
+        color: var(--text-muted);
+      }
+
+      .footer a {
+        color: var(--emerald);
+        font-weight: 600;
+        text-decoration: none;
+      }
+
+      .footer a:hover {
+        text-decoration: underline;
+      }
+
+      code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.88em;
+        padding: 1px 5px;
+        border-radius: 6px;
+        background: var(--surface-muted);
+        border: 1px solid var(--border);
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="/">
+          <img src="/icon.svg" alt="NgweSarYin Logo" />
+          <div>
+            <span class="brand-title">ငွေစာရင်း (NgweSarYin)</span>
+            <span class="brand-sub">Audited Privacy &amp; Security Policy</span>
+          </div>
+        </a>
+        <nav class="nav-actions" aria-label="Language and section navigation">
+          <a class="pill" href="#my">မြန်မာ (MY)</a>
+          <a class="pill" href="#en">English (EN)</a>
+          <a class="pill" href="#account-deletion-policy">Account Deletion</a>
+          <a class="pill pill-primary" href="/">Open App →</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="hero">
+        <div class="badge-row">
+          <span class="badge">Codebase-Audited Policy</span>
+          <span class="updated">Last Updated / နောက်ဆုံးပြင်ဆင်သည့်ရက်စွဲ: 2026-12-11</span>
+        </div>
+        <h1>ကိုယ်ရေးအချက်အလက် လုံခြုံရေး မူဝါဒ (Privacy Policy)</h1>
+        <p class="hero-sub">
+          ငွေစာရင်း (NgweSarYin) ၏ စနစ်တည်ဆောက်ပုံနှင့် အမှန်တကယ် ဒေတာကိုင်တွယ်မှု စံနှုန်းများ — Verified against actual client, authentication, encryption, storage, and header implementations.
+        </p>
+        <div class="highlights">
+          <div class="highlight-item">Zero Third-Party Ad Networks (ကြော်ငြာ SDK မရှိပါ)</div>
+          <div class="highlight-item">Camera / GPS / Mic Blocked via HTTP Permissions-Policy</div>
+          <div class="highlight-item">Guest Mode Local Vault: WebCrypto AES-256-GCM</div>
+          <div class="highlight-item">90-Day Account Deletion Grace Period</div>
+        </div>
+      </section>
+
+      <!-- MYANMAR SECTION -->
+      <section id="my" class="lang-section">
+        <div class="lang-header">
+          <h2>မြန်မာဘာသာ (Myanmar)</h2>
+          <a class="pill" href="#en">Switch to English ↓</a>
+        </div>
+
+        <article class="card">
+          <h3>၁။ ခြုံငုံသုံးသပ်ချက်နှင့် ကတိကဝတ်</h3>
+          <p class="card-summary">
+            ငွေစာရင်း (NgweSarYin) သည် သင်၏ ဝင်ငွေ၊ ထွက်ငွေ၊ အကြွေးစာရင်းနှင့် ဘတ်ဂျက်အချက်အလက်များကို သင့်ကိုယ်ပိုင် ပိုင်ဆိုင်မှုအဖြစ် သတ်မှတ်ကာကွယ်ပေးပါသည်။
+          </p>
+          <ul>
+            <li>သင်၏ ကိုယ်ရေးအချက်အလက်နှင့် ငွေစာရင်းမှတ်တမ်းများကို ပြင်ပကုမ္ပဏီများထံ ရောင်းချခြင်း၊ ငှားရမ်းခြင်း သို့မဟုတ် ကြော်ငြာအတွက် မျှဝေခြင်း လုံးဝမပြုလုပ်ပါ။</li>
+            <li>App အတွင်းရှိ Premium ကတ်သည် App ၏ ဝန်ဆောင်မှုအချက်အလက်သာ ဖြစ်ပြီး ပြင်ပကြော်ငြာကွန်ရက် (Third-party Ad Networks / Ad SDK) များ ထည့်သွင်းထားခြင်း မရှိပါ။</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <h3>၂။ စုဆောင်းအသုံးပြုသော အချက်အလက်များ</h3>
+          <p class="card-summary">ဝန်ဆောင်မှု ပေးအပ်ရန်အတွက် လိုအပ်သော အနည်းဆုံး အချက်အလက်များကိုသာ ကိုင်တွယ်ပါသည်။</p>
+          <ul>
+            <li><strong>အကောင့်အချက်အလက် (Sign-in ပြုလုပ်မှသာ):</strong> အီးမေးလ်လိပ်စာ၊ အမည် (Display Name)၊ ပရိုဖိုင်ပုံ URL နှင့် Auth နည်းလမ်း (Google OAuth, Email/Password သို့မဟုတ် Supabase Auth)။</li>
+            <li><strong>သင်ကိုယ်တိုင် ထည့်သွင်းသော ငွေစာရင်းများ:</strong> ဝင်ငွေ/ထွက်ငွေ စာရင်းများ၊ အကြွေးနှင့် ပြန်ဆပ်မှုများ၊ ဘတ်ဂျက်/စုငွေပန်းတိုင်များ၊ ပုံမှန်စာရင်းများ၊ မှတ်ချက်များနှင့် Shared Ledger အချက်အလက်များ။</li>
+            <li><strong>စက်တွင်းစစ်တမ်း:</strong> Random Visitor ID (<code>ngwe_visitor_id</code>) နှင့် <code>Intl.DateTimeFormat().resolvedOptions().timeZone</code> မှတစ်ဆင့် စက်တွင်း၌သာ ခန့်မှန်းသော နိုင်ငံ/မြို့ အချက်အလက်။ Client IP လိပ်စာကို ပြင်ပ Geolocation API များထံ လုံးဝပေးပို့ခြင်း မရှိပါ။</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <h3>၃။ အကောင့်ဝင်ရောက်မှု၊ Passkey နှင့် Session လုံခြုံရေး</h3>
+          <p class="card-summary">ခေတ်မီ Cryptographic စံနှုန်းများဖြင့် အကောင့်နှင့် Session များကို ကာကွယ်ထားပါသည်။</p>
+          <ul>
+            <li>စကားဝှက်များကို <strong>Argon2id</strong> (PostgreSQL backend) သို့မဟုတ် Firebase Auth စနစ်ဖြင့် လုံခြုံစွာ Hash ပြုလုပ်သိမ်းဆည်းပါသည်။</li>
+            <li>Access Token များကို <strong>Ed25519</strong> JWT ဖြင့် Browser RAM အတွင်း၌သာ ထားရှိပါသည် (<code>localStorage</code> တွင် Token မသိမ်းဆည်းပါ)။ Refresh Token များကို <code>HttpOnly; Secure; SameSite=Strict</code> Cookie ဖြင့် Rotate လုပ်ကာ Redis reuse-family detection ဖြင့် ကာကွယ်ထားပါသည်။</li>
+            <li><strong>WebAuthn / FIDO2 Passkeys (Face ID / Touch ID):</strong> သင်၏ ဇီဝလက္ခဏာများသည် စက်ပစ္စည်း OS အတွင်း၌သာ ရှိနေပါသည်။ ဆာဗာသို့ Public Key, Credential ID, Signature Counter နှင့် Label ကိုသာ ပေးပို့သိမ်းဆည်းပါသည်။</li>
+            <li><strong>App PIN Lock (ရွေးချယ်နိုင်သည်):</strong> သင်သတ်မှတ်ထားသော PIN ကို စက်ပစ္စည်းအတွင်း၌သာ စစ်ဆေးအသုံးပြုပါသည်။</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <h3>၄။ သိမ်းဆည်းမှုပုံစံနှင့် Encryption နည်းပညာ</h3>
+          <p class="card-summary">Guest Mode နှင့် Cloud Sync စနစ်နှစ်မျိုးလုံးတွင် Data Isolation နှင့် Encryption များ ထည့်သွင်းထားပါသည်။</p>
+          <ul>
+            <li><strong>Guest Mode:</strong> ဒေတာအားလုံးကို သင့်စက်ပစ္စည်းပေါ် (<code>localStorage</code> နှင့် non-extractable WebCrypto <code>AES-256-GCM</code> IndexedDB vault) တွင်သာ သိမ်းဆည်းပြီး Cloud ဆာဗာသို့ မတင်ပို့ပါ။</li>
+            <li><strong>Cloud Sync Mode:</strong> Google Cloud Firebase Firestore (UID-isolated Security Rules) နှင့် <strong>PostgreSQL 17.6</strong> (<code>FORCE ROW LEVEL SECURITY</code>) Dual-engine စနစ်ဖြင့် သီးသန့်ခွဲခြား သိမ်းဆည်းပါသည်။</li>
+            <li><strong>Cloud Encryption &amp; Integrity:</strong> User PII များကို <code>AES-256-GCM</code> envelope encryption (per-owner DEK + Vault KEK) နှင့် HMAC-SHA256 blind index ဖြင့် ကာကွယ်ထားပြီး ငွေစာရင်းပြောင်းလဲမှုများကို Immutable audit trail / Ed25519 Merkle anchoring ဖြင့် စစ်ဆေးနိုင်ပါသည်။</li>
+            <li><strong>E2EE Backup (ရွေးချယ်နိုင်သည်):</strong> ကိုယ်ပိုင်စကားဝှက်ဖြင့် Backup ထုတ်ယူရာတွင် <code>PBKDF2-SHA256</code> (310,000 iterations) + <code>AES-256-GCM</code> ဖြင့် Encrypt ပြုလုပ်ပေးပါသည်။</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <h3>၅။ စက်ပစ္စည်း ခွင့်ပြုချက်များနှင့် ပြင်ပဝန်ဆောင်မှု ချိတ်ဆက်မှုများ</h3>
+          <p class="card-summary">မလိုအပ်သော Hardware ခွင့်ပြုချက်များကို HTTP Header အဆင့်မှ တားဆီးထားပါသည်။</p>
+          <ul>
+            <li><strong>ပိတ်ပင်ထားသော ခွင့်ပြုချက်များ:</strong> HTTP <code>Permissions-Policy</code> ဖြင့် Camera, Microphone, Geolocation (GPS), Payment API နှင့် USB တို့ကို ပိတ်ထားပါသည် (WebAuthn Passkey ကိုသာ self ခွင့်ပြုထားသည်)။</li>
+            <li><strong>ငွေလဲနှုန်း (FX Rate):</strong> USD/MMK ငွေလဲနှုန်းအတွက် <code>open.er-api.com</code> သို့ ကိုယ်ရေးအချက်အလက်မပါဘဲ Public API ခေါ်ယူပါသည်။</li>
+            <li><strong>Web Push Notifications (သင်ဖွင့်မှသာ):</strong> Push Endpoint နှင့် p256dh/auth Key များကို Notification ပေးပို့ရန်သာ သိမ်းဆည်းပြီး ပိတ်ချိန် သို့မဟုတ် 404/410 တုံ့ပြန်ချိန်တွင် အလိုအလျောက် ဖျက်သိမ်းပါသည်။</li>
+            <li><strong>QR Code နှင့် Hosting:</strong> App Share QR Code အတွက် <code>api.qrserver.com</code> သို့ Public URL ကိုသာ ပေးပို့ပါသည်။ Hosting နှင့် ယေဘုယျ Traffic တိုင်းတာမှုကို Cloudflare Pages / Cloudflare Web Analytics ဖြင့် ဆောင်ရွက်ပါသည်။</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <h3>၆။ မျှဝေသုံးစွဲသော စာရင်းအုပ်စုများ (Shared Ledgers)</h3>
+          <p class="card-summary">Role-based Access Control ဖြင့် အဖွဲ့ဝင်အခွင့်အရေးများကို ထိန်းချုပ်ပါသည်။</p>
+          <ul>
+            <li>ပိုင်ရှင် (Owner) မှ ဖိတ်ကြားထားသော အဖွဲ့ဝင်များ (Editor / Viewer) သာလျှင် သက်ဆိုင်ရာ စာရင်းအချက်အလက်များကို မြင်တွေ့ သို့မဟုတ် ပြင်ဆင်နိုင်ပါသည်။</li>
+            <li>Shared Ledger ပိုင်ရှင်သည် အဖွဲ့ဝင်စီမံခန့်ခွဲခြင်းနှင့် ပိုင်ဆိုင်မှု လွှဲပြောင်းခြင်းတို့ကို ပြုလုပ်နိုင်ပါသည်။</li>
+          </ul>
+        </article>
+
+        <article id="account-deletion-policy" class="card card-danger">
+          <h3>၇။ ဒေတာသိမ်းဆည်းကာလနှင့် အကောင့်ဖျက်သိမ်းခြင်း မူဝါဒ (Account Deletion Policy)</h3>
+          <p class="card-summary">
+            အကောင့်ဖျက်သိမ်းလိုပါက 90 ရက် စောင့်ဆိုင်းကာလ (Grace Period) ဖြင့် ဘေးကင်းစွာ ဆောင်ရွက်ပေးပါသည်။
+          </p>
+          <ul>
+            <li><strong>ကြိုတင်လိုအပ်ချက် (Shared Ledger ပိုင်ဆိုင်မှု):</strong> အခြားအဖွဲ့ဝင်များ ပါဝင်သော Shared Ledger ၏ ပိုင်ရှင်ဖြစ်ပါက အကောင့်မဖျက်မီ ပိုင်ဆိုင်မှုကို လွှဲပြောင်းပေးရန် သို့မဟုတ် Shared Ledger ကို ဖျက်သိမ်းရန် လိုအပ်ပါသည်။</li>
+            <li><strong>ချက်ချင်းပိတ်သိမ်းခြင်းနှင့် 90 ရက် Grace Period:</strong> ဖျက်သိမ်းရန် တောင်းဆိုပြီးသည်နှင့် အကောင့်ကို ချက်ချင်းပိတ်သိမ်းကာ 90 ရက်အတွင်း ပြန်လည်ဝင်ရောက်၍ Restore ပြုလုပ်နိုင်ပါသည်။</li>
+            <li><strong>အပြီးတိုင်ဖျက်သိမ်းခြင်း:</strong> 90 ရက် ကျော်လွန်ပါက ကိုယ်ရေးအချက်အလက်နှင့် ကိုယ်ပိုင်စာရင်းများကို အပြီးတိုင် ဖျက်သိမ်းပြီး Shared Ledger မှတ်တမ်းဟောင်းများရှိ ဖန်တီးသူအမည်ကို "ဖျက်သိမ်းထားသော အသုံးပြုသူ / Deleted User" ဟု အမည်ဖျောက် သိမ်းဆည်းပါသည်။</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <h3>၈။ အသုံးပြုသူ အခွင့်အရေးများနှင့် ဆက်သွယ်ရန်</h3>
+          <p class="card-summary">သင်၏ ဒေတာအပေါ် ထိန်းချုပ်ခွင့် အပြည့်အဝ ရှိပါသည်။</p>
+          <ul>
+            <li>CSV, Excel, JSON သို့မဟုတ် E2EE Encrypted Backup ဖြင့် ဒေတာထုတ်ယူသိမ်းဆည်းခွင့် ရှိပါသည်။</li>
+            <li>အကောင့်အချက်အလက် ပြင်ဆင်ခြင်း၊ Notification ပိတ်ခြင်းနှင့် အကောင့်ဖျက်သိမ်းခြင်းတို့ကို App အတွင်းမှ တိုက်ရိုက်ဆောင်ရွက်နိုင်ပါသည်။</li>
+            <li>ဆက်သွယ်မေးမြန်းရန်: Telegram <a href="https://t.me/ankhsam" target="_blank" rel="noopener noreferrer">@ankhsam</a> သို့မဟုတ် App အတွင်းရှိ Feedback / Account Management မှတစ်ဆင့် ဆက်သွယ်နိုင်ပါသည်။</li>
+          </ul>
+        </article>
+      </section>
+
+      <!-- ENGLISH SECTION -->
+      <section id="en" class="lang-section">
+        <div class="lang-header">
+          <h2>English Version</h2>
+          <a class="pill" href="#my">မြန်မာဘာသာသို့ ↑</a>
+        </div>
+
+        <article class="card">
+          <h3>1. Overview &amp; Privacy Commitment</h3>
+          <p class="card-summary">
+            NgweSarYin treats your income, expense, debt, and budget records as strictly confidential financial data under your control.
+          </p>
+          <ul>
+            <li>We never sell, rent, or monetize your personal information or ledger records with data brokers or advertisers.</li>
+            <li>The in-app Premium card is purely informational for NgweSarYin plans; zero third-party ad networks or behavioral ad tracking SDKs are included.</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <h3>2. Information We Collect &amp; Process</h3>
+          <p class="card-summary">We collect only the minimum data required for Guest Mode or authenticated Cloud Sync.</p>
+          <ul>
+            <li><strong>Account Profile (when signed in):</strong> Email address, display name, profile photo URL, and authentication provider metadata (Google OAuth, Email/Password, or Supabase Auth).</li>
+            <li><strong>Financial Records You Enter:</strong> Income/expense transactions, debts and repayments, budgets, savings goals, recurring schedules, categories, notes, and shared ledger metadata.</li>
+            <li><strong>Privacy-Preserving Analytics:</strong> A random visitor identifier (<code>ngwe_visitor_id</code>) and coarse region inferred locally on-device from <code>Intl.DateTimeFormat().resolvedOptions().timeZone</code>. Your client IP is never forwarded to external IP geolocation APIs.</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <h3>3. Authentication, Passkeys &amp; Session Security</h3>
+          <p class="card-summary">Authentication and sessions are enforced using modern cryptographic primitives.</p>
+          <ul>
+            <li>Passwords are hashed with <strong>Argon2id</strong> on our PostgreSQL backend or managed securely by Firebase Authentication.</li>
+            <li>Access tokens are short-lived <strong>Ed25519</strong> JWTs kept strictly in RAM (never in <code>localStorage</code>), paired with rotating <code>HttpOnly; Secure; SameSite=Strict</code> refresh cookies backed by Redis reuse-family revocation.</li>
+            <li><strong>WebAuthn / FIDO2 Passkeys (Face ID / Touch ID):</strong> Biometric data stays exclusively inside your device OS secure enclave. Servers store only the public key, credential ID, signature counter, and optional label.</li>
+            <li><strong>Optional App PIN Lock:</strong> Stored and verified locally on your device.</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <h3>4. Storage Architecture &amp; Encryption</h3>
+          <p class="card-summary">Strict separation between local-only Guest Mode and tenant-isolated Cloud Sync.</p>
+          <ul>
+            <li><strong>Guest Mode:</strong> All data stays on your device (<code>localStorage</code> and a non-extractable WebCrypto <code>AES-256-GCM</code> IndexedDB vault) and is never uploaded unless you explicitly sign in and import.</li>
+            <li><strong>Signed-In Cloud Sync:</strong> Dual-engine storage across Google Cloud Firebase Firestore (UID-isolated Security Rules) and <strong>PostgreSQL 17.6</strong> with mandatory <code>FORCE ROW LEVEL SECURITY</code>.</li>
+            <li><strong>Cloud Encryption &amp; Integrity:</strong> Account PII (email, display name, photo URL) uses <code>AES-256-GCM</code> envelope encryption (per-owner DEK wrapped by Vault KEK) and HMAC-SHA256 blind indexes, alongside immutable audit logs / Ed25519 Merkle anchoring.</li>
+            <li><strong>Optional E2EE Backups:</strong> User-initiated encrypted backups derive keys using <code>PBKDF2-SHA256</code> (310,000 iterations) and encrypt payloads client-side with <code>AES-256-GCM</code>.</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <h3>5. Device Permissions &amp; External Network Calls</h3>
+          <p class="card-summary">Unnecessary hardware permissions are restricted via HTTP security headers.</p>
+          <ul>
+            <li><strong>Restricted Hardware Permissions:</strong> HTTP <code>Permissions-Policy</code> explicitly blocks camera, microphone, geolocation, payment, and USB access (allowing only first-party WebAuthn Passkeys).</li>
+            <li><strong>Exchange Rates:</strong> Public USD/MMK rates are fetched from <code>open.er-api.com</code> without transmitting user or financial data.</li>
+            <li><strong>Optional Web Push Notifications:</strong> Stored subscription endpoint and ECDH/auth keys are used solely for opt-in alerts and automatically purged on unsubscribe or <code>404</code>/<code>410</code> expiration.</li>
+            <li><strong>Share QR &amp; Hosting:</strong> Share QR generation sends only the public app URL to <code>api.qrserver.com</code>; static hosting and aggregate traffic telemetry run on Cloudflare Pages / Cloudflare Web Analytics.</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <h3>6. Shared Ledgers &amp; Collaboration</h3>
+          <p class="card-summary">Collaborative ledgers enforce role-based access control among invited members.</p>
+          <ul>
+            <li>Only members invited by a shared ledger owner can access entries according to their assigned role (viewer, editor, or owner).</li>
+            <li>Ledger owners control invitations, member removals, and ledger ownership transfers.</li>
+          </ul>
+        </article>
+
+        <article class="card card-danger">
+          <h3>7. Data Retention &amp; Account Deletion Policy</h3>
+          <p class="card-summary">
+            Account deletion enforces a 90-day reversible safety window before permanent erasure.
+          </p>
+          <ul>
+            <li><strong>Shared Ledger Prerequisite:</strong> Owners of shared ledgers with active members must transfer ownership or delete the ledger before deleting their account.</li>
+            <li><strong>Immediate Deactivation &amp; 90-Day Grace Period:</strong> Once requested, access is locked immediately; you may restore your account within 90 days by signing back in or contacting support.</li>
+            <li><strong>Permanent Erasure:</strong> After 90 days, personal ledgers and PII are permanently erased, while historical entries inside other users' shared ledgers are anonymized as "ဖျက်သိမ်းထားသော အသုံးပြုသူ / Deleted User".</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <h3>8. Your Rights &amp; Contact Information</h3>
+          <p class="card-summary">You retain full portability and control over your data.</p>
+          <ul>
+            <li>Export records anytime via CSV, Excel, JSON, or E2EE passphrase-encrypted backups.</li>
+            <li>Manage notification opt-ins, profile metadata, or account deletion inside the app's Account Management panel.</li>
+            <li>Contact for privacy inquiries: Telegram <a href="https://t.me/ankhsam" target="_blank" rel="noopener noreferrer">@ankhsam</a> or the in-app Feedback modal.</li>
+          </ul>
+        </article>
+      </section>
+
+      <footer class="footer">
+        <div>ငွေစာရင်း (NgweSarYin) — Privacy Policy (<code>/privacy</code>)</div>
+        <div>
+          <a href="/">Return to App</a> ·
+          <a href="https://t.me/ankhsam" target="_blank" rel="noopener noreferrer">Telegram @ankhsam</a>
+        </div>
+      </footer>
+    </main>
+  </body>
+</html>

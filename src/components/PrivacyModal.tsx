@@ -1,7 +1,22 @@
 import React from 'react';
-import { X, ShieldCheck, Lock, Cloud, HardDrive, AlertTriangle, FileText, CheckCircle2 } from 'lucide-react';
+import {
+  X,
+  ShieldCheck,
+  Lock,
+  Database,
+  Fingerprint,
+  Globe,
+  Users,
+  Trash2,
+  Mail,
+  ExternalLink,
+  AlertTriangle,
+  FileText,
+  CheckCircle2,
+} from 'lucide-react';
 import { FortuneLogo, LogoStyle } from './FortuneLogo';
 import { ACCOUNT_DELETION_POLICY } from '../data/accountDeletionPolicy';
+import { PRIVACY_POLICY, PrivacyPolicySection } from '../data/privacyPolicy';
 import type { Lang } from '../utils/i18n';
 import { pick } from '../utils/i18nText';
 
@@ -12,6 +27,17 @@ interface PrivacyModalProps {
   logoStyle?: LogoStyle;
 }
 
+const SECTION_ICON_MAP: Record<PrivacyPolicySection['icon'], React.ReactNode> = {
+  shield: <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />,
+  database: <Database className="w-4 h-4 text-sky-600 shrink-0" />,
+  fingerprint: <Fingerprint className="w-4 h-4 text-violet-600 shrink-0" />,
+  lock: <Lock className="w-4 h-4 text-emerald-600 shrink-0" />,
+  globe: <Globe className="w-4 h-4 text-amber-600 shrink-0" />,
+  users: <Users className="w-4 h-4 text-indigo-600 shrink-0" />,
+  trash: <Trash2 className="w-4 h-4 text-rose-600 shrink-0" />,
+  mail: <Mail className="w-4 h-4 text-emerald-600 shrink-0" />,
+};
+
 export const PrivacyModal: React.FC<PrivacyModalProps> = ({
   isOpen,
   onClose,
@@ -20,134 +46,92 @@ export const PrivacyModal: React.FC<PrivacyModalProps> = ({
 }) => {
   if (!isOpen) return null;
 
+  const localePolicy = PRIVACY_POLICY[lang];
+  const deletionPolicy = ACCOUNT_DELETION_POLICY[lang];
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
-      <div className="relative w-full max-w-2xl max-h-[90vh] bg-white rounded-3xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
+    <div
+      className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="privacy-modal-title"
+    >
+      <div className="bg-white rounded-3xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden animate-in zoom-in-95 duration-200">
         {/* Modal Header */}
-        <div className="p-5 sm:p-6 bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white flex items-center justify-between shrink-0">
+        <div className="p-5 sm:p-6 bg-slate-900 text-white flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-2xl bg-white/10 flex items-center justify-center border border-white/20 shrink-0">
-              <FortuneLogo size="sm" style={logoStyle} />
+            <div className="p-2 bg-emerald-500/20 rounded-xl border border-emerald-500/30 shrink-0">
+              <FortuneLogo style={logoStyle} className="w-7 h-7" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-base sm:text-lg font-bold flex items-center gap-2">
-                <ShieldCheck className="w-5 h-5 text-emerald-400" />
-                <span>
-                  {pick('ဒေတာ လုံခြုံရေးနှင့် သီးသန့်မူဝါဒများ', 'Data Privacy Policy & Disclaimer', lang)}
-                </span>
+              <h2 id="privacy-modal-title" className="text-lg sm:text-xl font-bold flex items-center gap-2 truncate">
+                <ShieldCheck className="w-5 h-5 text-emerald-400 shrink-0" />
+                <span className="truncate">{localePolicy.title}</span>
               </h2>
-              <p className="text-xs text-slate-300 font-normal">
-                {pick('ငွေစာရင်း ဒေတာများ လုံခြုံစိတ်ချရမှုဆိုင်ရာ အာမခံချက်နှင့် စည်းကမ်းချက်များ', 'Data security guarantees, terms, and usage disclaimers', lang)}
+              <p className="text-xs text-slate-400 mt-0.5 truncate">
+                {localePolicy.subtitle} · {localePolicy.lastUpdatedLabel}: {PRIVACY_POLICY.lastUpdated}
               </p>
             </div>
           </div>
 
           <button
+            type="button"
             onClick={onClose}
-            className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 hover:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
+            aria-label={pick('ပိတ်ရန်', 'Close', lang)}
+            className="p-2 hover:bg-slate-800 rounded-xl text-slate-400 hover:text-white transition-colors cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Modal Content */}
-        <div className="p-5 sm:p-6 overflow-y-auto overflow-x-hidden space-y-6 text-xs sm:text-sm text-slate-700 leading-relaxed">
-          {/* Intro Banner */}
-          <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200/80 flex items-start gap-3">
-            <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
-            <div className="space-y-1">
-              <h3 className="font-bold text-emerald-900 text-xs sm:text-sm">
-                {pick('သင့်ငွေစာရင်း ဒေတာများသည် ၁၀၀% သီးသန့်ဖြစ်သည်', 'Your financial data is 100% private and secure', lang)}
-              </h3>
-              <p className="text-slate-600 text-xs">
-                {pick('ငွေစာရင်း အက်ပလီကေးရှင်းသည် သုံးစွဲသူများ၏ ကိုယ်ရေးကိုယ်တာနှင့် ဘဏ္ဍာရေး စာရင်းများကို လျှို့ဝှက်ချက်အဖြစ် လုံခြုံစွာ ထိန်းသိမ်းပေးထားပါသည်။', 'NgweSarYin strictly protects user financial confidentiality and does not sell or share personal records.', lang)}
-              </p>
+        {/* Highlights Strip */}
+        <div className="px-5 py-3 bg-emerald-50/80 border-b border-emerald-100 grid grid-cols-1 sm:grid-cols-2 gap-1.5 shrink-0">
+          {localePolicy.highlights.map((item) => (
+            <div key={item} className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-900">
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+              <span>{item}</span>
             </div>
-          </div>
+          ))}
+        </div>
 
-          {/* Section 1: Data Privacy */}
-          <div className="space-y-2">
-            <h4 className="font-bold text-slate-900 text-sm flex items-center gap-2">
-              <Lock className="w-4 h-4 text-emerald-600" />
-              <span>
-                {pick('၁။ ဒေတာ လုံခြုံရေးနှင့် လျှို့ဝှက်ချက် ထိန်းသိမ်းမှု', '1. Data Privacy & Confidentiality', lang)}
-              </span>
-            </h4>
-            <p className="text-slate-600 pl-6">
-              {pick('သင်ထည့်သွင်းထားသော ဝင်ငွေ၊ ထွက်ငွေ၊ ဘတ်ဂျက်နှင့် အကြွေးစာရင်း အချက်အလက်များအားလုံးသည် သင့်ကိုယ်ပိုင် သီးသန့် ဒေတာများဖြစ်ပါသည်။ မည်သည့် တတိယအဖွဲ့အစည်း (Third-party) ထံသို့မျှ ရောင်းချခြင်း၊ လွှဲပြောင်းခြင်း သို့မဟုတ် မျှဝေခြင်း လုံးဝ မပြုလုပ်ပါ။', 'All recorded incomes, expenses, budgets, and debts belong exclusively to you. We never sell, lease, or distribute your personal data to third parties.', lang)}
-            </p>
-          </div>
+        {/* Scrollable Content */}
+        <div className="p-5 sm:p-6 overflow-y-auto space-y-4 text-slate-700 leading-relaxed text-sm">
+          {localePolicy.sections.map((section) => (
+            <section
+              key={section.id}
+              className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2"
+            >
+              <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                {SECTION_ICON_MAP[section.icon]}
+                <span>{section.title}</span>
+              </h3>
+              <p className="text-xs text-slate-600">{section.summary}</p>
+              <ul className="space-y-1.5 text-xs text-slate-700 list-disc pl-5">
+                {section.items.map((bullet) => (
+                  <li key={bullet}>{bullet}</li>
+                ))}
+              </ul>
+            </section>
+          ))}
 
-          {/* Section 2: Google Cloud Encryption */}
-          <div className="space-y-2">
-            <h4 className="font-bold text-slate-900 text-sm flex items-center gap-2">
-              <Cloud className="w-4 h-4 text-sky-600" />
-              <span>
-                {pick('၂။ Google Cloud & Firebase စနစ်ဖြင့် ကာကွယ်ထားမှု', '2. Google Cloud & Firebase Encryption', lang)}
-              </span>
-            </h4>
-            <p className="text-slate-600 pl-6">
-              {pick('Google အကောင့်ဖြင့် Sign In ဝင်ရောက်အသုံးပြုချိန်တွင် ဒေတာများကို Google Cloud Firebase Encrypted Database ပေါ်တွင် လုံခြုံစွာ သိမ်းဆည်းပါသည်။ သင့် Google Account Credentials (UID) ဖြင့် သီးသန့် အကာအကွယ်ပေးထားသဖြင့် သင့်အကောင့်ပိုင်ရှင် ကိုယ်တိုင်မှလွဲ၍ အခြား မည်သူမျှ ကြည့်ရှုနိုင်မည် မဟုတ်ပါ။', 'When logged in with Google, records are encrypted and stored safely on Google Cloud Firebase Firestore. Access is strictly isolated by your Google Authentication ID.', lang)}
-            </p>
-          </div>
-
-          {/* Section 3: Guest Mode Disclaimer */}
-          <div className="space-y-2">
-            <h4 className="font-bold text-slate-900 text-sm flex items-center gap-2">
-              <HardDrive className="w-4 h-4 text-amber-600" />
-              <span>
-                {pick('၃။ Guest Mode (ဧည့်သည်စနစ်) သတိပေးချက်', '3. Guest Mode Notice', lang)}
-              </span>
-            </h4>
-            <p className="text-slate-600 pl-6">
-              {pick('Guest Mode ဖြင့် သုံးစွဲပါက ဒေတာများကို သင့်ဖုန်း/စက်တွင်းရှိ Local Storage ၌သာ သိမ်းဆည်းမည်ဖြစ်ပြီး Cloud ပေါ်သို့ တင်မည် မဟုတ်ပါ။ စက်ပျက်စီးခြင်း သို့မဟုတ် Browser Cache/History ဖျက်လိုက်ပါက ဒေတာများ ဆုံးရှုံးနိုင်သဖြင့် ဒေတာ မပျောက်ပျက်စေရန် Google အကောင့်ဖြင့် ချိတ်ဆက်သုံးစွဲရန် အကြံပြုထားပါသည်။', 'In Guest Mode, data is stored locally in your browser storage and is not synced to Cloud. Browser cache clears may erase local records, so Google Sign-In is recommended for data persistence.', lang)}
-            </p>
-          </div>
-
-          {/* Section 4: Financial Disclaimer */}
-          <div className="space-y-2">
-            <h4 className="font-bold text-slate-900 text-sm flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 text-rose-500" />
-              <span>
-                {pick('၄။ ဘဏ္ဍာရေးဆိုင်ရာ အသိပေးချက် (Financial Disclaimer)', '4. Financial Disclaimer', lang)}
-              </span>
-            </h4>
-            <p className="text-slate-600 pl-6">
-              {pick('ဤအက်ပလီကေးရှင်းသည် သုံးစွဲသူများ၏ ကိုယ်ပိုင် ဘဏ္ဍာရေး စီမံခန့်ခွဲမှုကို အကူအညီပေးရန် ရေးဆွဲထားသော စာရင်းကိုင် Tool တစ်ခု သာဖြစ်ပြီး၊ တရားဝင် ဘဏ်လုပ်ငန်း သို့မဟုတ် အာမခံချက်ပေးထားသော ဘဏ္ဍာရေး အကြံပေး လုပ်ငန်း မဟုတ်ပါကြောင်း သတိပေး အသိပေးအပ်ပါသည်။', 'NgweSarYin is a personal budgeting tool designed to assist with bookkeeping and expense tracking. It is not an official banking institution or licensed investment advice service.', lang)}
-            </p>
-          </div>
-
-          {/* Section 5: Data Ownership & Rights */}
-          <div className="space-y-2">
-            <h4 className="font-bold text-slate-900 text-sm flex items-center gap-2">
-              <FileText className="w-4 h-4 text-purple-600" />
-              <span>
-                {pick('၅။ ဒေတာ စီမံခန့်ခွဲပိုင်ခွင့်နှင့် ဖျက်ဆီးခွင့်', '5. Data Control & Right to Erasure', lang)}
-              </span>
-            </h4>
-            <p className="text-slate-600 pl-6">
-              {pick('သုံးစွဲသူများသည် မိမိတို့၏ စာရင်းဒေတာများကို ပိုင်ဆိုင်ပါသည်။ Premium အဖွဲ့ဝင်များက Excel/JSON အဖြစ် စက်ထဲသို့ Export ထုတ်ယူနိုင်ပြီး မလိုလားပါက "ဒေတာ အားလုံး ဖျက်မည်" ခလုတ်ဖြင့် အပြီးတိုင် ဖျက်ဆီးပစ်နိုင်ပါသည်။', 'Users retain full ownership of their financial records. Premium members can export data in Excel or JSON formats, or permanently delete all data via the Data Management menu.', lang)}
-            </p>
-          </div>
-
-          {/* Section 6: Bilingual Account Deletion Policy */}
-          <div id="account-deletion-policy" className="space-y-3 p-4 rounded-2xl bg-rose-50/70 border border-rose-200/80">
-            <h4 className="font-bold text-rose-950 text-sm flex items-center gap-2">
+          {/* Account Deletion Policy (Grace Period & Retention Rules) */}
+          <div
+            id="account-deletion-policy"
+            className="p-4 rounded-2xl bg-rose-50/70 border border-rose-200 space-y-2.5"
+          >
+            <h3 className="text-sm font-bold text-rose-900 flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
-              <span>{lang === 'my' ? '၆။ ' + ACCOUNT_DELETION_POLICY.my.title : '6. ' + ACCOUNT_DELETION_POLICY.en.title}</span>
-            </h4>
-            <p className="text-xs text-slate-700 leading-relaxed">
-              {ACCOUNT_DELETION_POLICY[lang].intro}
-            </p>
-            <div className="space-y-3">
-              {ACCOUNT_DELETION_POLICY[lang].sections.map((sec) => (
-                <div key={sec.heading} className="space-y-1">
-                  <div className="font-bold text-xs text-slate-900">{sec.heading}</div>
-                  <ul className="list-disc pl-5 space-y-1 text-xs text-slate-600">
-                    {sec.bullets.map((b, idx) => (
-                      <li key={idx}>{b}</li>
-                    ))}
-                  </ul>
+              <span>{deletionPolicy.title}</span>
+            </h3>
+            <p className="text-xs text-rose-800">{deletionPolicy.subtitle}</p>
+            <div className="space-y-2 text-xs text-slate-700">
+              {deletionPolicy.sections.map((sec) => (
+                <div key={sec.heading} className="bg-white/80 rounded-xl p-3 border border-rose-100">
+                  <p className="font-bold text-slate-900 mb-1 flex items-center gap-1.5">
+                    <FileText className="w-3.5 h-3.5 text-rose-500 shrink-0" />
+                    <span>{sec.heading}</span>
+                  </p>
+                  <p className="text-slate-600">{sec.body}</p>
                 </div>
               ))}
             </div>
@@ -155,10 +139,16 @@ export const PrivacyModal: React.FC<PrivacyModalProps> = ({
         </div>
 
         {/* Modal Footer */}
-        <div className="p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between shrink-0">
-          <div className="text-[11px] text-slate-500 font-medium min-w-0">
-            {pick('အမြဲတမ်း လုံခြုံစိတ်ချရသော စာရင်းကိုင် စနစ်', 'Secure & Confidential Bookkeeping System', lang)}
-          </div>
+        <div className="p-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 shrink-0">
+          <a
+            href="/privacy"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 hover:text-emerald-800 hover:underline"
+          >
+            <ExternalLink className="w-3.5 h-3.5" />
+            <span>{pick('အများပြည်သူဆိုင်ရာ မူဝါဒစာမျက်နှာ (/privacy) ဖွင့်ရန်', 'Open Public Privacy Page (/privacy)', lang)}</span>
+          </a>
 
           <button
             type="button"

@@ -41,7 +41,14 @@ import {
   VehicleLinkData,
 } from './types';
 import { DEFAULT_WALLET_PERMISSIONS, getCollaboratorPermissions } from './utils/permissions';
-import { setAmountDisplayMode, type AmountDisplayMode } from './utils/formatters';
+import {
+  setAmountDisplayMode,
+  setSmartNumeralStyle,
+  setSmartUnitMode,
+  type AmountDisplayMode,
+  type SmartNumeralStyle,
+  type SmartUnitMode,
+} from './utils/formatters';
 import { applyAppUpdate, applyUpdateFallback, updateAlreadyAttempted } from './lib/applyAppUpdate';
 import { isReconcileTransaction } from './utils/financialHealth'; // [v7.6.73] Reconcile lines are visible but never counted in the budget badge/modal math; S-32 changes identically so badge and modal agree.
 import { Navbar } from './components/Navbar';
@@ -417,6 +424,34 @@ export default function App() {
   // first mount (e.g. written by another tab before load).
   useEffect(() => {
     setAmountDisplayMode(amountDisplayMode);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const [smartUnitModeRaw, setSmartUnitModeRaw] =
+    usePersistedState<SmartUnitMode>('ngwe_smart_units', 'off',
+      (v): v is SmartUnitMode => v === 'off' || v === 'decimal' || v === 'split');
+  const smartUnitMode: SmartUnitMode =
+    smartUnitModeRaw === 'decimal' || smartUnitModeRaw === 'split' ? smartUnitModeRaw : 'off';
+
+  const [smartNumeralStyleRaw, setSmartNumeralStyleRaw] =
+    usePersistedState<SmartNumeralStyle>('ngwe_smart_numerals', 'latin',
+      (v): v is SmartNumeralStyle => v === 'latin' || v === 'myanmar');
+  const smartNumeralStyle: SmartNumeralStyle =
+    smartNumeralStyleRaw === 'myanmar' ? 'myanmar' : 'latin';
+
+  const handleSetSmartUnitMode = (next: SmartUnitMode) => {
+    setSmartUnitMode(next);
+    setSmartUnitModeRaw(next);
+  };
+
+  const handleSetSmartNumeralStyle = (next: SmartNumeralStyle) => {
+    setSmartNumeralStyle(next);
+    setSmartNumeralStyleRaw(next);
+  };
+
+  useEffect(() => {
+    setSmartUnitMode(smartUnitMode);
+    setSmartNumeralStyle(smartNumeralStyle);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -4289,6 +4324,10 @@ export default function App() {
               onSelectLogoStyle={handleSelectLogoStyle}
               amountDisplayMode={amountDisplayMode}
               onSetAmountDisplayMode={handleSetAmountDisplayMode}
+              smartUnitMode={smartUnitMode}
+              onSetSmartUnitMode={handleSetSmartUnitMode}
+              smartNumeralStyle={smartNumeralStyle}
+              onSetSmartNumeralStyle={handleSetSmartNumeralStyle}
               pinSettings={pinSettings}
               onNavigateTab={setActiveTab}
               onOpenAccountModal={() => setIsAccountModalOpen(true)}

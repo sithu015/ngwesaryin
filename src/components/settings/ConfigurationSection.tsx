@@ -3,7 +3,12 @@ import { Eye, Flame, FolderTree, Sliders, Target, Wallet } from 'lucide-react';
 import { doc, getDoc } from 'firebase/firestore';
 import { useAuth } from '../../context/AuthContext';
 import { db, safeSetDoc } from '../../lib/firebase';
-import { formatMMK, type AmountDisplayMode } from '../../utils/formatters';
+import {
+  formatMMK,
+  type AmountDisplayMode,
+  type SmartNumeralStyle,
+  type SmartUnitMode,
+} from '../../utils/formatters';
 import { parseMyanmarNumber } from '../../utils/myanmarDigits';
 import { safeGetItem, safeSetItem } from '../../utils/storage';
 import { t, type Lang } from '../../utils/i18n';
@@ -14,6 +19,10 @@ interface ConfigurationSectionProps {
   lang: Lang;
   amountDisplayMode: AmountDisplayMode;
   onSetAmountDisplayMode: (mode: AmountDisplayMode) => void;
+  smartUnitMode?: SmartUnitMode;
+  onSetSmartUnitMode?: (mode: SmartUnitMode) => void;
+  smartNumeralStyle?: SmartNumeralStyle;
+  onSetSmartNumeralStyle?: (style: SmartNumeralStyle) => void;
   onNavigateTab: (tab: string) => void;
 }
 
@@ -21,6 +30,10 @@ export const ConfigurationSection: React.FC<ConfigurationSectionProps> = ({
   lang,
   amountDisplayMode,
   onSetAmountDisplayMode,
+  smartUnitMode,
+  onSetSmartUnitMode,
+  smartNumeralStyle,
+  onSetSmartNumeralStyle,
   onNavigateTab,
 }) => {
   const { user } = useAuth();
@@ -107,6 +120,10 @@ export const ConfigurationSection: React.FC<ConfigurationSectionProps> = ({
           lang={lang}
           amountDisplayMode={amountDisplayMode}
           onSetAmountDisplayMode={onSetAmountDisplayMode}
+          smartUnitMode={smartUnitMode}
+          onSetSmartUnitMode={onSetSmartUnitMode}
+          smartNumeralStyle={smartNumeralStyle}
+          onSetSmartNumeralStyle={onSetSmartNumeralStyle}
         />
       </SettingsCardGroup>
 

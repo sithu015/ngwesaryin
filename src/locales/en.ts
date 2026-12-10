@@ -127,7 +127,7 @@ export const enMessages: LocaleMessages = {
     config: {
       title: 'Financial Configuration',
       amountFormatTitle: 'Amount Display Format',
-      amountFormatDesc: 'Choose compact lakh units or full grouped kyat numbers',
+      amountFormatDesc: 'Choose compact units (lakh / 10K / 1K) or full grouped kyat numbers',
       dailyLimitTitle: 'Daily Spending Limit',
       dailyLimitDesc: 'Set your target maximum daily expense in MMK',
       dailyLimitSaved: 'Daily spending limit saved ✓',

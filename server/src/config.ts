@@ -17,6 +17,11 @@ export interface AppConfig {
   ed25519PublicKey: KeyObject;
   ed25519PublicKeyPem: string;
   ed25519KeyId: string;
+  supabaseUrl: string;
+  supabaseJwksUrl: string;
+  supabaseJwtIssuers: string[];
+  supabaseJwtAudience: string;
+  supabaseJwtSecret?: string;
   vapidPublicKey?: string;
   vapidPrivateKey?: string;
   vapidSubject?: string;
@@ -51,6 +56,17 @@ let cachedConfig: AppConfig | null = null;
 export function getConfig(): AppConfig {
   if (cachedConfig) return cachedConfig;
   const { privateKey, publicKey, publicPem } = loadEd25519Keys();
+  const supabaseUrl = (process.env.SUPABASE_URL || 'https://db4me.cc.cd').trim().replace(/\/+$/, '');
+  const supabaseJwksUrl = (
+    process.env.SUPABASE_JWKS_URL || `${supabaseUrl}/auth/v1/.well-known/jwks.json`
+  ).trim();
+  const explicitSupabaseIssuer = (process.env.SUPABASE_JWT_ISSUER || '').trim();
+  const supabaseJwtIssuers = explicitSupabaseIssuer
+    ? explicitSupabaseIssuer
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+    : [supabaseUrl, `${supabaseUrl}/auth/v1`];
   const allowedOrigins = new Set(
     (process.env.ALLOWED_ORIGINS || 'https://dev.ngwesaryin.cc.cd,http://localhost:3000')
       .split(',')
@@ -74,6 +90,11 @@ export function getConfig(): AppConfig {
     ed25519PublicKey: publicKey,
     ed25519PublicKeyPem: publicPem,
     ed25519KeyId: 'ngwe-ed25519-v1',
+    supabaseUrl,
+    supabaseJwksUrl,
+    supabaseJwtIssuers,
+    supabaseJwtAudience: (process.env.SUPABASE_JWT_AUDIENCE || 'authenticated').trim(),
+    supabaseJwtSecret: process.env.SUPABASE_JWT_SECRET?.trim() || undefined,
     vapidPublicKey: process.env.VAPID_PUBLIC_KEY?.trim(),
     vapidPrivateKey: process.env.VAPID_PRIVATE_KEY?.trim(),
     vapidSubject: process.env.VAPID_SUBJECT?.trim(),

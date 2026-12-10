@@ -2,6 +2,37 @@ import { formatCurrency } from './currency';
 import type { Lang } from './i18n';
 import { nameOf, pick, textOf } from './i18nText';
 import { getMonthNames } from './monthLabels';
+import {
+  formatSmartMyanmarAmount,
+  getSmartNumeralStyle,
+  getSmartUnitMode,
+  resetSmartNumeralStyle,
+  resetSmartUnitMode,
+  setSmartNumeralStyle,
+  setSmartUnitMode,
+  SMART_NUMERAL_STYLE_KEY,
+  SMART_UNIT_MODE_KEY,
+  type SmartAmountFormatOptions,
+  type SmartNumeralStyle,
+  type SmartUnitMode,
+  type SmartUnitSubStyle,
+} from './myanmarAmount';
+
+export {
+  formatSmartMyanmarAmount,
+  getSmartNumeralStyle,
+  getSmartUnitMode,
+  resetSmartNumeralStyle,
+  resetSmartUnitMode,
+  setSmartNumeralStyle,
+  setSmartUnitMode,
+  SMART_NUMERAL_STYLE_KEY,
+  SMART_UNIT_MODE_KEY,
+  type SmartAmountFormatOptions,
+  type SmartNumeralStyle,
+  type SmartUnitMode,
+  type SmartUnitSubStyle,
+};
 
 export const formatMMK = (amount: number, useBurmeseNumerals = false): string => {
   const formattedNumber = Math.abs(amount).toLocaleString('en-US');
@@ -144,9 +175,18 @@ export const formatAbsoluteKyats = (amount: number): string => {
 };
 
 export const formatLakhs = (amount: number, lang: Lang = 'my'): string => {
-  return getAmountDisplayMode() === 'kyat'
-    ? formatKyatAmount(amount, lang)
-    : formatLakhAmount(amount, lang);
+  if (getAmountDisplayMode() === 'kyat') {
+    return formatKyatAmount(amount, lang);
+  }
+  const smartMode = getSmartUnitMode();
+  if (smartMode !== 'off') {
+    return formatSmartMyanmarAmount(amount, {
+      lang,
+      subStyle: smartMode,
+      numerals: getSmartNumeralStyle(),
+    });
+  }
+  return formatLakhAmount(amount, lang);
 };
 
 // [v7.6.85] M22 long-form date (spec 4.6, filed patterns, Gregorian

@@ -199,12 +199,12 @@ const STORAGE_SRC = readFileSync(
 
 describe('Settings toggle + wiring — moves cleanly to Settings > Configuration (phase9)', () => {
   it('AmountDisplaySelector carries both options with live examples and SettingsView wires it', () => {
-    expect(AMOUNT_SELECTOR_SRC).toContain('သိန်းဂဏန်း ဖြတ်မယ်');
-    expect(AMOUNT_SELECTOR_SRC).toContain('သိန်းဂဏန်း မဖြတ်ဘူး');
+    expect(AMOUNT_SELECTOR_SRC).toContain('အတိုချုံး ယူနစ်ဖြင့် ပြမယ်');
+    expect(AMOUNT_SELECTOR_SRC).toContain('ကျပ်ဂဏန်း အပြည့်အစုံ ပြမယ်');
     expect(AMOUNT_SELECTOR_SRC).toContain('ဥပမာ: 15.07502 သိန်း');
     expect(AMOUNT_SELECTOR_SRC).toContain('ဥပမာ: 1,507,502 ကျပ်');
-    expect(AMOUNT_SELECTOR_SRC).toContain('Show amounts in lakhs');
-    expect(AMOUNT_SELECTOR_SRC).toContain('Show full kyat amounts');
+    expect(AMOUNT_SELECTOR_SRC).toContain('Compact unit display');
+    expect(AMOUNT_SELECTOR_SRC).toContain('Full kyat numbers');
     expect(AMOUNT_SELECTOR_SRC).toContain('e.g. 15.07502 lakh');
     expect(AMOUNT_SELECTOR_SRC).toContain('e.g. 1,507,502 MMK');
     expect(AMOUNT_SELECTOR_SRC).toContain('onSetAmountDisplayMode');

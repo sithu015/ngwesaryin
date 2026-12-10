@@ -23,6 +23,11 @@ import {
 } from '../db.js';
 import { verifyFirebaseIdToken } from '../auth/firebaseVerify.js';
 import {
+  exchangeSupabaseAccessToken,
+  normalizeSupportedLang,
+  type SupportedLang,
+} from '../auth/supabaseExchange.js';
+import {
   consumeStepUpToken,
   extractClientIp,
   getRefreshCookieName,
@@ -358,40 +363,35 @@ authRoutes.post('/login', async (c) => {
   });
 });
 
-// Exchange Firebase Auth ID Token (Google SSO / Legacy Password) -> Native Ed25519 JWT + HttpOnly Cookie
-authRoutes.post('/exchange-firebase', async (c) => {
-  const ip = extractClientIp(c);
-  const rl = await checkRateLimit(`exchange:${ip}`, 30, 300);
-  if (!rl.allowed) return c.json({ error: 'RATE_LIMITED', retryAfterSeconds: rl.retryAfterSeconds }, 429);
+interface ExternalIdentityExchangeParams {
+  uid: string;
+  email: string;
+  emailVerified: boolean;
+  name?: string;
+  picture?: string;
+  identityProvider: 'google.com' | 'firebase_migrated' | 'supabase';
+  auditAction: string;
+  preferredLang: SupportedLang;
+}
 
-  const body = (await c.req.json().catch(() => null)) as { idToken?: string; preferredLang?: string } | null;
-  const idToken = String(body?.idToken || '').trim();
-  if (!idToken) return c.json({ error: 'MISSING_FIREBASE_ID_TOKEN' }, 400);
-
-  let fbUser;
-  try {
-    fbUser = await verifyFirebaseIdToken(idToken);
-  } catch (err: any) {
-    return c.json({ error: 'INVALID_FIREBASE_TOKEN', message: err?.message }, 401);
-  }
-
+async function exchangeVerifiedExternalIdentity(
+  c: Context,
+  ip: string,
+  identity: ExternalIdentityExchangeParams,
+) {
   const cfg = getConfig();
-  const cleanEmail = fbUser.email.trim().toLowerCase();
+  const cleanEmail = identity.email.trim().toLowerCase();
   const emailBlind = cleanEmail ? deriveBlindIndex(cleanEmail, cfg.blindIndexPepper) : null;
-  const preferredLang =
-    body?.preferredLang && ['my', 'en', 'th', 'zh'].includes(body.preferredLang)
-      ? body.preferredLang
-      : 'my';
 
   const result = await withTenantTx({ serviceBypass: true }, async (client) => {
-    // 1. Lookup by Firebase identity OR direct account id OR blind email index (prevents duplicate splits!)
-    let res = await client.query('SELECT * FROM public.accounts WHERE id = $1', [fbUser.uid]);
+    // 1. Lookup by external identity OR direct account id OR blind email index (prevents duplicate splits)
+    let res = await client.query('SELECT * FROM public.accounts WHERE id = $1', [identity.uid]);
     if (res.rows.length === 0) {
       res = await client.query(
         `SELECT a.* FROM public.accounts a
            JOIN public.user_identities ui ON ui.account_id = a.id
           WHERE ui.provider_subject = $1 LIMIT 1`,
-        [fbUser.uid],
+        [identity.uid],
       );
     }
     if (res.rows.length === 0 && emailBlind) {
@@ -405,7 +405,7 @@ authRoutes.post('/exchange-firebase', async (c) => {
         `INSERT INTO public.accounts (
            id, email_blind_idx, email_verified, preferred_lang, is_admin, plan
          ) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
-        [fbUser.uid, emailBlind, fbUser.emailVerified, preferredLang, isMaster, isMaster ? 'premium' : 'free'],
+        [identity.uid, emailBlind, identity.emailVerified, identity.preferredLang, isMaster, isMaster ? 'premium' : 'free'],
       );
       row = ins.rows[0];
     }
@@ -413,8 +413,8 @@ authRoutes.post('/exchange-firebase', async (c) => {
     const dek = await getOrCreateOwnerDek(client, row.id);
     if (cleanEmail && (!row.email_enc || !row.display_name_enc)) {
       const eEnc = encryptSensitiveText(dek, cleanEmail, true);
-      const nEnc = encryptSensitiveText(dek, fbUser.name || cleanEmail.split('@')[0]);
-      const pEnc = encryptSensitiveText(dek, fbUser.picture || '');
+      const nEnc = encryptSensitiveText(dek, identity.name || cleanEmail.split('@')[0]);
+      const pEnc = encryptSensitiveText(dek, identity.picture || '');
       const upd = await client.query(
         `UPDATE public.accounts
             SET email_enc = COALESCE(email_enc, $2),
@@ -436,17 +436,16 @@ authRoutes.post('/exchange-firebase', async (c) => {
           nEnc.ivTag,
           pEnc.enc,
           pEnc.ivTag,
-          fbUser.emailVerified,
+          identity.emailVerified,
         ],
       );
       row = upd.rows[0];
     }
 
-    const prov = fbUser.signInProvider === 'google.com' ? 'google.com' : 'firebase_migrated';
     await client.query(
       `INSERT INTO public.user_identities (account_id, provider, provider_subject)
        VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`,
-      [row.id, prov, fbUser.uid],
+      [row.id, identity.identityProvider, identity.uid],
     );
     await seedDefaultWalletIfEmpty(client, row.id);
 
@@ -474,7 +473,7 @@ authRoutes.post('/exchange-firebase', async (c) => {
     await appendAuditLog(client, {
       actorId: row.id,
       actorEmail: cleanEmail,
-      action: 'auth_firebase_exchange',
+      action: identity.auditAction,
       targetId: row.id,
       result: 'success',
       ip,
@@ -495,7 +494,7 @@ authRoutes.post('/exchange-firebase', async (c) => {
     c.req.header('user-agent'),
   );
 
-  return c.json({
+  return {
     accessToken: session.accessToken,
     expiresInSeconds: session.expiresInSeconds,
     user: buildAccountResponse(
@@ -505,7 +504,61 @@ authRoutes.post('/exchange-firebase', async (c) => {
       result.providers,
       result.invitedWorkspaces,
     ),
+  };
+}
+
+// Exchange Firebase Auth ID Token (Google SSO / Legacy Password) -> Native Ed25519 JWT + HttpOnly Cookie
+authRoutes.post('/exchange-firebase', async (c) => {
+  const ip = extractClientIp(c);
+  const rl = await checkRateLimit(`exchange:${ip}`, 30, 300);
+  if (!rl.allowed) return c.json({ error: 'RATE_LIMITED', retryAfterSeconds: rl.retryAfterSeconds }, 429);
+
+  const body = (await c.req.json().catch(() => null)) as { idToken?: string; preferredLang?: string } | null;
+  const idToken = String(body?.idToken || '').trim();
+  if (!idToken) return c.json({ error: 'MISSING_FIREBASE_ID_TOKEN' }, 400);
+
+  let fbUser;
+  try {
+    fbUser = await verifyFirebaseIdToken(idToken);
+  } catch (err: any) {
+    return c.json({ error: 'INVALID_FIREBASE_TOKEN', message: err?.message }, 401);
+  }
+
+  const payload = await exchangeVerifiedExternalIdentity(c, ip, {
+    uid: fbUser.uid,
+    email: fbUser.email,
+    emailVerified: fbUser.emailVerified,
+    name: fbUser.name,
+    picture: fbUser.picture,
+    identityProvider: fbUser.signInProvider === 'google.com' ? 'google.com' : 'firebase_migrated',
+    auditAction: 'auth_firebase_exchange',
+    preferredLang: normalizeSupportedLang(body?.preferredLang),
   });
+  return c.json(payload);
+});
+
+// Exchange Supabase Auth JWT (ES256 via JWKS or configured HS256) -> Native Ed25519 JWT + HttpOnly Cookie
+authRoutes.post('/exchange-supabase', async (c) => {
+  const ip = extractClientIp(c);
+  const body = (await c.req.json().catch(() => null)) as {
+    accessToken?: string;
+    token?: string;
+    preferredLang?: string;
+  } | null;
+
+  const outcome = await exchangeSupabaseAccessToken(
+    {
+      ip,
+      accessToken: body?.accessToken,
+      token: body?.token,
+      preferredLang: body?.preferredLang,
+    },
+    {
+      rateLimit: checkRateLimit,
+      exchangeIdentity: (identity) => exchangeVerifiedExternalIdentity(c, ip, identity),
+    },
+  );
+  return c.json(outcome.body, outcome.status);
 });
 
 // Refresh Token Rotation with Reuse Detection

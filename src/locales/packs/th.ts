@@ -123,7 +123,7 @@ export const thMessages: DeepPartial<LocaleMessages> = {
     config: {
       title: 'การตั้งค่าด้านการเงิน',
       amountFormatTitle: 'รูปแบบการแสดงจำนวนเงิน',
-      amountFormatDesc: 'เลือกระหว่างหน่วยแสน (Lakh) หรือตัวเลขจ๊าตเต็มจำนวน',
+      amountFormatDesc: 'เลือกระหว่างหน่วยย่อ (แสน / หมื่น / พัน) หรือตัวเลขจ๊าตเต็มจำนวน',
       dailyLimitTitle: 'วงเงินใช้จ่ายรายวัน',
       dailyLimitDesc: 'กำหนดเป้าหมายรายจ่ายสูงสุดต่อวัน (MMK)',
       dailyLimitSaved: 'บันทึกวงเงินรายวันแล้ว ✓',

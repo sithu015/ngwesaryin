@@ -1,7 +1,11 @@
 import React from 'react';
 import { Palette, Settings, Sliders, Wrench } from 'lucide-react';
 import { PinLockSettings } from '../types';
-import type { AmountDisplayMode } from '../utils/formatters';
+import type {
+  AmountDisplayMode,
+  SmartNumeralStyle,
+  SmartUnitMode,
+} from '../utils/formatters';
 import { t, type Lang } from '../utils/i18n';
 import type { LogoStyle } from './FortuneLogo';
 import { GeneralSettingsSection } from './settings/GeneralSettingsSection';
@@ -22,6 +26,10 @@ interface SettingsViewProps {
   onSelectLogoStyle: (style: LogoStyle) => void;
   amountDisplayMode: AmountDisplayMode;
   onSetAmountDisplayMode: (mode: AmountDisplayMode) => void;
+  smartUnitMode?: SmartUnitMode;
+  onSetSmartUnitMode?: (mode: SmartUnitMode) => void;
+  smartNumeralStyle?: SmartNumeralStyle;
+  onSetSmartNumeralStyle?: (style: SmartNumeralStyle) => void;
   pinSettings?: PinLockSettings;
   onNavigateTab: (tab: string) => void;
   onOpenAccountModal: () => void;
@@ -53,6 +61,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onSelectLogoStyle,
   amountDisplayMode,
   onSetAmountDisplayMode,
+  smartUnitMode,
+  onSetSmartUnitMode,
+  smartNumeralStyle,
+  onSetSmartNumeralStyle,
   pinSettings,
   onNavigateTab,
   onOpenAccountModal,
@@ -144,6 +156,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           lang={lang}
           amountDisplayMode={amountDisplayMode}
           onSetAmountDisplayMode={onSetAmountDisplayMode}
+          smartUnitMode={smartUnitMode}
+          onSetSmartUnitMode={onSetSmartUnitMode}
+          smartNumeralStyle={smartNumeralStyle}
+          onSetSmartNumeralStyle={onSetSmartNumeralStyle}
           onNavigateTab={onNavigateTab}
         />
       )}

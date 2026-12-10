@@ -123,7 +123,7 @@ export const zhMessages: DeepPartial<LocaleMessages> = {
     config: {
       title: '财务规则配置',
       amountFormatTitle: '金额显示格式',
-      amountFormatDesc: '选择十万（Lakh）简写或完整缅元数字',
+      amountFormatDesc: '选择简写单位（十万 / 万 / 千）或完整缅元数字',
       dailyLimitTitle: '每日消费限额',
       dailyLimitDesc: '设置每天的目标最高支出金额 (MMK)',
       dailyLimitSaved: '每日消费限额已保存 ✓',

@@ -87,7 +87,7 @@ CREATE INDEX IF NOT EXISTS idx_accounts_status_deletion
 CREATE TABLE IF NOT EXISTS public.user_identities (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   account_id TEXT NOT NULL REFERENCES public.accounts(id) ON DELETE RESTRICT,
-  provider TEXT NOT NULL CHECK (provider IN ('google.com', 'password', 'passkey', 'firebase_migrated')),
+  provider TEXT NOT NULL CHECK (provider IN ('google.com', 'password', 'passkey', 'firebase_migrated', 'supabase')),
   provider_subject TEXT NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   UNIQUE (provider, provider_subject)

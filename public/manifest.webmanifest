@@ -1,7 +1,7 @@
 {
-  "name": "ငွေစာရင်း - Income, Expense & Debt Manager",
-  "short_name": "ငွေစာရင်း",
-  "description": "ဝင်ငွေ၊ ထွက်ငွေနှင့် အကြွေး (ပေးရန်/ရရန်) စာရင်းများကို စနစ်တကျ မှတ်တမ်းတင်နိုင်သော ဘဏ္ဍာရေး စီမံခန့်ခွဲမှု ဆော့ဖ်ဝဲ",
+  "name": "NgweSarYin (ငွေစာရင်း) — Income, Expense & Debt Manager",
+  "short_name": "NgweSarYin",
+  "description": "Personal and shared finance manager for tracking daily income, expenses, debts, budgets, and wallets.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",

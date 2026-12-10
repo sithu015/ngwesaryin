@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { FortuneLogo, LogoStyle } from './FortuneLogo';
+import { PublicLandingOverview } from './PublicLandingOverview';
 import { getAuthErrorDetails, validateEmailAuthInput } from '../utils/authErrorMapper';
 import { getRuntimeAppUrl } from '../lib/appUrl';
 import {
@@ -96,6 +97,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   const [resetSending, setResetSending] = useState(false);
 
   const isInIframe = typeof window !== 'undefined' && window.self !== window.top;
+  const isPublicHomepage = !allowClose && !isForgotPinMode;
   const appUrl = getRuntimeAppUrl();
   const passkeySupported = isPasskeySupportedOnCurrentHost();
   const isPagesDevHost =
@@ -291,15 +293,28 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   return (
     <div className="min-h-screen bg-[#F8FAFC] flex flex-col justify-between selection:bg-emerald-500 selection:text-white relative px-4 py-5 sm:py-8">
       {/* Top Bar */}
-      <div className="max-w-md w-full mx-auto flex items-center justify-between">
+      <header className={`${isPublicHomepage ? 'max-w-6xl' : 'max-w-md'} w-full mx-auto flex flex-wrap items-center justify-between gap-3 pb-4`}>
         <div className="flex items-center gap-2.5">
           <FortuneLogo size="sm" style={logoStyle} />
-          <span className="font-bold text-base text-slate-900">
-            {pick('ငွေစာရင်း', 'NgweSarYin', lang)}
-          </span>
+          <div>
+            <span className="font-black text-base text-slate-900 tracking-tight">
+              NgweSarYin
+            </span>
+            <span className="ml-1.5 text-xs font-semibold text-emerald-700">
+              (ငွေစာရင်း)
+            </span>
+          </div>
         </div>
 
         <div className="flex items-center gap-2">
+          {isPublicHomepage && (
+            <a
+              href="/privacy"
+              className="px-3 py-2 text-xs font-semibold rounded-lg text-emerald-800 hover:bg-emerald-50 bg-white border border-emerald-200 transition-colors min-h-[36px] inline-flex items-center"
+            >
+              {pick('Privacy Policy', 'Privacy Policy', lang)}
+            </a>
+          )}
           {onToggleLang && (
             <button
               type="button"
@@ -319,10 +334,28 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             </button>
           )}
         </div>
-      </div>
+      </header>
 
-      {/* Main Authentication Card */}
-      <div className="max-w-md w-full mx-auto my-auto py-4">
+      {/* Main Content: Public Overview (no login needed) + Authentication Card */}
+      <div
+        className={
+          isPublicHomepage
+            ? 'max-w-6xl w-full mx-auto my-auto py-2 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start'
+            : 'max-w-md w-full mx-auto my-auto py-4'
+        }
+      >
+        {isPublicHomepage && (
+          <div className="lg:col-span-7">
+            <PublicLandingOverview
+              lang={lang}
+              onContinueAsGuest={hideGuestOption ? undefined : handleGuestContinue}
+              onOpenPrivacy={onOpenPrivacy}
+              onOpenUserGuide={onOpenUserGuide}
+            />
+          </div>
+        )}
+
+        <div id="auth-panel" className={isPublicHomepage ? 'lg:col-span-5 max-w-md w-full mx-auto lg:mx-0 scroll-mt-4' : ''}>
         <div className="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-7 shadow-sm space-y-5">
           {/* Logo & Headline */}
           <div className="text-center">
@@ -330,7 +363,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               <FortuneLogo size="md" style={logoStyle} />
             </div>
             <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-              {pick('ငွေစာရင်းသို့ ဝင်ရောက်ပါ', 'Welcome to NgweSarYin', lang)}
+              {pick('NgweSarYin (ငွေစာရင်း) သို့ ဝင်ရောက်ပါ', 'Welcome to NgweSarYin', lang)}
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 mt-1 font-normal leading-relaxed">
               {pick('ဝင်ငွေ၊ ထွက်ငွေနှင့် အကြွေးစာရင်းများကို စိတ်ချလုံခြုံစွာ စီမံခန့်ခွဲပါ', 'Manage your income, expenses, and debts securely', lang)}
@@ -683,14 +716,15 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             </div>
           </div>
         </div>
+        </div>
       </div>
 
       {/* Footer reassurance */}
-      <div className="max-w-md w-full mx-auto text-center space-y-2 pt-2">
+      <footer className={`${isPublicHomepage ? 'max-w-6xl' : 'max-w-md'} w-full mx-auto text-center space-y-2 pt-4`}>
         <div className="inline-flex items-center gap-1.5 text-[11px] text-slate-500 font-normal">
           <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
           <span>
-            {pick('Google Cloud & Firebase နည်းပညာဖြင့် လုံခြုံစွာ ကာကွယ်ထားပါသည်', 'Encrypted and secured with Google Cloud Firebase', lang)}
+            {pick('NgweSarYin — Google Cloud Firebase နှင့် PostgreSQL တို့ဖြင့် လုံခြုံစွာ ကာကွယ်ထားပါသည်', 'NgweSarYin — Encrypted and secured with Google Cloud Firebase & PostgreSQL', lang)}
           </span>
         </div>
 
@@ -705,17 +739,24 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             </button>
           )}
 
+          <a
+            href="/privacy"
+            className="font-semibold text-emerald-700 hover:text-emerald-900 underline underline-offset-2"
+          >
+            {pick('Privacy Policy (/privacy)', 'Privacy Policy (/privacy)', lang)}
+          </a>
+
           {onOpenPrivacy && (
             <button
               type="button"
               onClick={onOpenPrivacy}
               className="font-semibold text-slate-500 hover:text-emerald-700 underline decoration-slate-300 underline-offset-2 transition-colors cursor-pointer"
             >
-              {pick('ဒေတာ လုံခြုံရေးနှင့် သီးသန့်မူဝါဒ', 'Privacy Policy & Disclaimer', lang)}
+              {pick('ဒေတာ လုံခြုံရေးနှင့် သီးသန့်မူဝါဒ', 'Privacy Summary Modal', lang)}
             </button>
           )}
         </div>
-      </div>
+      </footer>
     </div>
   );
 };

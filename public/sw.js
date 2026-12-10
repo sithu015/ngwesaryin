@@ -34,6 +34,7 @@
 // [phase13] Smart Myanmar unit hierarchy (သိန်း > သောင်း > ထောင် > ကျပ်) & Supabase ES256 JWKS auth exchange.
 // [phase13.1] Deduplicate mobile Quick Access vs bottom floating bar Budget shortcut.
 // [phase13.2] Bypass Service Worker interception for standalone /privacy page.
+// [phase13.3] Public OAuth landing homepage & unified NgweSarYin branding.
 const APP_VERSION = 'v7.6.85';
 const CACHE_NAME = 'ngwesaryin-live-' + APP_VERSION;
 // [v7.6.34] ATOMIC GENERATIONS — bump CACHE_NAME on EVERY release.

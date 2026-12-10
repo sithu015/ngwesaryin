@@ -647,16 +647,28 @@ export const Dashboard: React.FC<DashboardProps> = ({
             </span>
           </button>
 
-          {/* 2. Budget */}
-          <button type="button" onClick={() => onSelectTab('budget')}
-            className="flex flex-col items-center gap-1 px-1 py-1.5 rounded-xl bg-slate-50/90 hover:bg-[#EAF0EC]/70 border border-slate-200/80 transition-all active:scale-95 cursor-pointer">
-            <div className="w-7 h-7 rounded-full bg-[#EAF0EC] text-[#059669] flex items-center justify-center">
-              <JadeNavIcon name="budget" className="w-3.5 h-3.5" />
-            </div>
-            <span className="text-[10px] font-bold text-slate-700 leading-relaxed text-center">
-              {t('nav.budget', lang)}
-            </span>
-          </button>
+          {/* 2. Budget when Shops holds the bottom bar slot, else Categories (avoid duplicating bottom-bar Budget) */}
+          {powerModules.shops ? (
+            <button type="button" onClick={() => onSelectTab('budget')}
+              className="flex flex-col items-center gap-1 px-1 py-1.5 rounded-xl bg-slate-50/90 hover:bg-[#EAF0EC]/70 border border-slate-200/80 transition-all active:scale-95 cursor-pointer">
+              <div className="w-7 h-7 rounded-full bg-[#EAF0EC] text-[#059669] flex items-center justify-center">
+                <JadeNavIcon name="budget" className="w-3.5 h-3.5" />
+              </div>
+              <span className="text-[10px] font-bold text-slate-700 leading-relaxed text-center">
+                {t('nav.budget', lang)}
+              </span>
+            </button>
+          ) : (
+            <button type="button" onClick={() => onSelectTab('categories')}
+              className="flex flex-col items-center gap-1 px-1 py-1.5 rounded-xl bg-slate-50/90 hover:bg-[#EAF0EC]/70 border border-slate-200/80 transition-all active:scale-95 cursor-pointer">
+              <div className="w-7 h-7 rounded-full bg-[#EAF0EC] text-[#059669] flex items-center justify-center">
+                <JadeNavIcon name="categories" className="w-3.5 h-3.5" />
+              </div>
+              <span className="text-[10px] font-bold text-slate-700 leading-relaxed text-center">
+                {t('nav.categories', lang)}
+              </span>
+            </button>
+          )}
 
           {/* 3. Wallets */}
           <button type="button" onClick={() => onSelectTab('wallets')}

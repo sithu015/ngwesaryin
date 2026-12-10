@@ -32,6 +32,7 @@
 // [phase12] Jade Reserve color concept, fixed FortuneLogo SVG gradients & lively Duotone SVG icon suite.
 // [phase12.1] Jade Reserve Dark Mode arbitrary-hex contrast fixes & Navbar logo dropdown overflow fix.
 // [phase13] Smart Myanmar unit hierarchy (သိန်း > သောင်း > ထောင် > ကျပ်) & Supabase ES256 JWKS auth exchange.
+// [phase13.1] Deduplicate mobile Quick Access vs bottom floating bar Budget shortcut.
 const APP_VERSION = 'v7.6.85';
 const CACHE_NAME = 'ngwesaryin-live-' + APP_VERSION;
 // [v7.6.34] ATOMIC GENERATIONS — bump CACHE_NAME on EVERY release.

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import {
   ArrowDownLeft, ArrowUpRight, HandCoins, AlertCircle,
   Calendar, ChevronRight, ChevronDown, RefreshCw,
-  Eye, EyeOff, HelpCircle, Users, Coins, AlertTriangle, X,
+  Eye, EyeOff, HelpCircle, Users, Coins, AlertTriangle, X, Copy, Clock3,
 } from 'lucide-react';
 import {
   JadeNavIcon,
@@ -12,9 +12,9 @@ import {
   JadeTrophyEmblem,
   JadeWalletIcon,
 } from './icons/JadeReserveIcons';
-import { BudgetConfig, Category, Debt, FuelLog, PlanType, Transaction, Wallet as WalletType } from '../types';
+import { BudgetConfig, Category, Debt, FuelLog, PlanType, Transaction, VehicleMaintenance, Wallet as WalletType } from '../types';
 import { formatMMK, formatLakhs, formatShortDate, isOverdue, getAmountDisplayMode } from '../utils/formatters';
-import { convertToMMK, getCurrencyInfo } from '../utils/currency';
+import { convertToMMK, formatCurrency, getCurrencyInfo } from '../utils/currency';
 import { CategoryIcon } from './CategoryIcon';
 import { MultiWalletSelector } from './MultiWalletSelector';
 import { SmartCalendarCard } from './SmartCalendarCard';
@@ -30,6 +30,9 @@ import { FirstStepsOnboardingCard } from './help/FirstStepsOnboardingCard';
 import { t, type Lang } from '../utils/i18n';
 import { nameOf, pick, pickTpl, textOf } from '../utils/i18nText';
 import { getMonthNames, getWeekdayNames } from '../utils/monthLabels';
+import { useExchangeRateSnapshot } from '../hooks/useExchangeRateSnapshot';
+import { FxRateNotice } from './FxRateNotice';
+import { canDuplicateTransaction } from '../utils/transactionDuplicate';
 
 interface DashboardProps {
   transactions: Transaction[];
@@ -40,11 +43,14 @@ interface DashboardProps {
   // [v7.6.20] Fuel logs for the Smart Calendar day detail (optional:
   // absent keeps the pre-7.6.20 detail lines).
   fuelLogs?: FuelLog[];
+  maintenanceLogs?: VehicleMaintenance[];
   plan: PlanType;
   lang: Lang;
   onAddTransaction: (type: 'income' | 'expense') => void;
   onAddDebt: () => void;
   onSelectTab: (tab: string) => void;
+  onOpenTransaction?: (transaction: Transaction) => void;
+  onDuplicateTransaction?: (transaction: Transaction) => void;
   onOpenUpgrade: () => void;
   // [v7.6.69] ONE global wallet pick held by App: the Hero reads
   // and writes the same triple every view uses. A pick here is
@@ -71,12 +77,15 @@ type TimeFilterOption = 'all' | 'this_month' | 'last_month' | 'this_week' | 'las
 export const Dashboard: React.FC<DashboardProps> = ({
   transactions, debts, wallets, categories, plan,
   fuelLogs,
+  maintenanceLogs = [],
   lang,
   onAddTransaction, onAddDebt, onSelectTab, onOpenUpgrade,
+  onOpenTransaction, onDuplicateTransaction,
   selectedWalletId, selectedWalletIds, hasExplicitWalletSelection,
   onChangeSelectedWalletIds, onExplicitSelection,
 }) => {
   const { user, isSyncing, syncDataToCloud, invitedWorkspaces, sharedWalletScopeOverrides: ctxScopeOverrides } = useAuth();
+  const ratesSnapshot = useExchangeRateSnapshot();
   // [v7.5.56] Scope overrides come from AuthContext (loaded from the
   // viewer's own user doc by the context). Absent, the wallet's own
   // includeInTotals applies.
@@ -397,6 +406,13 @@ export const Dashboard: React.FC<DashboardProps> = ({
     .sort((a, b) => (a.dueDate || '').localeCompare(b.dueDate || ''))
     .slice(0, 3);
 
+  const recentTransactions = useMemo(
+    () => [...scopedTransactions]
+      .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt || b.id.localeCompare(a.id))
+      .slice(0, 5),
+    [scopedTransactions],
+  );
+
   // [v7.5.55] Hardcoded Myanmar/English names: some phone browsers lack the
   // Intl 'my-MM' locale and fall back to English.
   const daysMy = ['တနင်္ဂနွေ', 'တနင်္လာ', 'အင်္ဂါ', 'ဗုဒ္ဓဟူး', 'ကြာသပတေး', 'သောကြာ', 'စနေ'];
@@ -458,6 +474,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
           />
         </div>
       </div>
+
+      <FxRateNotice wallets={scopedWallets} snapshot={ratesSnapshot} lang={lang} />
 
       {/* Desktop Adaptive 2-Column Workspace (1-column stack on Mobile/Portrait Tablet) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 lg:gap-5 items-start">
@@ -731,6 +749,71 @@ export const Dashboard: React.FC<DashboardProps> = ({
       </div>
       <div className="lg:col-span-5 space-y-2.5 min-w-0">
 
+      {/* RECENT TRANSACTIONS — short home list; full records stay one tap away. */}
+      <section className="bg-white rounded-2xl border border-slate-200 p-3" aria-labelledby="dashboard-recent-transactions-title">
+        <div className="flex items-center justify-between gap-2 mb-1.5">
+          <h3 id="dashboard-recent-transactions-title" className="font-bold text-sm text-slate-900 flex items-center gap-1.5">
+            <Clock3 className="w-4 h-4 text-emerald-700" />
+            {pick('နောက်ဆုံးမှတ်တမ်းများ', 'Recent transactions', lang)}
+          </h3>
+          <button type="button" onClick={() => onSelectTab('transactions')} className="text-xs font-semibold text-emerald-700 hover:underline cursor-pointer">
+            {pick('အားလုံး', 'See all', lang)}
+          </button>
+        </div>
+        {recentTransactions.length === 0 ? (
+          <p className="py-3 text-center text-xs text-slate-500">
+            {pick('မှတ်တမ်း မရှိသေးပါ', 'No transactions yet', lang)}
+          </p>
+        ) : (
+          <div className="divide-y divide-slate-100">
+            {recentTransactions.map((transaction) => {
+              const category = catMap.get(transaction.category);
+              const subCategory = category?.subCategories?.find((sub) => sub.id === transaction.subCategoryId);
+              const wallet = wallets.find((item) => isWalletMatch(item, transaction.walletId));
+              const title = subCategory ? nameOf(subCategory, lang) : category ? nameOf(category, lang) : transaction.note || pick('မှတ်တမ်း', 'Transaction', lang);
+              const currency = wallet?.currency || 'MMK';
+              const amountLabel = currency === 'MMK' ? formatLakhs(transaction.amount, lang) : formatCurrency(transaction.amount, currency);
+              const hasVehicleLink = !!maintenanceLogs.some((log) => log.transactionId === transaction.id) || !!fuelLogs?.some((log) => log.transactionId === transaction.id);
+              const canDuplicate = canDuplicateTransaction(transaction, hasVehicleLink);
+              return (
+                <div key={transaction.id} className="flex items-center gap-1.5 py-2">
+                  <button
+                    type="button"
+                    onClick={() => onOpenTransaction?.(transaction)}
+                    className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-lg text-left hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                    aria-label={pickTpl('{0}၊ {1} ရက်စွဲ အသေးစိတ်ကြည့်ရန်', 'View {0}, dated {1}', lang, title, formatShortDate(transaction.date))}
+                  >
+                    <span className="flex min-w-0 items-center gap-2">
+                      <CategoryIcon name={category?.icon || 'Circle'} className="h-4 w-4 shrink-0 text-slate-500" />
+                      <span className="min-w-0">
+                        <span className="block truncate text-xs font-semibold text-slate-800">{title}</span>
+                        <span className="block truncate text-[10px] text-slate-500">
+                          {formatShortDate(transaction.date)}{wallet ? ` · ${nameOf(wallet, lang) || wallet.name}` : ''}
+                        </span>
+                      </span>
+                    </span>
+                    <span className={`shrink-0 text-xs font-bold tabular-nums ${transaction.type === 'income' ? 'text-emerald-700' : 'text-slate-800'}`}>
+                      {transaction.type === 'income' ? '+' : '−'}{amountLabel}
+                    </span>
+                  </button>
+                  {canDuplicate && onDuplicateTransaction && (
+                    <button
+                      type="button"
+                      onClick={() => onDuplicateTransaction(transaction)}
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-emerald-50 hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                      aria-label={pickTpl('{0} ကို ထပ်မံမှတ်တမ်းတင်ရန်', 'Duplicate {0}', lang, title)}
+                      title={pick('ပုံစံတူကူးမည်', 'Duplicate', lang)}
+                    >
+                      <Copy className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
       {/* SMART CALENDAR — [v7.5.55] scoped transactions/wallets so the
           calendar respects the same wallet scope as the rest of Dashboard. */}
       <SmartCalendarCard
@@ -946,7 +1029,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
       {/* [v7.5.60 S14] Inline toast (replaces native alert()). */}
       {toastMessage && (
-        <Toast message={toastMessage} onClose={() => setToastMessage(null)} />
+        <Toast message={toastMessage} dismissLabel={pick('ပိတ်မည်', 'Dismiss', lang)} onClose={() => setToastMessage(null)} />
       )}
 
     </div>

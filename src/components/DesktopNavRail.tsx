@@ -16,6 +16,7 @@ import { getLocaleMeta, t, type Lang } from '../utils/i18n';
 import { pick } from '../utils/i18nText';
 import { helpTopicForTab, usePreferences } from '../context/PreferencesContext';
 import { JadeNavIcon } from './icons/JadeReserveIcons';
+import { NAVIGATION_REGISTRY, type NavigationGroup } from '../data/navigationRegistry';
 
 interface DesktopNavRailProps {
   activeTab: string;
@@ -56,47 +57,26 @@ export const DesktopNavRail: React.FC<DesktopNavRailProps> = ({
     openTutorial,
   } = usePreferences();
 
-  const coreItems = [
-    { id: 'dashboard', label: t('nav.home', lang) },
-    { id: 'transactions', label: t('nav.records', lang), count: counts.transactions },
-    { id: 'budget', label: t('nav.budget', lang) },
-    { id: 'reports', label: t('nav.reports', lang) },
-    { id: 'wallets', label: t('nav.wallets', lang), count: counts.wallets },
-    { id: 'debts', label: t('nav.debts', lang), count: counts.debts },
-    {
-      id: 'badges',
-      label: t('nav.badges', lang),
-      badgeText:
-        counts.badgesTotal !== undefined
-          ? `${counts.badgesUnlocked ?? 0}/${counts.badgesTotal}`
-          : undefined,
-    },
-  ];
-
-  const setupItems = [
-    { id: 'categories', label: t('nav.categories', lang) },
-    { id: 'data_management', label: t('nav.backupAndData', lang) },
-    { id: 'settings', label: t('nav.settings', lang) },
-    { id: 'education', label: t('nav.learn', lang) },
-    { id: 'feedback', label: t('nav.feedback', lang) },
-    { id: 'plans', label: t('nav.plans', lang) },
-  ];
-
-  const optionalItems = [
-    ...(powerModules.vehicles
-      ? [{ id: 'vehicles', label: t('nav.vehicles', lang), count: counts.vehicles }]
-      : []),
-    ...(powerModules.shops
-      ? [
-          {
-            id: 'shops',
-            label: t('nav.shops', lang),
-            alertCount: shopReminderCount,
-          },
-          { id: 'compare', label: t('nav.compare', lang) },
-        ]
-      : []),
-  ];
+  const resolveItem = (item: (typeof NAVIGATION_REGISTRY)[number]) => ({
+    id: item.id,
+    label: t(item.labelKey, lang),
+    count: item.count === 'transactions' ? counts.transactions
+      : item.count === 'wallets' ? counts.wallets
+        : item.count === 'debts' ? counts.debts
+          : item.count === 'vehicles' ? counts.vehicles
+            : undefined,
+    badgeText: item.id === 'badges' && counts.badgesTotal !== undefined
+      ? `${counts.badgesUnlocked ?? 0}/${counts.badgesTotal}`
+      : undefined,
+    alertCount: item.count === 'shopReminders' ? shopReminderCount : undefined,
+  });
+  const byGroup = (group: NavigationGroup) =>
+    NAVIGATION_REGISTRY.filter((item) => item.group === group).map(resolveItem);
+  const coreItems = byGroup('daily');
+  const setupItems = byGroup('setup');
+  const optionalItems = NAVIGATION_REGISTRY
+    .filter((item) => (item.group === 'vehicles' && powerModules.vehicles) || (item.group === 'shops' && powerModules.shops))
+    .map(resolveItem);
 
   const isTabActive = (id: string) => {
     if (id === 'reports' && (activeTab === 'analytics' || activeTab === 'reports')) return true;

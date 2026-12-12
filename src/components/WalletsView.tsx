@@ -10,13 +10,8 @@ import {
   convertToMMK,
 } from '../utils/currency';
 import { getSharedWalletDocId } from '../lib/sharedWalletService';
-import {
-  bootstrapExchangeRates,
-  subscribeRates,
-  getRateSnapshot,
-  refreshExchangeRates,
-  type RateSnapshot,
-} from '../lib/exchangeRates';
+import { refreshExchangeRates } from '../lib/exchangeRates';
+import { useExchangeRateSnapshot } from '../hooks/useExchangeRateSnapshot';
 import { getCollaboratorPermissions, DEFAULT_WALLET_PERMISSIONS } from '../utils/permissions';
 import { isWalletMatch, effectiveIncludeInTotals, isSharedWallet } from '../utils/walletBalance';
 import { balanceToneClassLight } from '../utils/balanceTone'; // [v7.6.75 PENDING-A] Light-surface tone for the white card balance.
@@ -29,6 +24,7 @@ import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
 import type { Lang } from '../utils/i18n';
 import { nameOf, pick, pickTpl } from '../utils/i18nText';
+import { FxRateNotice } from './FxRateNotice';
 
 interface WalletsViewProps {
   wallets: Wallet[];
@@ -111,14 +107,8 @@ export const WalletsView: React.FC<WalletsViewProps> = ({
   const [calcCustomRate, setCalcCustomRate] = useState<string>('');
 
   // [v7.5.0] Live exchange rate snapshot (from exchangeRates service).
-  const [ratesSnapshot, setRatesSnapshot] = useState<RateSnapshot>(getRateSnapshot());
+  const ratesSnapshot = useExchangeRateSnapshot();
   const [isRefreshingRates, setIsRefreshingRates] = useState(false);
-
-  useEffect(() => {
-    bootstrapExchangeRates();
-    const unsub = subscribeRates((snap) => setRatesSnapshot(snap));
-    return () => { unsub(); };
-  }, []);
 
   // Transfer form states
   const [transferFrom, setTransferFrom] = useState(wallets[0]?.id || '');
@@ -534,6 +524,17 @@ export const WalletsView: React.FC<WalletsViewProps> = ({
           </button>
         </div>
       </div>
+
+      <FxRateNotice
+        wallets={displayedWallets}
+        snapshot={ratesSnapshot}
+        lang={lang}
+        refreshing={isRefreshingRates}
+        onRefresh={async () => {
+          setIsRefreshingRates(true);
+          try { await refreshExchangeRates(true); } finally { setIsRefreshingRates(false); }
+        }}
+      />
 
       {isAtLimit && (
         <div className="p-4 rounded-xl bg-amber-50 border border-amber-300 flex items-center justify-between gap-3">

@@ -8,6 +8,7 @@ import { isReconcileTransaction } from '../utils/financialHealth'; // [v7.6.73] 
 import { getSplitAttribution, splitAmountMatching } from '../utils/transactionSplits';
 import { budgetPeriodWindow, carryOverAmount, normalizeBudgetPeriod } from '../utils/budgetCarryOver';
 import { getLocalDateString } from '../utils/dateUtils';
+import { getMonthlyBudgetPace } from '../utils/budgetPace';
 import type { Lang } from '../utils/i18n';
 import { nameOf, pick, pickTpl } from '../utils/i18nText';
 import { getMonthNames } from '../utils/monthLabels';
@@ -32,6 +33,7 @@ export const CurrentMonthBudgetSummaryCard: React.FC<CurrentMonthBudgetSummaryCa
   const currentYear = now.getFullYear();
   const currentMonth = String(now.getMonth() + 1).padStart(2, '0');
   const currentYearMonth = `${currentYear}-${currentMonth}`;
+  const todayString = getLocalDateString();
 
   const catMap = new Map<string, Category>();
   categories.forEach((c) => catMap.set(c.id, c));
@@ -238,6 +240,9 @@ export const CurrentMonthBudgetSummaryCard: React.FC<CurrentMonthBudgetSummaryCa
       <div className="space-y-3 pt-1">
         {budgetRows.map(({ budget: b, isGeneral, budgetCatIds, isMulti, spent: actual, limitMMK: budgeted, percent, isOver, isNear, noIncomeBase }) => {
           const cat = isGeneral ? undefined : catMap.get(b.categoryId);
+          const pace = normalizeBudgetPeriod(b.period) === 'monthly'
+            ? getMonthlyBudgetPace(actual, budgeted, currentYearMonth, todayString)
+            : null;
           // [v7.5.74] Multi-category budget: show the grouped category
           // names joined, so the row reads as one grouped budget.
           const displayName = isGeneral
@@ -284,7 +289,7 @@ export const CurrentMonthBudgetSummaryCard: React.FC<CurrentMonthBudgetSummaryCa
               </div>
 
               {/* Progress bar per category */}
-              <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
+              <div className="relative h-2 rounded-full bg-slate-100">
                 <div
                   className={`h-full rounded-full transition-all duration-500 ${
                     percent === null || percent > 100
@@ -295,7 +300,23 @@ export const CurrentMonthBudgetSummaryCard: React.FC<CurrentMonthBudgetSummaryCa
                   }`}
                   style={{ width: `${percent === null ? 100 : Math.min(100, percent)}%` }}
                 />
+                {pace && (
+                  <span
+                    aria-label={pickTpl('ယနေ့အထိ မျှော်မှန်းအသုံးစရိတ် {0}%', 'Expected spending pace through today: {0}%', lang, Math.round(pace.expectedPercent))}
+                    title={pickTpl('ယနေ့အထိ မျှော်မှန်းအသုံးစရိတ် {0}%', 'Expected by today: {0}%', lang, Math.round(pace.expectedPercent))}
+                    className="absolute z-10 top-[-2px] h-3 w-0.5 -translate-x-1/2 rounded-full bg-slate-900 ring-1 ring-white"
+                    style={{ left: `${pace.expectedPercent}%` }}
+                  />
+                )}
               </div>
+              {pace && (
+                <div className="flex flex-wrap items-center justify-between gap-x-2 text-[10px] leading-4">
+                  <span className="text-slate-500">{pickTpl('ယနေ့အထိ မျှော်မှန်းအသုံးစရိတ် {0}%', 'Expected by today: {0}%', lang, Math.round(pace.expectedPercent))}</span>
+                  <span className={pace.isAheadOfPace ? 'font-semibold text-amber-700' : 'font-medium text-emerald-700'}>
+                    {pace.isAheadOfPace ? pick('အသုံးစရိတ်နှုန်း မြန်နေသည်', 'Spending ahead of pace', lang) : pick('အသုံးစရိတ် အရှိန်ထိန်းနိုင်သည်', 'On or below pace', lang)}
+                  </span>
+                </div>
+              )}
             </div>
           );
         })}

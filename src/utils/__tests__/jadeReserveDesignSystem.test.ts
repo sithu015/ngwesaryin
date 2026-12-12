@@ -123,7 +123,9 @@ describe('Jade Reserve shell, Dashboard & views integration (phase12)', () => {
     expect(BADGES_VIEW).not.toContain('{badge.def.emoji}');
     expect(BADGES_VIEW).not.toContain('bg-indigo-400');
 
-    expect(ANALYTICS_VIEW).toContain("bg-[#0B2620] text-white shadow-sm");
+    // Reports/Budget/Compare selection is owned by the shared top-level
+    // navigation now, so AnalyticsView no longer renders a duplicate bar.
+    expect(ANALYTICS_VIEW).not.toContain("bg-[#0B2620] text-white shadow-sm");
 
     expect(WALLETS_VIEW).toContain('<JadeWalletIcon');
     expect(WALLETS_VIEW).toContain('<JadeEmptyStateArt variant="wallets"');

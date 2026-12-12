@@ -7,7 +7,7 @@
 // in this file.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { nextTransactionsAfterDelete } from '../transactionDelete';
+import { nextTransactionsAfterDelete, removeDeletedIds } from '../transactionDelete';
 import type { Transaction } from '../../types';
 
 const tx = (id: string, pairId?: string): Transaction =>
@@ -59,13 +59,27 @@ describe('nextTransactionsAfterDelete', () => {
   });
 });
 
+describe('removeDeletedIds', () => {
+  it('merges one batch into the latest list while preserving concurrent additions', () => {
+    const latest = [tx('A'), tx('B'), tx('new')];
+    expect(removeDeletedIds(latest, new Set(['A', 'B'])).map((item) => item.id)).toEqual(['new']);
+  });
+
+  it('does not remove records outside this batch even if another batch is deleting them', () => {
+    const latest = [tx('A'), tx('B'), tx('C')];
+    expect(removeDeletedIds(latest, new Set(['A'])).map((item) => item.id)).toEqual(['B', 'C']);
+  });
+});
+
 describe('bulk delete wiring', () => {
   it('the hook threads the current lists through the bulk loop', () => {
     expect(HOOK_SRC).toContain('handleBulkDeleteTransactions');
-    expect(HOOK_SRC).toContain('deleteOneTransaction(id, txs, fuels, maints, tires');
+    expect(HOOK_SRC).toContain('deleteOneTransaction(id, txs, fuels, maints, tires, { suppressToast: bulk })');
     expect(HOOK_SRC).toContain('txs = res.transactions;');
     expect(HOOK_SRC).toContain('nextTransactionsAfterDelete(txList, id)');
-    expect(HOOK_SRC).toContain('{ suppressToast: true }');
+    expect(HOOK_SRC).toContain('scheduleDeleteBatch(ids, true)');
+    expect(HOOK_SRC).toContain('showUndoToast(message, cancelDelete, 5800)');
+    expect(HOOK_SRC).toContain('}, 6000);');
   });
 
   it('single delete keeps every side effect in the shared core', () => {

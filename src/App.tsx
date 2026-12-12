@@ -96,6 +96,7 @@ import { getMaintenanceAlerts } from './utils/vehicleAnalytics';
 import { getExpiryReminders } from './utils/expiryReminders';
 import { getInsuranceReminders } from './utils/vehicleInsurance';
 import type { CsvImportRow } from './utils/csvImport';
+import { recordExportHistory } from './utils/exportHistory';
 // [v7.6.08] Anomaly alerts — same helper and ids as NotificationModal.
 import { getAnomalyAlerts } from './utils/anomalyAlerts';
 // [v7.6.64 repair] The bell badge reads the same in-app-alerts
@@ -606,6 +607,7 @@ export default function App() {
   const globalSingleWalletId = getSingleSelectedWalletId(globalWalletIds, globalWalletId) ?? undefined;
   const [txModalInitialModel, setTxModalInitialModel] = useState<'general' | 'fuel' | 'vehicle_service'>('general');
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
+  const [duplicatingTransaction, setDuplicatingTransaction] = useState<Transaction | null>(null);
   // [v7.6.11] View-first: the read-only record view opened from a
   // search hit (the list opens its own instance in TransactionsView).
   const [viewingTransaction, setViewingTransaction] = useState<Transaction | null>(null);
@@ -799,6 +801,14 @@ export default function App() {
   // [v7.5.60 G-N3] Toast type travels with the message so errors
   // don't render with a green success check.
   const [toastType, setToastType] = useState<ToastType>('success');
+  const [undoToasts, setUndoToasts] = useState<Array<{ id: string; message: string; onUndo: () => void; duration: number }>>([]);
+  const undoToastScope = `${user?.uid || 'guest'}:${activeWorkspaceId || ''}`;
+  const undoToastScopeRef = useRef(undoToastScope);
+  useEffect(() => {
+    if (undoToastScopeRef.current === undoToastScope) return;
+    undoToastScopeRef.current = undoToastScope;
+    setUndoToasts([]);
+  }, [undoToastScope]);
 
   // [v7.5.68] Offline indicator — no navigator.onLine handling existed
   // anywhere before this.
@@ -1581,14 +1591,37 @@ export default function App() {
     setToastType(type);
     setToastMessage(msg);
   };
+  const showUndoToast = (msg: string, onUndo: () => void, duration = 6000) => {
+    const id = `undo_toast_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    setUndoToasts((previous) => [...previous, { id, message: msg, onUndo, duration }]);
+  };
 
   // [v7.5.60 G-M6] One Toast element rendered above EVERY return
   // (language picker / loading / login / lock included) so PIN-set
   // and login toasts are actually visible instead of unmounting
   // with the main shell.
-  const toastElement = toastMessage ? (
-    <Toast message={toastMessage} type={toastType} onClose={() => setToastMessage(null)} />
-  ) : null;
+  const toastElement = (
+    <>
+      {toastMessage && <Toast message={toastMessage} type={toastType} dismissLabel={pick('ပိတ်မည်', 'Dismiss', lang)} onClose={() => setToastMessage(null)} />}
+      {undoToasts.map((entry, index) => (
+        <Toast
+          key={entry.id}
+          message={entry.message}
+          type="warning"
+          duration={entry.duration}
+          dismissLabel={pick('ပိတ်မည်', 'Dismiss', lang)}
+          actionLabel={pick('ပြန်ယူမည်', 'Undo', lang)}
+          onAction={() => {
+            setUndoToasts((previous) => previous.filter((item) => item.id !== entry.id));
+            entry.onUndo();
+          }}
+          dismissible={false}
+          offsetBottom={96 + (index + (toastMessage ? 1 : 0)) * 76}
+          onClose={() => setUndoToasts((previous) => previous.filter((item) => item.id !== entry.id))}
+        />
+      ))}
+    </>
+  );
 
   const sharedInfoModalsElement = (
     <React.Suspense fallback={null}>
@@ -2764,12 +2797,6 @@ export default function App() {
   }, []);
 
   const handleExportJson = () => {
-    // [v7.5.55 Decision 2] Export is Premium-only. The pre-delete
-    // auto-backup in handleClearAllData is NOT gated (safety net).
-    if (plan !== 'premium') {
-      showToast(pick('Export သည် Premium အဆင့်အတွက်သာ ဖြစ်ပါသည်', 'Export is available on Premium only', lang), 'warning');
-      return;
-    }
     // [v7.5.55 E4] Include monthly savings targets + deletion markers
     // (previously lost on export); NEVER include the PIN.
     const { savingsTargets, deletedMarkers } = collectBackupExtras();
@@ -2803,6 +2830,7 @@ export default function App() {
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
+    recordExportHistory('json');
     showToast(t('toast.backupSaved', lang));
   };
 
@@ -3075,6 +3103,7 @@ export default function App() {
     limits,
     lang,
     showToast,
+    showUndoToast,
     setIsTxModalOpen,
     setIsAuthModalOpen,
     setIsPremiumModalOpen,
@@ -3085,6 +3114,7 @@ export default function App() {
     setTxModalInitialModel,
     editingTransaction,
     setEditingTransaction,
+    setDuplicatingTransaction,
     transactions,
     setTransactions,
     debts,
@@ -3717,11 +3747,14 @@ export default function App() {
               categories={categories}
               budgets={budgets}
               fuelLogs={fuelLogs}
+              maintenanceLogs={vehicleMaintenance}
               plan={plan}
               lang={lang}
               onAddTransaction={(type) => handleOpenAddTx(type, globalSingleWalletId)}
               onAddDebt={handleOpenAddDebt}
               onSelectTab={setActiveTab}
+              onOpenTransaction={setViewingTransaction}
+              onDuplicateTransaction={(tx) => handleOpenAddTx(tx.type, globalSingleWalletId || tx.walletId, 'general', tx)}
               onOpenUpgrade={() => setIsPremiumModalOpen(true)}
               selectedWalletId={globalWalletId}
               selectedWalletIds={globalWalletIds}
@@ -4503,6 +4536,7 @@ export default function App() {
             initialWalletId={txModalInitialWalletId}
             initialModel={txModalInitialModel}
             editTransaction={editingTransaction || undefined}
+            duplicateTransaction={duplicatingTransaction || undefined}
             categories={categories}
             wallets={computedWallets}
             vehicles={vehicles}
@@ -4520,6 +4554,7 @@ export default function App() {
             onClose={() => {
               setIsTxModalOpen(false);
               setEditingTransaction(null);
+              setDuplicatingTransaction(null);
               setTxModalInitialWalletId(undefined);
               setTxModalInitialModel('general');
             }}
@@ -4546,6 +4581,7 @@ export default function App() {
         maintenanceLog={viewingTransaction ? findMaintenanceLogForTransaction(vehicleMaintenance, viewingTransaction.id) : undefined}
         onClose={() => setViewingTransaction(null)}
         onEdit={(tx) => handleOpenEditTx(tx)}
+        onDuplicate={(tx) => handleOpenAddTx(tx.type, globalSingleWalletId || tx.walletId, 'general', tx)}
       />
 
       <ShopDetailsPromptModal

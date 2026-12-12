@@ -16,6 +16,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import type { Category, SubCategory, Transaction } from '../../types';
 import {
+  categoryFrecencyWeight,
   sortCategoriesByFrequency,
   sortSubCategoriesByFrequency,
 } from '../categoryFrequency';
@@ -93,6 +94,37 @@ const CATS: Category[] = [
 ];
 
 describe('category frequency order (v7.6.17)', () => {
+  it('uses recency weights so one recent use outranks six old uses', () => {
+    const txs = [
+      makeTx({ category: 'cat_health', date: '2026-12-12' }),
+      ...Array.from({ length: 6 }, () =>
+        makeTx({ category: 'cat_food', date: '2026-06-12' }),
+      ),
+    ];
+    const ids = sortCategoriesByFrequency(
+      [cat('cat_food', 'အစားအသောက်', 'Food'), cat('cat_health', 'ကျန်းမာရေး', 'Health')],
+      txs,
+      'expense',
+      'en',
+      '2026-12-12',
+    ).map((category) => category.id);
+    expect(ids).toEqual(['cat_health', 'cat_food']);
+  });
+
+  it('uses the documented 7, 30, 90 and older age buckets', () => {
+    expect(categoryFrecencyWeight('2026-12-12', '2026-12-12')).toBe(4);
+    expect(categoryFrecencyWeight('2026-12-05', '2026-12-12')).toBe(4);
+    expect(categoryFrecencyWeight('2026-11-12', '2026-12-12')).toBe(2);
+    expect(categoryFrecencyWeight('2026-09-13', '2026-12-12')).toBe(1);
+    expect(categoryFrecencyWeight('2026-09-12', '2026-12-12')).toBe(0.3);
+  });
+
+  it('treats future dates as current and ignores malformed dates', () => {
+    expect(categoryFrecencyWeight('2026-12-13', '2026-12-12')).toBe(4);
+    expect(categoryFrecencyWeight('2026-02-30', '2026-12-12')).toBe(0);
+    expect(categoryFrecencyWeight('not-a-date', '2026-12-12')).toBe(0);
+  });
+
   it('most-used first, zero-use last, alphabetical tie-break (Myanmar names)', () => {
     const ids = sortCategoriesByFrequency(
       CATS,
@@ -358,12 +390,12 @@ describe('picker wiring (v7.6.17)', () => {
     expect(PICKER_SRC).not.toContain('if (t.category) countMap');
   });
 
-  it('the helper scopes counts to the tab with the transfer exception', () => {
+  it('the helper scopes scores to the tab with the transfer exception', () => {
     expect(HELPER_SRC).toContain(
       "return t.type === activeType || t.category === 'cat_transfer';",
     );
-    expect(HELPER_SRC).toContain("t.category === categoryId");
-    expect(HELPER_SRC).toContain('t.subCategoryId');
+    expect(HELPER_SRC).toContain('transaction.category === categoryId');
+    expect(HELPER_SRC).toContain('(transaction) => transaction.subCategoryId');
   });
 
   it('sub rows are sorted by the helper; General row stays first', () => {

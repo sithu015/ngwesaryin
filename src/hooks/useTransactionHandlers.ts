@@ -1,4 +1,5 @@
 import type { Dispatch, SetStateAction } from 'react';
+import { useEffect, useRef } from 'react';
 import { deleteField, doc, updateDoc } from 'firebase/firestore';
 import { db, safeSetDoc, safeDeleteDoc, isQuotaExhausted } from '../lib/firebase';
 import { safeSetItem } from '../utils/storage';
@@ -18,7 +19,7 @@ import { shouldClearSplits } from '../utils/transactionSplits';
 // [v7.6.64 repair] Pure next-state for one deletion (record + paired
 // transfer leg, from the CURRENT list) — the bulk handler threads
 // it so a second deletion can never resurrect the first.
-import { nextTransactionsAfterDelete } from '../utils/transactionDelete';
+import { nextTransactionsAfterDelete, removeDeletedIds } from '../utils/transactionDelete';
 // [v7.6.45] Single vehicle-name rule (no "Starex ()" when the plate
 // is empty) + the shared fuel auto-note builder.
 import { buildFuelAutoNote, formatVehicleDisplayName } from '../utils/vehicleNames';
@@ -55,6 +56,7 @@ interface UseTransactionHandlersParams {
   limits: PlanLimits;
   lang: Lang;
   showToast: (msg: string) => void;
+  showUndoToast: (msg: string, onUndo: () => void, duration?: number) => void;
   setIsTxModalOpen: (open: boolean) => void;
   setIsAuthModalOpen: (open: boolean) => void;
   setIsPremiumModalOpen: (open: boolean) => void;
@@ -65,6 +67,7 @@ interface UseTransactionHandlersParams {
   setTxModalInitialModel: (m: 'general' | 'fuel' | 'vehicle_service') => void;
   editingTransaction: Transaction | null;
   setEditingTransaction: (t: Transaction | null) => void;
+  setDuplicatingTransaction: (t: Transaction | null) => void;
   transactions: Transaction[];
   setTransactions: Dispatch<SetStateAction<Transaction[]>>;
   debts: Debt[];
@@ -96,6 +99,7 @@ export function useTransactionHandlers({
   limits,
   lang,
   showToast,
+  showUndoToast,
   setIsTxModalOpen,
   setIsAuthModalOpen,
   setIsPremiumModalOpen,
@@ -106,6 +110,7 @@ export function useTransactionHandlers({
   setTxModalInitialModel,
   editingTransaction,
   setEditingTransaction,
+  setDuplicatingTransaction,
   transactions,
   setTransactions,
   debts,
@@ -125,6 +130,46 @@ export function useTransactionHandlers({
   globalSingleWalletId,
 }: UseTransactionHandlersParams) {
 
+  const transactionsRef = useRef(transactions);
+  const fuelLogsRef = useRef(fuelLogs);
+  const vehicleMaintenanceRef = useRef(vehicleMaintenance);
+  const tirePressureLogsRef = useRef(tirePressureLogs);
+  transactionsRef.current = transactions;
+  fuelLogsRef.current = fuelLogs;
+  vehicleMaintenanceRef.current = vehicleMaintenance;
+  tirePressureLogsRef.current = tirePressureLogs;
+  const pendingDeleteTimersRef = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  const pendingDeleteIdsRef = useRef(new Set<string>());
+  const pendingDeleteTokensRef = useRef(new Map<string, string>());
+  const deleteScope = `${user?.uid || 'guest'}:${activeWorkspaceId || ''}`;
+  const liveDeleteScopeRef = useRef(deleteScope);
+  liveDeleteScopeRef.current = deleteScope;
+  const deleteScopeRef = useRef(deleteScope);
+
+  useEffect(() => {
+    if (deleteScopeRef.current === deleteScope) return;
+    const hadPendingDeletes = pendingDeleteTimersRef.current.size > 0;
+    pendingDeleteTimersRef.current.forEach((timer) => clearTimeout(timer));
+    pendingDeleteTimersRef.current.clear();
+    pendingDeleteIdsRef.current.clear();
+    pendingDeleteTokensRef.current.clear();
+    deleteScopeRef.current = deleteScope;
+    if (hadPendingDeletes) {
+      showToast(pick(
+        'အကောင့် သို့မဟုတ် Workspace ပြောင်းသွားသဖြင့် စောင့်နေသော ဖျက်ခြင်းကို ပယ်ဖျက်လိုက်ပါသည်။',
+        'Pending deletions were cancelled because the account or workspace changed.',
+        lang,
+      ));
+    }
+  }, [deleteScope]);
+
+  useEffect(() => () => {
+    pendingDeleteTimersRef.current.forEach((timer) => clearTimeout(timer));
+    pendingDeleteTimersRef.current.clear();
+    pendingDeleteIdsRef.current.clear();
+    pendingDeleteTokensRef.current.clear();
+  }, []);
+
   // [v7.5.55] safe* Firestore helpers return false when the write did not
   // land (they enqueue a retry in the sync queue, so local data is safe).
   // Surface that as a "cloud save pending" notice instead of a silent
@@ -138,7 +183,7 @@ export function useTransactionHandlers({
   };
   const deleteDocChecked = (ref: any) => {
     safeDeleteDoc(ref).then((ok) => {
-      if (ok === false) showToast(cloudPendingMsg);
+      if (ok === false && liveDeleteScopeRef.current === deleteScope) showToast(cloudPendingMsg);
     }).catch(() => {});
   };
 
@@ -287,7 +332,8 @@ export function useTransactionHandlers({
   const handleOpenAddTx = (
     type: TransactionType = 'expense',
     targetWalletId?: string,
-    initialModel: 'general' | 'fuel' | 'vehicle_service' = 'general'
+    initialModel: 'general' | 'fuel' | 'vehicle_service' = 'general',
+    duplicateTransaction?: Transaction,
   ) => {
     // [v7.5.55] Count against the CURRENT plan's row — both Guest and
     // Free count the calendar month (v7.5.68; user decision 2026-11-06:
@@ -301,19 +347,21 @@ export function useTransactionHandlers({
       } else {
         setIsAuthModalOpen(true);
       }
-      return;
+      return false;
     }
 
     if (plan === 'free' && monthTxCount >= limits.maxTransactions) {
       setShowPremiumTxLimitNotice(true);
       setIsPremiumModalOpen(true);
-      return;
+      return false;
     }
     setTxModalInitialType(type);
     setTxModalInitialWalletId(targetWalletId);
     setTxModalInitialModel(initialModel);
     setEditingTransaction(null);
+    setDuplicatingTransaction(duplicateTransaction || null);
     setIsTxModalOpen(true);
+    return true;
   };
 
   const handleOpenEditTx = (tx: Transaction) => {
@@ -331,6 +379,7 @@ export function useTransactionHandlers({
     // initial wallet unset so the form keeps the record's wallet.
     setTxModalInitialWalletId(globalSingleWalletId);
     setEditingTransaction(tx);
+    setDuplicatingTransaction(null);
     setIsTxModalOpen(true);
   };
 
@@ -1217,6 +1266,7 @@ export function useTransactionHandlers({
 
     showToast(pick('မှတ်တမ်း အသစ်ထည့်သွင်းပြီးပါပြီ', 'Transaction added', lang));
     // [v7.5.60 S2] Close only now that the record has landed.
+    setDuplicatingTransaction(null);
     setIsTxModalOpen(false);
     return true;
   };
@@ -1296,6 +1346,10 @@ export function useTransactionHandlers({
       const pairWallet = wallets.find((w) => isWalletMatch(w, pairTxForDelete.walletId));
       pairCloudOk = await deleteOneTxFromCloud(pairTxForDelete, pairWallet);
     }
+    // Cloud work already started for the old scope is allowed to finish,
+    // including both transfer legs. Never apply its local result after an
+    // account or workspace switch, where a new record could reuse the id.
+    if (liveDeleteScopeRef.current !== deleteScope) return null;
     if (!mainCloudOk || !pairCloudOk) {
       // The delete task is queued and will retry; say so plainly
       // instead of claiming the delete landed.
@@ -1316,6 +1370,7 @@ export function useTransactionHandlers({
 
     // 2. Clear from confirmed cloudTxIds and syncQueue
     setCloudTxIds((prev) => {
+      if (liveDeleteScopeRef.current !== deleteScope) return prev;
       const next = new Set(prev);
       next.delete(id);
       if (pairId) next.delete(pairId);
@@ -1385,49 +1440,163 @@ export function useTransactionHandlers({
     };
   };
 
-  // Single delete: the old entry point, unchanged in behaviour —
-  // it applies deleteOneTransaction's returned lists at once.
-  const handleDeleteTransaction = async (id: string) => {
-    const res = await deleteOneTransaction(id, transactions, fuelLogs, vehicleMaintenance, tirePressureLogs);
-    if (!res) return;
-    setTransactions(res.transactions);
-    safeSetItem('ngwe_transactions', JSON.stringify(res.transactions));
-    setFuelLogs(res.fuelLogs);
-    setVehicleMaintenance(res.vehicleMaintenance);
-    setTirePressureLogs(res.tirePressureLogs);
+  const scheduleDeleteBatch = (ids: string[], bulk: boolean) => {
+    const currentTransactions = transactionsRef.current;
+    const uniqueIds = [...new Set(ids)];
+    const eligibleIds: string[] = [];
+    let deniedCount = 0;
+    for (const id of uniqueIds) {
+      if (pendingDeleteIdsRef.current.has(id)) continue;
+      const tx = currentTransactions.find((item) => item.id === id);
+      if (!tx) continue;
+      if (tx.transferPairId && pendingDeleteIdsRef.current.has(tx.transferPairId)) continue;
+      const targetWallet = wallets.find((wallet) => isWalletMatch(wallet, tx.walletId));
+      if (!canActOnTx(targetWallet, tx, tx.type, 'delete')) {
+        deniedCount++;
+        continue;
+      }
+      eligibleIds.push(id);
+    }
+    if (eligibleIds.length === 0) {
+      if (!bulk && deniedCount > 0) {
+        showToast(lang === 'my'
+          ? '⚠️ Wallet ပိုင်ရှင်မှ ဤမှတ်တမ်းကို ဖျက်ခွင့် ပိတ်ထားပါသည် (သို့မဟုတ် သင်ဖန်တီးထားသော မှတ်တမ်းမဟုတ်ပါ)'
+          : 'Permission denied: you cannot delete this transaction');
+      }
+      return;
+    }
+
+    const token = `delete_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    const reservedIds = new Set(eligibleIds);
+    eligibleIds.forEach((id) => {
+      const transaction = currentTransactions.find((item) => item.id === id);
+      if (transaction?.transferPairId) reservedIds.add(transaction.transferPairId);
+    });
+    reservedIds.forEach((id) => pendingDeleteIdsRef.current.add(id));
+    reservedIds.forEach((id) => pendingDeleteTokensRef.current.set(id, token));
+    const releaseReservations = () => {
+      reservedIds.forEach((id) => {
+        if (pendingDeleteTokensRef.current.get(id) !== token) return;
+        pendingDeleteTokensRef.current.delete(id);
+        pendingDeleteIdsRef.current.delete(id);
+      });
+    };
+    const timer = setTimeout(async () => {
+      pendingDeleteTimersRef.current.delete(token);
+      let txs = transactionsRef.current;
+      let fuels = fuelLogsRef.current;
+      let maints = vehicleMaintenanceRef.current;
+      let tires = tirePressureLogsRef.current;
+      const removedTransactionIds = new Set<string>();
+      const removedFuelIds = new Set<string>();
+      const removedMaintenanceIds = new Set<string>();
+      const removedTireIds = new Set<string>();
+      let failed = 0;
+      try {
+        if (liveDeleteScopeRef.current !== deleteScope) return;
+        for (const id of eligibleIds) {
+          if (liveDeleteScopeRef.current !== deleteScope) return;
+          // A selected transfer pair may already have been removed by its
+          // first leg in this same batch.
+          if (!txs.some((transaction) => transaction.id === id)) continue;
+          try {
+            const previousTxs = txs;
+            const previousFuels = fuels;
+            const previousMaints = maints;
+            const previousTires = tires;
+            const res = await deleteOneTransaction(id, txs, fuels, maints, tires, { suppressToast: bulk });
+            if (liveDeleteScopeRef.current !== deleteScope) return;
+            if (!res) {
+              failed++;
+              continue;
+            }
+            txs = res.transactions;
+            fuels = res.fuelLogs;
+            maints = res.vehicleMaintenance;
+            tires = res.tirePressureLogs;
+            const nextTxIds = new Set(txs.map((transaction) => transaction.id));
+            previousTxs.forEach((transaction) => {
+              if (!nextTxIds.has(transaction.id)) removedTransactionIds.add(transaction.id);
+            });
+            const nextFuelIds = new Set(fuels.map((log) => log.id));
+            previousFuels.forEach((log) => { if (!nextFuelIds.has(log.id)) removedFuelIds.add(log.id); });
+            const nextMaintenanceIds = new Set(maints.map((log) => log.id));
+            previousMaints.forEach((log) => { if (!nextMaintenanceIds.has(log.id)) removedMaintenanceIds.add(log.id); });
+            const nextTireIds = new Set(tires.map((log) => log.id));
+            previousTires.forEach((log) => { if (!nextTireIds.has(log.id)) removedTireIds.add(log.id); });
+          } catch {
+            failed++;
+          }
+        }
+
+        if (liveDeleteScopeRef.current !== deleteScope) return;
+
+        // Merge only the ids this batch removed into the latest state. Two
+        // undo windows can expire while cloud deletes overlap; replacing state
+        // with either batch's old snapshot would restore the other's records.
+        setTransactions((current) => {
+          if (liveDeleteScopeRef.current !== deleteScope) return current;
+          const next = removeDeletedIds(current, removedTransactionIds);
+          transactionsRef.current = next;
+          safeSetItem('ngwe_transactions', JSON.stringify(next));
+          return next;
+        });
+        setFuelLogs((current) => {
+          if (liveDeleteScopeRef.current !== deleteScope) return current;
+          const next = removeDeletedIds(current, removedFuelIds);
+          fuelLogsRef.current = next;
+          return next;
+        });
+        setVehicleMaintenance((current) => {
+          if (liveDeleteScopeRef.current !== deleteScope) return current;
+          const next = removeDeletedIds(current, removedMaintenanceIds);
+          vehicleMaintenanceRef.current = next;
+          return next;
+        });
+        setTirePressureLogs((current) => {
+          if (liveDeleteScopeRef.current !== deleteScope) return current;
+          const next = removeDeletedIds(current, removedTireIds);
+          tirePressureLogsRef.current = next;
+          return next;
+        });
+        const deletedCount = removedTransactionIds.size;
+        if (bulk && deletedCount > 0) {
+          showToast(pickTpl('မှတ်တမ်း ({0}) ခု ဖျက်လိုက်ပါပြီ', 'Deleted ({0}) transactions', lang, deletedCount));
+        }
+        if (failed > 0) {
+          showToast(pickTpl('ဖျက်ရန် ကြိုးစားမှု {0} ခု မပြီးမြောက်ပါ — ထပ်ကြိုးစားပါ။', '{0} deletion(s) could not finish — please try again.', lang, failed));
+        }
+      } finally {
+        // Keep ids reserved until every async cloud delete in this batch ends.
+        // The token check protects a newer batch, even if the user switches
+        // away from this scope and then returns before this promise settles.
+        releaseReservations();
+      }
+    }, 6000);
+    pendingDeleteTimersRef.current.set(token, timer);
+
+    const cancelDelete = () => {
+      const pendingTimer = pendingDeleteTimersRef.current.get(token);
+      if (!pendingTimer) return;
+      clearTimeout(pendingTimer);
+      pendingDeleteTimersRef.current.delete(token);
+      releaseReservations();
+      showToast(pick('ဖျက်ခြင်းကို ပယ်ဖျက်လိုက်ပါပြီ', 'Deletion cancelled', lang));
+    };
+    const message = bulk
+      ? pickTpl('မှတ်တမ်း {0} ခုကို ၆ စက္ကန့်အတွင်း ဖျက်ပါမည်။ {1} ခုကို Undo လုပ်နိုင်သည်။', 'Deleting {0} records in 6 seconds. Undo is available for {1}.', lang, eligibleIds.length, eligibleIds.length)
+      : pick('မှတ်တမ်းကို ၆ စက္ကန့်အတွင်း ဖျက်ပါမည်။', 'Transaction will be deleted in 6 seconds.', lang);
+    showUndoToast(message, cancelDelete, 5800);
   };
 
-  // [v7.6.64 repair] Bulk delete: each id is deleted against the
-  // CURRENT lists threaded from the previous id's result, so no
-  // earlier deletion can resurrect. Per-item toasts are suppressed
-  // inside deleteOneTransaction; exactly ONE summary toast fires
-  // here. An id already removed (e.g. the paired leg of an earlier
-  // id) is skipped silently, like the single path's not-found.
+  // Deletion is delayed for six seconds so Undo is still possible
+  // before tombstones, cloud deletes, and linked-log cleanup begin.
+  const handleDeleteTransaction = (id: string) => scheduleDeleteBatch([id], false);
+
+  // Bulk deletion uses the same undo window and then threads the
+  // current lists through each delete to avoid stale-state resurrection.
   const handleBulkDeleteTransactions = async (ids: string[]) => {
-    let txs = transactions;
-    let fuels = fuelLogs;
-    let maints = vehicleMaintenance;
-    let tires = tirePressureLogs;
-    let deleted = 0;
-    for (const id of ids) {
-      const res = await deleteOneTransaction(id, txs, fuels, maints, tires, { suppressToast: true });
-      if (!res) continue;
-      txs = res.transactions;
-      fuels = res.fuelLogs;
-      maints = res.vehicleMaintenance;
-      tires = res.tirePressureLogs;
-      deleted++;
-    }
-    setTransactions(txs);
-    safeSetItem('ngwe_transactions', JSON.stringify(txs));
-    setFuelLogs(fuels);
-    setVehicleMaintenance(maints);
-    setTirePressureLogs(tires);
-    if (deleted > 0) {
-      showToast(
-        pickTpl('မှတ်တမ်း ({0}) ခု ဖျက်လိုက်ပါပြီ', 'Deleted ({0}) transactions', lang, deleted)
-      );
-    }
+    scheduleDeleteBatch(ids, true);
   };
 
   return {

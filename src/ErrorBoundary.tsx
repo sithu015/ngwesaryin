@@ -67,12 +67,12 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
           <h1 style={{ fontSize: '20px', fontWeight: 700, margin: 0 }}>
             တစ်ခုခု မှားယွင်းသွားပါသည် / Something went wrong
           </h1>
-          {/* [v7.5.60 G-S8] Plain Burmese first: your data is safe,
-              just reload. The technical text hides behind a toggle. */}
+          {/* State only what the app can confirm: locally saved data stays
+              on this device; this boundary cannot promise cloud sync. */}
           <p style={{ fontSize: '15px', color: '#065F46', margin: 0, maxWidth: '480px', fontWeight: 600 }}>
-            သင့်ဒေတာ မပျောက်ပါ — အက်ပ်ကို ပြန်ဖွင့်ကြည့်ပါ။
+            စက်တွင်း သိမ်းထားပြီးသား ဒေတာများ ဤစက်တွင် ကျန်ရှိပါသည်။ အက်ပ်ကို ပြန်ဖွင့်ကြည့်ပါ။
             <br />
-            Your data is safe — please reload the app.
+            Data already saved on this device remains available here. Please reload the app.
           </p>
           <p style={{ fontSize: '13px', color: '#475569', margin: 0, maxWidth: '480px' }}>
             ပြန်ဖွင့်ပြီးလည်း ဒီစာမျက်နှာ ပေါ်နေသေးလျှင် အင်တာနက် ချိတ်ဆက်မှု စစ်ပြီး ထပ်ကြိုးစားပါ။

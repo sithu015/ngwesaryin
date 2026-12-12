@@ -158,10 +158,10 @@ describe('Groups 6–7 — Budget and Analytics stacks (v7.6.42)', () => {
     expect(BUDGET_SRC).toContain('grid grid-cols-1 md:grid-cols-2 gap-3');
   });
 
-  it('Analytics tab bar, statement card, ratio card and tab stacks are tightened', () => {
+  it('Analytics top-level navigation stays deduplicated and report stacks remain tightened', () => {
     expect(ANALYTICS_SRC).toContain('<div className="space-y-3">');
-    expect(ANALYTICS_SRC).toContain('p-1 flex gap-1');
-    expect(ANALYTICS_SRC).toContain('flex-1 py-2 rounded-xl');
+    expect(ANALYTICS_SRC).not.toContain('p-1 flex gap-1');
+    expect(ANALYTICS_SRC).toContain("subTab === 'reports'");
     expect(ANALYTICS_SRC).toContain('p-2.5 space-y-1.5');
     expect(ANALYTICS_SRC).toContain('bg-white p-4 rounded-2xl border border-slate-200');
     // Donut legend rows keep their 44px tap targets (separate file pins).

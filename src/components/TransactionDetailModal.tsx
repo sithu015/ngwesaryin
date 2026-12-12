@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Edit2, Lock } from 'lucide-react';
+import { X, Edit2, Lock, Copy } from 'lucide-react';
 import { Category, FuelLog, Transaction, VehicleMaintenance, Wallet } from '../types';
 import { formatMMK, formatLakhs, getCategoryDisplayName } from '../utils/formatters';
 import { formatCurrency, convertToMMK } from '../utils/currency';
@@ -14,6 +14,8 @@ import { formatFuelRowLine } from '../utils/fuelRowLine';
 import type { Lang } from '../utils/i18n';
 import { nameOf, pick, pickTpl } from '../utils/i18nText';
 import { getMonthNames, getWeekdayNames } from '../utils/monthLabels';
+import { canDuplicateTransaction } from '../utils/transactionDuplicate';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 
 interface TransactionDetailModalProps {
   transaction: Transaction | null;
@@ -35,6 +37,7 @@ interface TransactionDetailModalProps {
   canEdit?: boolean;
   onClose: () => void;
   onEdit: (tx: Transaction) => void;
+  onDuplicate?: (tx: Transaction) => void;
 }
 
 // [v7.6.11] Localised date for the detail view (same weekday/month
@@ -82,10 +85,14 @@ export const TransactionDetailModal: React.FC<TransactionDetailModalProps> = ({
   canEdit = true,
   onClose,
   onEdit,
+  onDuplicate,
 }) => {
+  const dialogRef = React.useRef<HTMLDivElement>(null);
+  useDialogFocus(!!transaction, dialogRef, onClose);
   if (!transaction) return null;
 
   const tx = transaction;
+  const canDuplicate = canDuplicateTransaction(tx, !!fuelLog || !!maintenanceLog);
   const isIncome = tx.type === 'income';
   const cat = categories.find((c) => c.id === tx.category);
   const subCat = tx.subCategoryId
@@ -124,6 +131,7 @@ export const TransactionDetailModal: React.FC<TransactionDetailModalProps> = ({
 
   return (
     <div
+      ref={dialogRef}
       className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
       onClick={onClose}
       role="dialog"
@@ -361,6 +369,19 @@ export const TransactionDetailModal: React.FC<TransactionDetailModalProps> = ({
           >
             {pick('ပိတ်မည်', 'Close', lang)}
           </button>
+          {canDuplicate && onDuplicate && (
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onDuplicate(tx);
+              }}
+              className="flex-1 min-h-11 px-3 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+            >
+              <Copy className="w-4 h-4" />
+              {pick('ထပ်မံမှတ်တမ်းတင်မည်', 'Duplicate', lang)}
+            </button>
+          )}
           {canEdit ? (
             <button
               type="button"

@@ -89,20 +89,21 @@ describe('CSV export moved to Data Management (v7.6.26)', () => {
     expect(TX_VIEW_SRC).not.toContain('title={walletSelectionLabel}');
   });
 
-  it('Data Management has the CSV button, Premium-gated, beside JSON export', () => {
+  it('Data Management groups full backups separately from Premium CSV export', () => {
     const jsonAt = DM_SRC.indexOf('btn-export-backup');
     const csvAt = DM_SRC.indexOf('btn-export-csv');
     const importAt = DM_SRC.indexOf('lbl-import-backup');
     expect(jsonAt).toBeGreaterThan(-1);
     expect(csvAt).toBeGreaterThan(jsonAt);
-    expect(importAt).toBeGreaterThan(csvAt);
+    expect(importAt).toBeGreaterThan(jsonAt);
+    expect(importAt).toBeLessThan(csvAt);
     expect(DM_SRC).toContain('onClick={handleExportCsv}');
     expect(DM_SRC).toContain('CSV ထုတ်ယူမည်');
     expect(DM_SRC).toContain('Export CSV');
-    // Premium gate: the button renders only inside a plan ===
-    // 'premium' branch, like the JSON Backup export.
+    // CSV remains Premium-only; full JSON backup is available to all plans.
     const gate = DM_SRC.lastIndexOf("plan === 'premium'", csvAt);
     expect(gate).toBeGreaterThan(-1);
+    expect(DM_SRC.slice(jsonAt, importAt)).not.toContain("plan === 'premium'");
   });
 
   it('Data Management wires the CSV button through the shared builder + util', () => {

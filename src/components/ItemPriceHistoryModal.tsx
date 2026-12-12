@@ -11,6 +11,7 @@ import { buildWalletMap } from '../utils/walletBalance';
 import { HeadingInfoButton, useHeadingInfo } from './HeadingInfo';
 import { t, type Lang } from '../utils/i18n';
 import { nameOf, pick, pickTpl } from '../utils/i18nText';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 
 interface PriceRecord {
   id: string;
@@ -91,6 +92,8 @@ export const ItemPriceHistoryModal: React.FC<ItemPriceHistoryModalProps> = ({
   wallets,
   lang,
 }) => {
+  const dialogRef = React.useRef<HTMLDivElement>(null);
+  useDialogFocus(isOpen, dialogRef, onClose);
   const [searchTerm, setSearchTerm] = useState('');
   // [v7.6.64] Heading explanation behind an info icon.
   const priceHistoryInfo = useHeadingInfo();
@@ -341,8 +344,8 @@ export const ItemPriceHistoryModal: React.FC<ItemPriceHistoryModalProps> = ({
     // is rendered inside of — without this, ANY tap inside the
     // modal (including the HeadingInfo ⓘ) closed the whole entry
     // form. Same pattern as CategoryPickerModal's inner sheet.
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200" onClick={(e) => e.stopPropagation()}>
-      <div className="bg-white rounded-3xl w-full max-w-3xl overflow-hidden shadow-2xl border border-slate-200/80 flex flex-col max-h-[90vh]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200" onClick={(event) => { event.stopPropagation(); if (event.target === event.currentTarget) onClose(); }}>
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={pick('ပစ္စည်းများ၏ ယခင်ဝယ်ဈေးနှင့် ဈေးနှုန်းပြောင်းလဲမှု', 'Item Price History & Trends', lang)} className="bg-white rounded-3xl w-full max-w-3xl overflow-hidden shadow-2xl border border-slate-200/80 flex flex-col max-h-[90vh]">
         {/* Header */}
         <div className="p-5 sm:px-6 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white">
           <div className="flex items-center gap-3 min-w-0">
@@ -369,6 +372,7 @@ export const ItemPriceHistoryModal: React.FC<ItemPriceHistoryModalProps> = ({
           </div>
           <button
             onClick={onClose}
+            aria-label={pick('ပိတ်မည်', 'Close price history', lang)}
             className="w-8 h-8 rounded-full text-slate-300 hover:text-white hover:bg-white/10 flex items-center justify-center font-bold transition-colors cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" />
@@ -381,6 +385,7 @@ export const ItemPriceHistoryModal: React.FC<ItemPriceHistoryModalProps> = ({
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
+              aria-label={pick('ပစ္စည်း ဈေးနှုန်း ရှာရန်', 'Search item prices', lang)}
               placeholder={
                 pick('ပစ္စည်း သို့မဟုတ် ကဏ္ဍခွဲ အမည်ဖြင့် ရှာရန်...', 'Search by item name or category...', lang)
               }

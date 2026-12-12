@@ -10,6 +10,7 @@ import { usePWAInstall } from '../hooks/usePWAInstall';
 import { CURRENT_APP_VERSION } from '../data/versionMeta';
 import { t, type Lang } from '../utils/i18n';
 import { pick } from '../utils/i18nText';
+import { NAVIGATION_REGISTRY } from '../data/navigationRegistry';
 
 interface SidebarProps {
   isOpen: boolean;
@@ -121,31 +122,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
     return () => window.removeEventListener('keydown', onKey);
   }, [isOpen, onClose]);
 
-  // [v7.5.75] Sidebar now has 8 items. The v7.5.57 "6 items only"
-  // rule is reversed at the user's request: Data and Shop live here
-  // now (they were removed from the Dashboard Quick Access grid).
-  // Analytics / Plans / Feedback / Education stay on the Dashboard
-  // Quick Access grid only — they are not duplicated here.
-  const navItems: Array<{ id: string; label: string; count?: number }> = [
-    { id: 'dashboard', label: t('nav.home', lang) },
-    { id: 'transactions', label: t('nav.records', lang), count: transactionsCount },
-    { id: 'budget', label: t('nav.budget', lang) },
-    { id: 'reports', label: t('nav.reports', lang) },
-    { id: 'wallets', label: t('nav.wallets', lang), count: walletsCount },
-    { id: 'debts', label: t('nav.debts', lang), count: debtsCount },
-    { id: 'categories', label: t('nav.categories', lang) },
-    { id: 'data_management', label: t('nav.backupAndData', lang) },
-    { id: 'settings', label: t('nav.settings', lang) },
-    ...(powerModules.vehicles
-      ? [{ id: 'vehicles', label: t('nav.vehicles', lang), count: vehiclesCount }]
-      : []),
-    ...(powerModules.shops
-      ? [
-          { id: 'shops', label: t('nav.shops', lang) },
-          { id: 'compare', label: t('nav.compare', lang) },
-        ]
-      : []),
-  ];
+  const navItems = NAVIGATION_REGISTRY
+    .filter((item) => item.group === 'daily' || item.group === 'setup' || (item.group === 'vehicles' && powerModules.vehicles) || (item.group === 'shops' && powerModules.shops))
+    .map((item) => ({
+      id: item.id,
+      label: t(item.labelKey, lang),
+      count: item.count === 'transactions' ? transactionsCount
+        : item.count === 'wallets' ? walletsCount
+          : item.count === 'debts' ? debtsCount
+            : item.count === 'vehicles' ? vehiclesCount
+              : undefined,
+    }));
 
   const handleSelectNav = (id: string) => {
     setActiveTab(id);
@@ -377,14 +364,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
         </div>
 
-        {/* Navigation Items (Strictly Ordered 1 to 6) */}
+        {/* Navigation Items — order and visibility come from the shared registry. */}
         <div className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-4 space-y-2">
           <div className="px-3 pb-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
             {pick('စာရင်း စီမံခန့်ခွဲမှု ကဏ္ဍများ', 'Navigation Menu', lang)}
           </div>
 
           {navItems.map((item) => {
-            const isActive = activeTab === item.id;
+            const isActive = activeTab === item.id || (item.id === 'reports' && activeTab === 'analytics') || (item.id === 'budget' && activeTab === 'budgets');
+            const isBadgeItem = item.id === 'badges';
 
             return (
               <button
@@ -399,7 +387,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 className={`w-full flex items-center justify-between px-3.5 py-3 min-h-12 rounded-2xl text-xs sm:text-sm font-semibold transition-all cursor-pointer group border active:scale-[0.98] ${
                   isActive
                     ? 'bg-[#0B2620] text-white border-[#0B2620] shadow-md shadow-emerald-950/15'
-                    : 'bg-white text-slate-700 border-[#DDE5E0] shadow-sm hover:bg-[#F3F6F4] hover:border-slate-300 hover:text-slate-900'
+                    : isBadgeItem
+                      ? 'bg-amber-50/70 text-amber-950 border-amber-200/80 shadow-sm hover:bg-amber-100/70'
+                      : 'bg-white text-slate-700 border-[#DDE5E0] shadow-sm hover:bg-[#F3F6F4] hover:border-slate-300 hover:text-slate-900'
                 }`}
               >
                 <div className="flex items-center gap-3 min-w-0">
@@ -407,7 +397,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     className={`w-8 h-8 rounded-xl flex items-center justify-center transition-colors ${
                       isActive
                         ? 'bg-white/10 text-[#34D399]'
-                        : 'bg-[#EAF0EC] text-slate-600 group-hover:bg-emerald-100/80 group-hover:text-emerald-800'
+                        : isBadgeItem
+                          ? 'bg-amber-500/15 text-amber-700'
+                          : 'bg-[#EAF0EC] text-slate-600 group-hover:bg-emerald-100/80 group-hover:text-emerald-800'
                     }`}
                   >
                     <JadeNavIcon name={item.id} active={isActive} className="w-4 h-4" />
@@ -446,24 +438,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
             );
           })}
 
-          <button
-            type="button"
-            id="sidebar-tab-badges"
-            onClick={() => handleSelectNav('badges')}
-            className={`w-full flex items-center justify-between px-3.5 py-3 min-h-12 rounded-2xl text-xs sm:text-sm font-semibold transition-all cursor-pointer group border active:scale-[0.98] ${
-              activeTab === 'badges'
-                ? 'bg-[#0B2620] text-white border-[#0B2620] shadow-md shadow-emerald-950/15'
-                : 'bg-amber-50/70 text-amber-950 border-amber-200/80 shadow-sm hover:bg-amber-100/70'
-            }`}
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${activeTab === 'badges' ? 'bg-white/10 text-[#FCD34D]' : 'bg-amber-500/15 text-amber-700'}`}>
-                <JadeNavIcon name="badges" active={activeTab === 'badges'} className="w-4 h-4" />
-              </div>
-              <span className="leading-snug">{t('nav.badges', lang)}</span>
-            </div>
-            <ChevronRight className={`w-3.5 h-3.5 opacity-60 ${activeTab === 'badges' ? 'text-white' : 'text-amber-700'}`} />
-          </button>
         </div>
 
         {/* Bottom Actions & Utilities */}

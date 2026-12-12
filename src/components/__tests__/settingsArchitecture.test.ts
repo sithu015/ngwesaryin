@@ -22,12 +22,12 @@ describe('Four-pillar Settings architecture & UX separation (phase9)', () => {
   it('wires Settings entry cleanly in both DesktopNavRail and Mobile Sidebar', () => {
     const rail = readComp('components/DesktopNavRail.tsx');
     const sidebar = readComp('components/Sidebar.tsx');
+    const registry = readComp('data/navigationRegistry.ts');
     const app = readComp('App.tsx');
 
-    expect(rail).toContain("id: 'settings'");
-    expect(rail).toContain("t('nav.settings', lang)");
-    expect(sidebar).toContain("id: 'settings'");
-    expect(sidebar).toContain("t('nav.settings', lang)");
+    expect(rail).toContain('NAVIGATION_REGISTRY');
+    expect(sidebar).toContain('NAVIGATION_REGISTRY');
+    expect(registry).toContain("id: 'settings', labelKey: 'nav.settings'");
     expect(app).toContain("activeTab === 'settings'");
     expect(app).toContain('<SettingsView');
   });

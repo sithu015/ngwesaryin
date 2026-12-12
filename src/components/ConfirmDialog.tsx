@@ -1,5 +1,6 @@
 import React from 'react';
 import { AlertTriangle, LogIn, Trash2, X } from 'lucide-react';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 
 export interface ConfirmDialogProps {
   isOpen: boolean;
@@ -22,15 +23,24 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   onConfirm,
   onCancel,
 }) => {
+  const dialogRef = React.useRef<HTMLDivElement>(null);
+  const titleId = React.useId();
+  const messageId = React.useId();
+  useDialogFocus(isOpen, dialogRef, onCancel);
+
   if (!isOpen) return null;
 
   const isPrimary = variant === 'primary';
 
   return (
     <div
+      ref={dialogRef}
       className="fixed inset-0 z-[130] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
+      aria-labelledby={titleId}
+      aria-describedby={messageId}
+      onClick={(event) => event.stopPropagation()}
     >
       <div className="bg-white w-full max-w-sm rounded-3xl shadow-2xl border border-slate-200 p-5 space-y-4">
         <div className="flex items-start gap-3">
@@ -44,8 +54,8 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
             {isPrimary ? <LogIn className="w-5 h-5" /> : <AlertTriangle className="w-5 h-5" />}
           </div>
           <div className="flex-1 min-w-0">
-            <h3 className="text-sm font-bold text-slate-900 leading-snug">{title}</h3>
-            <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">{message}</p>
+            <h3 id={titleId} className="text-sm font-bold text-slate-900 leading-snug">{title}</h3>
+            <p id={messageId} className="text-xs text-slate-600 mt-1.5 leading-relaxed">{message}</p>
           </div>
           <button
             type="button"

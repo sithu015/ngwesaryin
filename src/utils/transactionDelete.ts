@@ -15,3 +15,14 @@ export function nextTransactionsAfterDelete(
   const pairId = tx?.transferPairId;
   return transactions.filter((t) => t.id !== id && (!pairId || t.id !== pairId));
 }
+
+/**
+ * Apply one delete batch's removals to the latest list without replacing
+ * records added or changed while another batch was awaiting cloud work.
+ */
+export function removeDeletedIds<T extends { id: string }>(
+  items: T[],
+  idsToRemove: ReadonlySet<string>,
+): T[] {
+  return items.filter((item) => !idsToRemove.has(item.id));
+}

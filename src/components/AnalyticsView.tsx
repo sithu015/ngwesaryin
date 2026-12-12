@@ -1,6 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { createPortal, flushSync } from 'react-dom';
-import { BarChart3, Wallet, ShoppingBag } from 'lucide-react';
 import { BudgetConfig, Category, Debt, FuelLog, PlanType, Transaction, VehicleMaintenance, Wallet as WalletType, ShopContact, PublicShop } from '../types';
 import { formatMMK, formatLakhs } from '../utils/formatters';
 import { convertToMMK } from '../utils/currency';
@@ -381,38 +380,6 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
 
   return (
     <div className="space-y-3">
-      {/* [v7.5.75] Section switcher — each button now switches the
-          top-level tab (Reports / Budget / Compare Price) via
-          goToSubTab, so the sidebar highlight stays in sync. */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-1 flex gap-1">
-        <button type="button" onClick={() => goToSubTab('reports')}
-          className={'flex-1 py-2 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all cursor-pointer ' +
-            (subTab === 'reports'
-              ? 'bg-[#0B2620] text-white shadow-sm'
-              : 'text-slate-600 hover:bg-slate-50')}>
-          <BarChart3 className="w-4 h-4" />
-          {pick('အစီရင်ခံစာ', 'Reports', lang)}
-        </button>
-        <button type="button" onClick={() => goToSubTab('budget')}
-          className={'flex-1 py-2 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all cursor-pointer ' +
-            (subTab === 'budget'
-              ? 'bg-[#059669] text-white shadow-sm'
-              : 'text-slate-600 hover:bg-slate-50')}>
-          <Wallet className="w-4 h-4" />
-          {pick('ဘတ်ဂျက်', 'Budget', lang)}
-        </button>
-        {/* [v7.5.60 M-04] Compare Price is its own tab now — it is not a
-            budget, so it no longer hides under the Budget tab. */}
-        <button type="button" onClick={() => goToSubTab('compare')}
-          className={'flex-1 py-2 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all cursor-pointer ' +
-            (subTab === 'compare'
-              ? 'bg-amber-600 text-white shadow-sm'
-              : 'text-slate-600 hover:bg-slate-50')}>
-          <ShoppingBag className="w-4 h-4" />
-          {pick('ဈေးနှုန်း နှိုင်းယှဉ်', 'Compare Price', lang)}
-        </button>
-      </div>
-
       {/* [v7.5.60 M-01] Scope note — Separate wallets are excluded from
           every total on this screen, same as the Dashboard. Shown
           only for the untouched default scope: with a global pick

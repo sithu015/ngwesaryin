@@ -131,15 +131,19 @@ describe('modular localization architecture & my/en parity', () => {
     const root = join(__dirname, '..', '..');
     const railSrc = readFileSync(join(root, 'components', 'DesktopNavRail.tsx'), 'utf8');
     const sidebarSrc = readFileSync(join(root, 'components', 'Sidebar.tsx'), 'utf8');
+    const navRegistrySrc = readFileSync(join(root, 'data', 'navigationRegistry.ts'), 'utf8');
     const accountSrc = readFileSync(join(root, 'components', 'AccountModal.tsx'), 'utf8');
     const navbarSrc = readFileSync(join(root, 'components', 'Navbar.tsx'), 'utf8');
 
     expect(railSrc).toContain('id="rail-lang-btn"');
     expect(railSrc).toContain('onToggleLang');
-    expect(railSrc).toContain("t('nav.home'");
+    expect(railSrc).toContain('NAVIGATION_REGISTRY');
+    expect(railSrc).toContain('t(item.labelKey, lang)');
+    expect(navRegistrySrc).toContain("id: 'dashboard', labelKey: 'nav.home'");
     expect(railSrc).toContain("t('privacy.");
 
-    expect(sidebarSrc).toContain("t('nav.reports'");
+    expect(sidebarSrc).toContain('NAVIGATION_REGISTRY');
+    expect(navRegistrySrc).toContain("id: 'reports', labelKey: 'nav.reports'");
     expect(sidebarSrc).toContain("t('common.accountSettings'");
     expect(sidebarSrc).toContain("t('common.closeMenu'");
 

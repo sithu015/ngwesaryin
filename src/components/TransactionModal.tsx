@@ -76,6 +76,8 @@ import { db, safeSetDoc } from '../lib/firebase';
 import { doc } from 'firebase/firestore';
 import { t, type Lang } from '../utils/i18n';
 import { labelOf, nameOf, pick, pickTpl } from '../utils/i18nText';
+import { ConfirmDialog } from './ConfirmDialog';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 
 const GAS_STATIONS = ['Denko', 'BOC', 'Other'];
 
@@ -93,6 +95,8 @@ interface TransactionModalProps {
   initialWalletId?: string;
   initialModel?: EntryModel;
   editTransaction?: Transaction;
+  /** Prefill a new record from this standalone transaction; the save remains a create. */
+  duplicateTransaction?: Transaction;
   categories: Category[];
   wallets: WalletType[];
   allTransactions?: Transaction[];
@@ -141,6 +145,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   initialWalletId,
   initialModel = 'general',
   editTransaction,
+  duplicateTransaction,
   categories,
   wallets,
   allTransactions = [],
@@ -164,12 +169,12 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   // [v7.5.55] Deactivated vehicles (isActive === false) are hidden from
   // every vehicle selector/default; undefined counts as active.
   const activeVehicles = useMemo(() => vehicles.filter((v) => v.isActive !== false), [vehicles]);
-  const [type, setType] = useState<TransactionType>(editTransaction?.type || initialType);
-  const [amount, setAmount] = useState(editTransaction ? String(editTransaction.amount) : '');
+  const [type, setType] = useState<TransactionType>(editTransaction?.type || duplicateTransaction?.type || initialType);
+  const [amount, setAmount] = useState(editTransaction ? String(editTransaction.amount) : duplicateTransaction ? String(duplicateTransaction.amount) : '');
   // [v7.6.57] Calculator keypad open state — display only; the amount
   // value itself stays the single `amount` string state.
   const [keypadOpen, setKeypadOpen] = useState(false);
-  const [categoryId, setCategoryId] = useState(editTransaction?.category || '');
+  const [categoryId, setCategoryId] = useState(editTransaction?.category || duplicateTransaction?.category || '');
   // [v7.6.44] F1 — explicit-category lock: true once the user themself
   // picks a category in THIS form session (primary picker or a
   // split-row picker), or when an edit session restores the record's
@@ -181,7 +186,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   // never set by programmatic paths (vehicle auto-select, type
   // resets, the auto-switch itself).
   const categoryExplicitRef = useRef(false);
-  const [subCategoryId, setSubCategoryId] = useState<string>(editTransaction?.subCategoryId || '');
+  const [subCategoryId, setSubCategoryId] = useState<string>(editTransaction?.subCategoryId || duplicateTransaction?.subCategoryId || '');
   const [walletId, setWalletId] = useState<string>(() => {
     // [v7.6.69] A valid initial wallet (the global pick) wins over
     // the record's wallet, for edit and new alike; without one an
@@ -189,6 +194,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
     // last-used / first-wallet fallback below.
     if (initialWalletId && wallets.some((w) => w.id === initialWalletId)) return initialWalletId;
     if (editTransaction?.walletId) return editTransaction.walletId;
+    if (duplicateTransaction?.walletId) return duplicateTransaction.walletId;
     const lastUsed = typeof localStorage !== 'undefined' ? localStorage.getItem('fortune_last_used_wallet_id') : null;
     if (lastUsed && wallets.some((w) => w.id === lastUsed)) return lastUsed;
     return wallets[0]?.id || 'cash';
@@ -201,14 +207,14 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   const [date, setDate] = useState(
     editTransaction ? getLocalDateString(editTransaction.date) : getLocalDateString()
   );
-  const [itemName, setItemName] = useState(editTransaction?.note || '');
+  const [itemName, setItemName] = useState(editTransaction?.note || duplicateTransaction?.note || '');
   const [extraNote, setExtraNote] = useState('');
   // [v7.6.73] Income "Received from" (ဘယ်ကရလဲ): shown only on the
   // separate income form. Never cleared by a type toggle — switching
   // expense -> income -> expense keeps the typed value in state.
   const [sourceInput, setSourceInput] = useState('');
-  const [shopName, setShopName] = useState(editTransaction?.shopName || '');
-  const [shopInput, setShopInput] = useState(editTransaction?.shopName || '');
+  const [shopName, setShopName] = useState(editTransaction?.shopName || duplicateTransaction?.shopName || '');
+  const [shopInput, setShopInput] = useState(editTransaction?.shopName || duplicateTransaction?.shopName || '');
   const [itemInput, setItemInput] = useState('');
 
   const getResolvedModel = (): EntryModel => {
@@ -247,6 +253,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   const [entryModel, setEntryModel] = useState<EntryModel>(getResolvedModel);
   const prevIsOpenRef = React.useRef(false);
   const prevEditTxIdRef = React.useRef<string | undefined>(undefined);
+  const prevDuplicateTxIdRef = React.useRef<string | undefined>(undefined);
   // [v7.6.03] Auto-select guards. autoSelectDoneRef: the one-time
   // most-used pick has been considered for this open (fired or
   // superseded by a manual pick), so it never re-fires — not even
@@ -258,11 +265,15 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   const autoSelectDoneRef = React.useRef(false);
   const autoSelectedRef = React.useRef(false);
   const formRef = React.useRef<HTMLFormElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(isOpen, dialogRef);
 
   const [shoppingItems, setShoppingItems] = useState<TransactionItem[]>(
     editTransaction?.items && editTransaction.items.length > 0
       ? editTransaction.items
-      : [{ id: 'item_1', name: '', price: 0, quantity: 1, amount: 0 }]
+      : duplicateTransaction?.items && duplicateTransaction.items.length > 0
+        ? duplicateTransaction.items
+        : [{ id: 'item_1', name: '', price: 0, quantity: 1, amount: 0 }]
   );
 
   // [v7.6.63] Per-row Price/Qty/Total edit history for the anchor
@@ -291,6 +302,9 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   const [newSubName, setNewSubName] = useState('');
   const [isCategoryPickerOpen, setIsCategoryPickerOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
+  const [discardAction, setDiscardAction] = useState<(() => void) | null>(null);
   const [moreOpen, setMoreOpen] = useState(false);
   const [showMoreDetails, setShowMoreDetails] = useState(false);
   const [walletExpanded, setWalletExpanded] = useState(false);
@@ -427,11 +441,18 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   useEffect(() => {
     const isNewlyOpened = isOpen && !prevIsOpenRef.current;
     const isEditTxChanged = editTransaction?.id !== prevEditTxIdRef.current;
+    const isDuplicateTxChanged = duplicateTransaction?.id !== prevDuplicateTxIdRef.current;
     prevIsOpenRef.current = isOpen;
     prevEditTxIdRef.current = editTransaction?.id;
+    prevDuplicateTxIdRef.current = duplicateTransaction?.id;
 
     if (isOpen) {
       if (formRef.current) formRef.current.scrollTop = 0;
+      if (isNewlyOpened || isEditTxChanged || isDuplicateTxChanged) {
+        setHasUnsavedChanges(false);
+        setShowDiscardConfirm(false);
+        setDiscardAction(null);
+      }
       // [v7.6.03] A fresh open gets a fresh one-time auto-select.
       if (isNewlyOpened) {
         autoSelectDoneRef.current = false;
@@ -662,6 +683,60 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
           }
           setNewSubName('');
         }
+      } else if (duplicateTransaction && (isNewlyOpened || isDuplicateTxChanged)) {
+        const source = duplicateTransaction;
+        shoppingEditOrderRef.current = {};
+        splitEditOrderRef.current = {};
+        setType(source.type);
+        setAmount(String(source.amount));
+        setCategoryId(source.category || '');
+        setSubCategoryId(source.subCategoryId || '');
+        categoryExplicitRef.current = !!source.category;
+        setSplitEnabled(false);
+        const restoredSplits = splitRowsFromTransaction(source);
+        setSplitEnabled(restoredSplits !== null);
+        setSplitRows(restoredSplits || []);
+        restoredSplits?.forEach((_, i) => {
+          splitEditOrderRef.current[i] = restoredShoppingEditOrder();
+        });
+        const selectedWalletId = initialWalletId && wallets.some((w) => w.id === initialWalletId)
+          ? initialWalletId
+          : source.walletId;
+        setWalletId(wallets.some((w) => w.id === selectedWalletId) ? selectedWalletId : wallets[0]?.id || 'cash');
+        setDate(getLocalDateString());
+        setItemName(source.items?.[0]?.name || source.note || '');
+        setExtraNote(source.note || '');
+        setSourceInput(source.source || '');
+        const duplicatedShopName = source.type === 'expense' ? source.shopName || '' : '';
+        setShopName(duplicatedShopName);
+        setShopInput(duplicatedShopName);
+        setPublishShopOptIn(false);
+        setEntryModel('general');
+        setIsVehicleLinkEnabled(false);
+        const duplicatedItems = source.type === 'expense'
+          ? source.items?.length
+            ? source.items.map((item, i) => ({ ...item, id: `duplicate_${source.id}_${Date.now()}_${i}` }))
+            : source.unitPrice
+              ? [{
+                  id: `duplicate_${source.id}_${Date.now()}`,
+                  name: source.note || '',
+                  price: source.unitPrice,
+                  quantity: source.quantity || 1,
+                  amount: source.amount,
+                  unit: DEFAULT_MENU_UNIT,
+                }]
+              : [{ id: 'item_1', name: '', price: 0, quantity: 1, amount: 0 }]
+          : [{ id: 'item_1', name: '', price: 0, quantity: 1, amount: 0 }];
+        setShoppingItems(duplicatedItems);
+        duplicatedItems.forEach((item) => {
+          if (item.id && item.name.trim()) shoppingEditOrderRef.current[item.id] = restoredShoppingEditOrder();
+        });
+        setShowMoreDetails(
+          !!restoredSplits ||
+          (source.type === 'expense' && !!source.items?.length) ||
+          !!duplicatedShopName,
+        );
+        setNewSubName('');
       } else if (isNewlyOpened) {
         shoppingEditOrderRef.current = {};
         splitEditOrderRef.current = {};
@@ -805,13 +880,14 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
       setBackfillPrompt(null);
       setSplitOffPrompt(null);
     }
-  }, [isOpen, editTransaction, initialType, initialWalletId, wallets, user, fuelLogs, vehicleMaintenance, tirePressureLogs]);
+  }, [isOpen, editTransaction, duplicateTransaction, initialType, initialWalletId, wallets, user, fuelLogs, vehicleMaintenance, tirePressureLogs]);
 
   const unifiedItemSuggestions = useMemo(() => {
     return getAllItemSuggestions(allTransactions, categories);
   }, [allTransactions, categories]);
 
   const updateShoppingItem = (id: string, field: keyof TransactionItem, val: any) => {
+    setHasUnsavedChanges(true);
     setShoppingItems((prev) => {
       const updated = prev.map((item) => {
         if (item.id === id) {
@@ -874,7 +950,61 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   const newlyAddedItemIdRef = useRef<string | null>(null);
   const [isShoppingPriceHistoryOpen, setIsShoppingPriceHistoryOpen] = useState(false);
 
+  const requestClose = React.useCallback(() => {
+    if (hasUnsavedChanges) {
+      setDiscardAction(null);
+      setShowDiscardConfirm(true);
+      return;
+    }
+    onClose();
+  }, [hasUnsavedChanges, onClose]);
+
+  const requestCloseThen = React.useCallback((action: () => void) => {
+    if (hasUnsavedChanges) {
+      setDiscardAction(() => action);
+      setShowDiscardConfirm(true);
+      return;
+    }
+    onClose();
+    action();
+  }, [hasUnsavedChanges, onClose]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      if (showDiscardConfirm) {
+        event.preventDefault();
+        setShowDiscardConfirm(false);
+        setDiscardAction(null);
+        return;
+      }
+      // Let an active child dialog handle Escape before the transaction
+      // form considers closing itself.
+      if (
+        isCategoryPickerOpen || splitPickerRow !== null || isShoppingPriceHistoryOpen ||
+        showFuelGuideModal || pendingTypeChange || backfillPrompt || splitOffPrompt
+      ) return;
+      event.preventDefault();
+      requestClose();
+    };
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [
+    isOpen,
+    isCategoryPickerOpen,
+    splitPickerRow,
+    isShoppingPriceHistoryOpen,
+    showFuelGuideModal,
+    pendingTypeChange,
+    backfillPrompt,
+    splitOffPrompt,
+    showDiscardConfirm,
+    requestClose,
+  ]);
+
   const addShoppingItemRow = (serviceType?: VehicleServiceType) => {
+    setHasUnsavedChanges(true);
     const newId = `item_${Date.now()}`;
     newlyAddedItemIdRef.current = newId;
     setShoppingItems((prev) => [
@@ -920,6 +1050,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   };
 
   const removeShoppingItemRow = (id: string) => {
+    setHasUnsavedChanges(true);
     setShoppingItems((prev) => {
       const filtered = prev.filter((i) => i.id !== id);
       const totalSum = filtered.reduce((sum, item) => sum + (parseMyanmarNumber(item.amount as any) || 0), 0);
@@ -935,6 +1066,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   const autoGenerateShoppingNote = () => {
     const validItems = shoppingItems.filter((i) => i.name.trim());
     if (validItems.length === 0) return;
+    setHasUnsavedChanges(true);
     // [v7.6.05] The generated note carries each item's unit, in the
     // same position as the quantity: `name x2 ခု (amount)`, or
     // `name ခု (amount)` at qty 1 (the x1 is omitted, as before).
@@ -1191,6 +1323,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   // builds a vehicle payload only for a vehicle entryModel, and
   // with no category it asks for one instead).
   const toggleOffVehicleMode = () => {
+    setHasUnsavedChanges(true);
     setEntryModel('general');
     setIsVehicleLinkEnabled(false);
     setCategoryId('');
@@ -1446,6 +1579,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   }, [isOpen, latestPreviousPurchase, currentEffectivePrice]);
 
   const handleApplyPreviousPrice = () => {
+    setHasUnsavedChanges(true);
     if (!latestPreviousPurchase) return;
     const p = latestPreviousPurchase.amount;
     // [v7.6.25] One form: applying a previous price sets the single
@@ -1493,6 +1627,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   if (!isOpen) return null;
 
   const handleAddAmount = (add: number) => {
+    setHasUnsavedChanges(true);
     const current = parseMyanmarNumber(amount) || 0;
     setAmount((current + add).toString());
   };
@@ -1503,6 +1638,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   // matter how the amount was entered. The onChange body below is
   // this function verbatim — typing behavior is unchanged.
   const applyAmountText = (next: string) => {
+    setHasUnsavedChanges(true);
     setAmount(next);
     const numAmt = parseMyanmarNumber(next) || 0;
     const numPpl = parseMyanmarNumber(fuelPricePerLiter) || 0;
@@ -1516,6 +1652,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   // YYYY-MM-DD local format and month/year boundaries via
   // shiftLocalDate.
   const handleDateShift = (days: number) => {
+    setHasUnsavedChanges(true);
     setDate(shiftLocalDate(date, days));
   };
 
@@ -1526,6 +1663,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   // Vehicle models force expense, so the control is disabled there.
   const handleTypeChange = (newType: TransactionType) => {
     if (newType === type || entryModel !== 'general') return;
+    setHasUnsavedChanges(true);
     const curCat = categories.find((c) => c.id === categoryId);
     if (curCat && curCat.type !== newType) {
       if (isEditing) {
@@ -1544,6 +1682,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
 
   const confirmTypeChange = () => {
     if (!pendingTypeChange) return;
+    setHasUnsavedChanges(true);
     setType(pendingTypeChange.newType);
     if (pendingTypeChange.clearCategoryOnConfirm) {
       setCategoryId('');
@@ -1620,7 +1759,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
 
   const handleCreateQuickSub = () => {
     if (!newSubName.trim()) return;
-    if (plan !== 'premium') { onOpenUpgrade(); return; }
+    if (plan !== 'premium') { requestCloseThen(onOpenUpgrade); return; }
     if (onAddSubCategory && effectiveCategoryId) {
       onAddSubCategory(effectiveCategoryId, { name: newSubName.trim(), nameEn: newSubName.trim(), isCustom: true });
       setNewSubName('');
@@ -1646,6 +1785,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   const splitRemaining = splitSectionVisible && splitEnabled ? splitRemainder(splitTotalAmount, rowsToSplits(splitRows)) : 0;
 
   const toggleSplitSection = (on: boolean) => {
+    setHasUnsavedChanges(true);
     setSplitEnabled(on);
     if (on) {
       // [v7.6.75 2-F1] PARKED split rows survive re-toggling ON:
@@ -1735,6 +1875,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   };
 
   const handleSplitRowCategorySelect = (index: number, catId: string, subId?: string) => {
+    setHasUnsavedChanges(true);
     // [v7.6.44] F1: an explicit split-row pick locks the form's
     // category against item-name auto-switching.
     categoryExplicitRef.current = true;
@@ -1743,6 +1884,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   };
 
   const handlePrimaryCategorySelect = (catId: string, subId?: string) => {
+    setHasUnsavedChanges(true);
     // [v7.6.44] F1: an explicit primary pick locks the category.
     categoryExplicitRef.current = true;
     setCategoryId(catId);
@@ -1755,6 +1897,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   };
 
   const addSplitRow = () => {
+    setHasUnsavedChanges(true);
     // [v7.6.30] The new row starts with the last row's category +
     // sub-category (amount/note stay empty); the user re-picks only
     // when the category changes.
@@ -1766,6 +1909,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   };
 
   const removeSplitRow = (index: number) => {
+    setHasUnsavedChanges(true);
     // Shift the per-row edit histories down so each surviving row
     // keeps its own history after the removal.
     const orders = splitEditOrderRef.current;
@@ -1786,6 +1930,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   const fillSplitRowRemainder = (index: number) => {
     const filled = fillRemainderAmount(splitTotalAmount, splitRows, index);
     if (filled !== '') {
+      setHasUnsavedChanges(true);
       // [v7.6.64 D3] Fill via price = remainder, quantity = 1 AND
       // amount = remainder together, so the row total re-derives
       // to the same top amount; the order is the restored-row
@@ -2444,17 +2589,19 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-3 sm:p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-3 sm:p-4" onClick={requestClose}>
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
+        aria-hidden={isCategoryPickerOpen || splitPickerRow !== null || isShoppingPriceHistoryOpen || showFuelGuideModal || showDiscardConfirm ? true : undefined}
         aria-label={isEditing ? pick('စာရင်းပြင်ဆင်ခြင်း', 'Edit Transaction', lang) : pick('စာရင်းအသစ်', 'New Transaction', lang)}
         className="bg-white w-full sm:max-w-lg rounded-3xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden relative"
         onClick={(e) => e.stopPropagation()}
       >
-        <form ref={formRef} onSubmit={handleSubmit} className="flex flex-col h-full min-h-0">
+        <form ref={formRef} onSubmit={handleSubmit} onChangeCapture={() => setHasUnsavedChanges(true)} className="flex flex-col h-full min-h-0">
           <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2 shrink-0">
-            <button type="button" onClick={onClose} className="text-sm font-semibold text-slate-600 hover:text-slate-900 px-2 py-1 -ml-2 shrink-0">
+            <button type="button" onClick={requestClose} className="text-sm font-semibold text-slate-600 hover:text-slate-900 px-2 py-1 -ml-2 shrink-0">
               {pick('မလုပ်တော့', 'Cancel', lang)}
             </button>
             <h2 className="font-bold text-slate-900 text-sm sm:text-base truncate min-w-0">
@@ -2496,16 +2643,16 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
               <div className="mt-1.5 bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
                 {(isVehicleRelatedCategory || showModelSelector) && (
                   <>
-                    <button type="button" onClick={() => { handleSwitchModel("fuel"); setMoreOpen(false); autoSelectedRef.current = false; autoSelectDoneRef.current = true; }} className={"w-full flex items-center gap-2 px-3 py-2 text-xs font-bold transition-colors " + (entryModel === "fuel" ? "bg-emerald-50 text-emerald-800" : "text-slate-700 hover:bg-slate-50")}>
+                    <button type="button" onClick={() => { setHasUnsavedChanges(true); handleSwitchModel("fuel"); setMoreOpen(false); autoSelectedRef.current = false; autoSelectDoneRef.current = true; }} className={"w-full flex items-center gap-2 px-3 py-2 text-xs font-bold transition-colors " + (entryModel === "fuel" ? "bg-emerald-50 text-emerald-800" : "text-slate-700 hover:bg-slate-50")}>
                       <Fuel className="w-4 h-4" /><span>{pick('ဆီဖိုး', 'Fuel', lang)}</span>{entryModel === "fuel" && <Check className="w-3.5 h-3.5 ml-auto text-emerald-600" strokeWidth={3} />}
                     </button>
-                    <button type="button" onClick={() => { handleSwitchModel("vehicle_service"); setMoreOpen(false); autoSelectedRef.current = false; autoSelectDoneRef.current = true; }} className={"w-full flex items-center gap-2 px-3 py-2 text-xs font-bold transition-colors " + (entryModel === "vehicle_service" && maintServiceType !== "tires" ? "bg-blue-50 text-blue-800" : "text-slate-700 hover:bg-slate-50")}>
+                    <button type="button" onClick={() => { setHasUnsavedChanges(true); handleSwitchModel("vehicle_service"); setMoreOpen(false); autoSelectedRef.current = false; autoSelectDoneRef.current = true; }} className={"w-full flex items-center gap-2 px-3 py-2 text-xs font-bold transition-colors " + (entryModel === "vehicle_service" && maintServiceType !== "tires" ? "bg-blue-50 text-blue-800" : "text-slate-700 hover:bg-slate-50")}>
                       <Wrench className="w-4 h-4" /><span>{pick('ဝန်ဆောင်မှု / ပြုပြင်', 'Service / Repair', lang)}</span>{entryModel === "vehicle_service" && maintServiceType !== "tires" && <Check className="w-3.5 h-3.5 ml-auto text-blue-600" strokeWidth={3} />}
                     </button>
-                    <button type="button" onClick={() => { handleSwitchModel("vehicle_service"); setMaintServiceType("tires"); setMoreOpen(false); autoSelectedRef.current = false; autoSelectDoneRef.current = true; }} className={"w-full flex items-center gap-2 px-3 py-2 text-xs font-bold transition-colors " + (entryModel === "vehicle_service" && maintServiceType === "tires" ? "bg-amber-50 text-amber-800" : "text-slate-700 hover:bg-slate-50")}>
+                    <button type="button" onClick={() => { setHasUnsavedChanges(true); handleSwitchModel("vehicle_service"); setMaintServiceType("tires"); setMoreOpen(false); autoSelectedRef.current = false; autoSelectDoneRef.current = true; }} className={"w-full flex items-center gap-2 px-3 py-2 text-xs font-bold transition-colors " + (entryModel === "vehicle_service" && maintServiceType === "tires" ? "bg-amber-50 text-amber-800" : "text-slate-700 hover:bg-slate-50")}>
                       <Car className="w-4 h-4" /><span>{pick('တာယာ လဲလှယ်', 'Tire Replacement', lang)}</span>{entryModel === "vehicle_service" && maintServiceType === "tires" && <Check className="w-3.5 h-3.5 ml-auto text-amber-600" strokeWidth={3} />}
                     </button>
-                    <button type="button" onClick={() => { handleSwitchModel("tire_pressure"); setMoreOpen(false); autoSelectedRef.current = false; autoSelectDoneRef.current = true; }} className={"w-full flex items-center gap-2 px-3 py-2 text-xs font-bold transition-colors " + (entryModel === "tire_pressure" ? "bg-teal-50 text-teal-800" : "text-slate-700 hover:bg-slate-50")}>
+                    <button type="button" onClick={() => { setHasUnsavedChanges(true); handleSwitchModel("tire_pressure"); setMoreOpen(false); autoSelectedRef.current = false; autoSelectDoneRef.current = true; }} className={"w-full flex items-center gap-2 px-3 py-2 text-xs font-bold transition-colors " + (entryModel === "tire_pressure" ? "bg-teal-50 text-teal-800" : "text-slate-700 hover:bg-slate-50")}>
                       <Gauge className="w-4 h-4" /><span>{pick('လေချိန် (PSI)', 'Tire Pressure (PSI)', lang)}</span>{entryModel === "tire_pressure" && <Check className="w-3.5 h-3.5 ml-auto text-teal-600" strokeWidth={3} />}
                     </button>
                   </>
@@ -2545,7 +2692,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                     {entryModel === 'vehicle_service' && maintServiceType === 'tires' && (pick('🛞 တာယာ Mode', '🛞 Tire Mode', lang))}
                     {entryModel === 'vehicle_service' && maintServiceType !== 'tires' && (pick('🔧 ဝန်ဆောင်မှု Mode', '🔧 Service Mode', lang))}
                   </span>
-                  <button type="button" onClick={() => { setEntryModel("general"); setIsVehicleLinkEnabled(false); autoSelectedRef.current = false; autoSelectDoneRef.current = true; }} className="text-[10px] font-bold text-slate-500 hover:text-slate-800 shrink-0">✕ {pick('ပိတ်', 'Close', lang)}</button>
+                  <button type="button" onClick={() => { setHasUnsavedChanges(true); setEntryModel("general"); setIsVehicleLinkEnabled(false); autoSelectedRef.current = false; autoSelectDoneRef.current = true; }} className="text-[10px] font-bold text-slate-500 hover:text-slate-800 shrink-0">✕ {pick('ပိတ်', 'Close', lang)}</button>
                 </div>
               </div>
             )}
@@ -2706,10 +2853,10 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                   </button>
                 </div>
                 <div className="grid grid-cols-4 gap-1.5">
-                  <button type="button" onClick={() => { if (entryModel === "fuel") toggleOffVehicleMode(); else handleSwitchModel("fuel"); autoSelectedRef.current = false; autoSelectDoneRef.current = true; }} className={"min-h-11 py-2 px-1 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-bold text-xs flex flex-col items-center justify-center gap-1 transition-colors" + (entryModel === "fuel" ? " ring-2 ring-emerald-500 bg-emerald-100" : "")}><Fuel className="w-4 h-4 shrink-0" /><span className="leading-tight text-center">{pick('ဆီဖိုး', 'Fuel', lang)}</span></button>
-                  <button type="button" onClick={() => { if (entryModel === "vehicle_service" && maintServiceType !== "tires") toggleOffVehicleMode(); else handleSwitchModel("vehicle_service"); autoSelectedRef.current = false; autoSelectDoneRef.current = true; }} className={"min-h-11 py-2 px-1 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-800 font-bold text-xs flex flex-col items-center justify-center gap-1 transition-colors" + (entryModel === "vehicle_service" && maintServiceType !== "tires" ? " ring-2 ring-blue-500 bg-blue-100" : "")}><Wrench className="w-4 h-4 shrink-0" /><span className="leading-tight text-center">{pick('ဝန်ဆောင်မှု', 'Service', lang)}</span></button>
-                  <button type="button" onClick={() => { if (entryModel === "vehicle_service" && maintServiceType === "tires") toggleOffVehicleMode(); else { handleSwitchModel("vehicle_service"); setMaintServiceType("tires"); } autoSelectedRef.current = false; autoSelectDoneRef.current = true; }} className={"min-h-11 py-2 px-1 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 font-bold text-xs flex flex-col items-center justify-center gap-1 transition-colors" + (entryModel === "vehicle_service" && maintServiceType === "tires" ? " ring-2 ring-amber-500 bg-amber-100" : "")}><Car className="w-4 h-4 shrink-0" /><span className="leading-tight text-center">{pick('တာယာလဲလှယ်', 'Tire Replace', lang)}</span></button>
-                  <button type="button" onClick={() => { if (entryModel === "tire_pressure") toggleOffVehicleMode(); else handleSwitchModel("tire_pressure"); autoSelectedRef.current = false; autoSelectDoneRef.current = true; }} className={"min-h-11 py-2 px-1 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-800 font-bold text-xs flex flex-col items-center justify-center gap-1 transition-colors" + (entryModel === "tire_pressure" ? " ring-2 ring-teal-500 bg-teal-100" : "")}><Gauge className="w-4 h-4 shrink-0" /><span className="leading-tight text-center">{pick('လေချိန်', 'Pressure', lang)}</span></button>
+                  <button type="button" onClick={() => { setHasUnsavedChanges(true); if (entryModel === "fuel") toggleOffVehicleMode(); else handleSwitchModel("fuel"); autoSelectedRef.current = false; autoSelectDoneRef.current = true; }} className={"min-h-11 py-2 px-1 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-bold text-xs flex flex-col items-center justify-center gap-1 transition-colors" + (entryModel === "fuel" ? " ring-2 ring-emerald-500 bg-emerald-100" : "")}><Fuel className="w-4 h-4 shrink-0" /><span className="leading-tight text-center">{pick('ဆီဖိုး', 'Fuel', lang)}</span></button>
+                  <button type="button" onClick={() => { setHasUnsavedChanges(true); if (entryModel === "vehicle_service" && maintServiceType !== "tires") toggleOffVehicleMode(); else handleSwitchModel("vehicle_service"); autoSelectedRef.current = false; autoSelectDoneRef.current = true; }} className={"min-h-11 py-2 px-1 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-800 font-bold text-xs flex flex-col items-center justify-center gap-1 transition-colors" + (entryModel === "vehicle_service" && maintServiceType !== "tires" ? " ring-2 ring-blue-500 bg-blue-100" : "")}><Wrench className="w-4 h-4 shrink-0" /><span className="leading-tight text-center">{pick('ဝန်ဆောင်မှု', 'Service', lang)}</span></button>
+                  <button type="button" onClick={() => { setHasUnsavedChanges(true); if (entryModel === "vehicle_service" && maintServiceType === "tires") toggleOffVehicleMode(); else { handleSwitchModel("vehicle_service"); setMaintServiceType("tires"); } autoSelectedRef.current = false; autoSelectDoneRef.current = true; }} className={"min-h-11 py-2 px-1 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 font-bold text-xs flex flex-col items-center justify-center gap-1 transition-colors" + (entryModel === "vehicle_service" && maintServiceType === "tires" ? " ring-2 ring-amber-500 bg-amber-100" : "")}><Car className="w-4 h-4 shrink-0" /><span className="leading-tight text-center">{pick('တာယာလဲလှယ်', 'Tire Replace', lang)}</span></button>
+                  <button type="button" onClick={() => { setHasUnsavedChanges(true); if (entryModel === "tire_pressure") toggleOffVehicleMode(); else handleSwitchModel("tire_pressure"); autoSelectedRef.current = false; autoSelectDoneRef.current = true; }} className={"min-h-11 py-2 px-1 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-800 font-bold text-xs flex flex-col items-center justify-center gap-1 transition-colors" + (entryModel === "tire_pressure" ? " ring-2 ring-teal-500 bg-teal-100" : "")}><Gauge className="w-4 h-4 shrink-0" /><span className="leading-tight text-center">{pick('လေချိန်', 'Pressure', lang)}</span></button>
                 </div>
               </div>
             )}
@@ -2823,7 +2970,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                     <div className="text-xs font-bold text-slate-500">{pick('တိုင်ကီအပြည့်', 'Full Tank', lang)}</div>
                     <div className="text-sm font-bold text-slate-900 mt-0.5">{fuelIsFullTank ? (pick('အပြည့်', 'Yes', lang)) : (pick('တစ်စိတ်တပိုင်း', 'Partial', lang))}</div>
                   </div>
-                  <button type="button" onClick={() => setFuelIsFullTank(!fuelIsFullTank)} className={"w-10 h-6 rounded-full transition-colors relative shrink-0 " + (fuelIsFullTank ? "bg-emerald-600" : "bg-slate-300")}><span className={"absolute top-0.5 w-5 h-5 bg-white rounded-full transition-all " + (fuelIsFullTank ? "left-[18px]" : "left-0.5")} /></button>
+                  <button type="button" onClick={() => { setHasUnsavedChanges(true); setFuelIsFullTank(!fuelIsFullTank); }} className={"w-10 h-6 rounded-full transition-colors relative shrink-0 " + (fuelIsFullTank ? "bg-emerald-600" : "bg-slate-300")}><span className={"absolute top-0.5 w-5 h-5 bg-white rounded-full transition-all " + (fuelIsFullTank ? "left-[18px]" : "left-0.5")} /></button>
                 </div>
               </>
             )}
@@ -3063,7 +3210,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
             {walletExpanded && (
               <div className="px-3 py-2 border-b border-slate-100 flex flex-wrap gap-1.5">
                 {wallets.map((w) => (
-                  <button key={w.id} type="button" onClick={() => { setWalletId(w.id); setWalletExpanded(false); }} className={"px-3 py-1.5 rounded-lg text-xs font-bold transition-colors " + (walletId === w.id ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200")}>
+                  <button key={w.id} type="button" onClick={() => { setHasUnsavedChanges(true); setWalletId(w.id); setWalletExpanded(false); }} className={"px-3 py-1.5 rounded-lg text-xs font-bold transition-colors " + (walletId === w.id ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200")}>
                     <span className="inline-block w-2 h-2 rounded-full mr-1" style={{ backgroundColor: w.color }} />{lang === 'my' ? w.name : w.nameEn}
                   </button>
                 ))}
@@ -3334,11 +3481,26 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
         <ItemPriceHistoryModal isOpen={isShoppingPriceHistoryOpen} onClose={() => setIsShoppingPriceHistoryOpen(false)} transactions={allTransactions} categories={categories} wallets={wallets} lang={lang} />
       )}
 
-      <CategoryPickerModal isOpen={isCategoryPickerOpen} onClose={() => setIsCategoryPickerOpen(false)} categories={visibleCategories} selectedCategoryId={categoryId} selectedSubCategoryId={subCategoryId} currentType={type} lang={lang} plan={plan} onSelect={(catId, subId) => { handlePrimaryCategorySelect(catId, subId); }} onOpenUpgrade={onOpenUpgrade} onAddSubCategory={onAddSubCategory} onManageCategories={onManageCategories} allTransactions={allTransactions} />
+      <CategoryPickerModal isOpen={isCategoryPickerOpen} onClose={() => setIsCategoryPickerOpen(false)} categories={visibleCategories} selectedCategoryId={categoryId} selectedSubCategoryId={subCategoryId} currentType={type} lang={lang} plan={plan} onSelect={(catId, subId) => { handlePrimaryCategorySelect(catId, subId); }} onOpenUpgrade={() => requestCloseThen(onOpenUpgrade)} onAddSubCategory={onAddSubCategory} onManageCategories={onManageCategories ? () => requestCloseThen(onManageCategories) : undefined} allTransactions={allTransactions} />
       {/* [v7.6.07] Per-row picker for the split section. */}
-      <CategoryPickerModal isOpen={splitPickerRow !== null} onClose={() => setSplitPickerRow(null)} categories={visibleCategories} selectedCategoryId={splitPickerRow !== null ? (splitRows[splitPickerRow]?.categoryId || '') : ''} selectedSubCategoryId={splitPickerRow !== null ? (splitRows[splitPickerRow]?.subCategoryId || '') : ''} currentType={type} lang={lang} plan={plan} onSelect={(catId, subId) => { if (splitPickerRow !== null) handleSplitRowCategorySelect(splitPickerRow, catId, subId); }} onOpenUpgrade={onOpenUpgrade} onAddSubCategory={onAddSubCategory} onManageCategories={onManageCategories} allTransactions={allTransactions} />
+      <CategoryPickerModal isOpen={splitPickerRow !== null} onClose={() => setSplitPickerRow(null)} categories={visibleCategories} selectedCategoryId={splitPickerRow !== null ? (splitRows[splitPickerRow]?.categoryId || '') : ''} selectedSubCategoryId={splitPickerRow !== null ? (splitRows[splitPickerRow]?.subCategoryId || '') : ''} currentType={type} lang={lang} plan={plan} onSelect={(catId, subId) => { if (splitPickerRow !== null) handleSplitRowCategorySelect(splitPickerRow, catId, subId); }} onOpenUpgrade={() => requestCloseThen(onOpenUpgrade)} onAddSubCategory={onAddSubCategory} onManageCategories={onManageCategories ? () => requestCloseThen(onManageCategories) : undefined} allTransactions={allTransactions} />
 
       <FuelExpenseGuideModal isOpen={showFuelGuideModal} onClose={() => setShowFuelGuideModal(false)} lang={lang} />
+      <ConfirmDialog
+        isOpen={showDiscardConfirm}
+        title={pick('မသိမ်းရသေးသော အပြောင်းအလဲများ', 'Unsaved changes', lang)}
+        message={pick('သိမ်းမထားသော အချက်အလက်များ ပျောက်သွားနိုင်သည်။ ဆက်ပိတ်မလား။', 'Your changes have not been saved. Discard them and close?', lang)}
+        confirmLabel={pick('ဖျက်ပြီး ပိတ်မည်', 'Discard and close', lang)}
+        cancelLabel={pick('ဆက်တည်းဖြတ်မည်', 'Keep editing', lang)}
+        onConfirm={() => {
+          setShowDiscardConfirm(false);
+          const action = discardAction;
+          setDiscardAction(null);
+          onClose();
+          action?.();
+        }}
+        onCancel={() => { setShowDiscardConfirm(false); setDiscardAction(null); }}
+      />
     </div>
   );
 };

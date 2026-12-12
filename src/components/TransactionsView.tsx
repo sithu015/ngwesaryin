@@ -2007,7 +2007,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
               {pick('အတည်ပြုချက်', 'Confirm', lang)}
             </h3>
             <p className="text-xs text-slate-500 leading-relaxed" title={formatMMK(selectedTotal)}>
-              {pickTpl('မှတ်တမ်း {0} ခု (စုစုပေါင်း {1}{2}) ကို ဖျက်ရန် သေချာပါသလား? ဖျက်ပြီးရင် ပြန်မရပါ။', 'Delete {0} records (total {1}{2})? This cannot be undone.', lang, selectedIds.size, selectedTotal >= 0 ? '+' : '', formatLakhs(selectedTotal, lang))}
+              {pickTpl('မှတ်တမ်း {0} ခု (စုစုပေါင်း {1}{2}) ကို ဖျက်ရန် သေချာပါသလား? အတည်ပြုပြီးနောက် ၆ စက္ကန့်အတွင်း Undo လုပ်နိုင်ပါသည်။', 'Delete {0} records (total {1}{2})? You can undo for 6 seconds after confirming.', lang, selectedIds.size, selectedTotal >= 0 ? '+' : '', formatLakhs(selectedTotal, lang))}
             </p>
             <div className="flex items-center justify-end gap-2 pt-1">
               <button

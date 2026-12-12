@@ -2,6 +2,7 @@ import React from 'react';
 import { X, Fuel, Sparkles, Layers, ShieldCheck, Zap } from 'lucide-react';
 import type { Lang } from '../../utils/i18n';
 import { pick } from '../../utils/i18nText';
+import { useDialogFocus } from '../../hooks/useDialogFocus';
 
 interface FuelExpenseGuideModalProps {
   isOpen: boolean;
@@ -14,6 +15,8 @@ export const FuelExpenseGuideModal: React.FC<FuelExpenseGuideModalProps> = ({
   onClose,
   lang,
 }) => {
+  const dialogRef = React.useRef<HTMLDivElement>(null);
+  useDialogFocus(isOpen, dialogRef, onClose);
   if (!isOpen) return null;
 
   return (
@@ -26,7 +29,7 @@ export const FuelExpenseGuideModal: React.FC<FuelExpenseGuideModalProps> = ({
     // In VehiclesView the guide has no backdrop-click ancestor, so
     // this is a harmless no-op there.
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200" onClick={(e) => e.stopPropagation()}>
-      <div className="bg-white rounded-3xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh]">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={pick('ဆီဖိုး လမ်းညွှန်', 'Fuel expense guide', lang)} className="bg-white rounded-3xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh]">
         {/* Header */}
         <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 text-white">
           <div className="flex items-center gap-3 min-w-0">
@@ -46,7 +49,9 @@ export const FuelExpenseGuideModal: React.FC<FuelExpenseGuideModalProps> = ({
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
+            aria-label={pick('ပိတ်မည်', 'Close fuel expense guide', lang)}
             className="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center text-white transition-colors cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />

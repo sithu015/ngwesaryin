@@ -38,6 +38,11 @@ interface SmartCalendarCardProps {
 // decides; net == 0 with transactions present is white too.
 export const PREMIUM_NET_THRESHOLD_MMK = 100000;
 
+// Calendar cells follow the card width, not the browser viewport. The Home
+// dashboard's right column is narrow on desktop, even when the viewport is
+// large, so viewport breakpoints made those cells needlessly tall.
+const calendarCellSizeClass = 'min-h-[56px] @[500px]:min-h-[76px]';
+
 export type SmartDayCellTone = 'navy' | 'green' | 'red' | 'plain';
 
 export function getSmartDayCellTone(net: number, hasData: boolean): SmartDayCellTone {
@@ -284,8 +289,8 @@ export const SmartCalendarCard: React.FC<SmartCalendarCardProps> = ({
   };
 
   return (
-    // [v7.5.75] Tighter outer padding/gaps so Home is shorter; calendar
-    // cells, month switcher (min-h-11 tap targets) and all content unchanged.
+    // [v7.5.75] Tighter outer padding/gaps; day cells also scale with the
+    // card width so the Home side column does not stretch the calendar.
     <div className="@container bg-white rounded-3xl border border-slate-200/90 shadow-xs p-3 sm:p-3.5 space-y-2.5">
       {/* Header & Month Navigator */}
       <div className="flex flex-col @[460px]:flex-row @[460px]:items-center justify-between gap-2">
@@ -361,7 +366,7 @@ export const SmartCalendarCard: React.FC<SmartCalendarCardProps> = ({
         <div className="grid grid-cols-7 gap-px bg-slate-200">
           {calendarGrid.map((slot, idx) => {
             if (!slot.dayNum || !slot.dateStr) {
-              return <div key={idx} className="bg-white/60 min-h-[64px] sm:min-h-[85px] p-1 opacity-40" />;
+              return <div key={idx} className={`bg-white/60 ${calendarCellSizeClass} p-1 opacity-40`} />;
             }
 
             const metrics = dailyMap.get(slot.dateStr);
@@ -390,7 +395,7 @@ export const SmartCalendarCard: React.FC<SmartCalendarCardProps> = ({
                 onClick={() => setSelectedDayStr(slot.dateStr)}
                 aria-pressed={isSelected}
                 aria-label={`${formatSelectedDay(slot.dateStr)}${metrics ? ` — ${lang === 'my' ? 'ဝင်ငွေ' : 'income'} ${formatMMK(metrics.income)}, ${lang === 'my' ? 'ထွက်ငွေ' : 'expense'} ${formatMMK(metrics.expense)}` : ''}`}
-                className={`${cellBg} min-h-[66px] sm:min-h-[88px] p-1.5 sm:p-2 flex flex-col justify-between transition-all cursor-pointer hover:bg-indigo-50/40 relative text-left w-full ${
+                className={`${cellBg} ${calendarCellSizeClass} p-1.5 sm:p-2 flex flex-col justify-between transition-all cursor-pointer hover:bg-indigo-50/40 relative text-left w-full ${
                   isSelected ? 'ring-2 ring-indigo-600 z-10' : ''
                 }`}
               >

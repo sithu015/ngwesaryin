@@ -137,4 +137,10 @@ describe('Jade Reserve shell, Dashboard & views integration (phase12)', () => {
     expect(CATEGORY_ICON).toContain('radial-gradient(circle at 28% 22%');
     expect(SW_JS).toContain('[phase12]');
   });
+
+  it('Smart Calendar day cells size to the card width on desktop side columns', () => {
+    expect(CALENDAR_CARD).toContain("const calendarCellSizeClass = 'min-h-[56px] @[500px]:min-h-[76px]';");
+    expect(CALENDAR_CARD.match(/\$\{calendarCellSizeClass\}/g)).toHaveLength(2);
+    expect(CALENDAR_CARD).not.toContain('sm:min-h-[88px]');
+  });
 });

@@ -142,5 +142,6 @@ describe('Jade Reserve shell, Dashboard & views integration (phase12)', () => {
     expect(CALENDAR_CARD).toContain("const calendarCellSizeClass = 'min-h-[56px] @[500px]:min-h-[76px]';");
     expect(CALENDAR_CARD.match(/\$\{calendarCellSizeClass\}/g)).toHaveLength(2);
     expect(CALENDAR_CARD).not.toContain('sm:min-h-[88px]');
+    expect(CALENDAR_CARD).toContain('const [selectedDayStr, setSelectedDayStr] = useState<string | null>(null);');
   });
 });

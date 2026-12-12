@@ -80,7 +80,9 @@ export const SmartCalendarCard: React.FC<SmartCalendarCardProps> = ({
   const [viewDate, setViewDate] = useState(() => new Date());
   // [v7.6.64] Heading explanation behind an info icon.
   const smartCalendarInfo = useHeadingInfo();
-  const [selectedDayStr, setSelectedDayStr] = useState<string | null>(todayStr);
+  // Keep the monthly overview compact on first load. Users open a day's
+  // detail panel by selecting a date; today remains highlighted in the grid.
+  const [selectedDayStr, setSelectedDayStr] = useState<string | null>(null);
 
   // [v7.5.99 top-up] Kyat mode: day-cell/tile figures wrap instead of
   // truncating (full kyat numbers must stay legible); lakh mode keeps

@@ -95,6 +95,10 @@ app.onError((err, c) => {
   return c.json({ error: 'INTERNAL_SERVER_ERROR', message: err?.message }, 500);
 });
 
-serve({ fetch: app.fetch, port: cfg.port, hostname: '0.0.0.0' }, () => {
-  console.log(`[ngwesaryin-api] listening on 0.0.0.0:${cfg.port}`);
-});
+export { app };
+
+if (!process.env.VITEST) {
+  serve({ fetch: app.fetch, port: cfg.port, hostname: '0.0.0.0' }, () => {
+    console.log(`[ngwesaryin-api] listening on 0.0.0.0:${cfg.port}`);
+  });
+}

@@ -50,9 +50,9 @@ describe('set-password error mapping (mapSetPasswordError)', () => {
 });
 
 describe('signup password rules reused for set-password (validateEmailAuthInput)', () => {
-  it('the min-6 floor applies in sign-up mode and only there', () => {
-    expect(validateEmailAuthInput('test@example.com', '12345', true)).toBe('auth/weak-password');
-    expect(validateEmailAuthInput('test@example.com', '123456', true)).toBeNull();
+  it('the min-8 floor applies in sign-up mode and only there', () => {
+    expect(validateEmailAuthInput('test@example.com', '1234567', true)).toBe('auth/weak-password');
+    expect(validateEmailAuthInput('test@example.com', '12345678', true)).toBeNull();
     // Sign-in mode never blocks a short password client-side.
     expect(validateEmailAuthInput('test@example.com', '123', false)).toBeNull();
   });
@@ -76,7 +76,7 @@ describe('setAccountPassword wiring in AuthContext', () => {
     );
     expect(fn).toContain("if (providerIds.includes('password')) {");
     expect(fn).toContain("return { success: false, error: 'ALREADY_HAS_PASSWORD' };");
-    expect(fn).toContain('if (!password || password.length < 6) {');
+    expect(fn).toContain('if (!password || password.length < 8) {');
     expect(fn).toContain("return { success: false, error: 'WEAK_PASSWORD' };");
     expect(fn).toContain('if (!cu) return { success: false, error: \'NOT_LOGGED_IN\' };');
   });

@@ -528,9 +528,7 @@ function hydrateJournalRow(r: Record<string, any>, dek: Buffer) {
 // Hydrate complete workspace/account snapshot
 ledgerRoutes.get('/state', requireAuth, async (c) => {
   const auth = c.get('auth')!;
-  const targetWsOwner = (c.req.query('workspaceId') || '').trim() || auth.sub;
-
-  const snapshot = await withTenantTx({ userId: auth.sub, isAdmin: auth.isAdmin, serviceBypass: targetWsOwner !== auth.sub }, async (client) => {
+  const snapshot = await withTenantTx({ userId: auth.sub, isAdmin: auth.isAdmin }, async (client) => {
     const ownDek = await getOrCreateOwnerDek(client, auth.sub);
     const dekCacheLocal = new Map<string, Buffer>([[auth.sub, ownDek]]);
     const getDek = async (oid: string) => {
@@ -960,7 +958,7 @@ ledgerRoutes.post('/transactions', requireAuth, async (c) => {
   const txId = String(body.id || `tx_${Date.now()}_${randomUUID().slice(0, 8)}`);
 
   try {
-    const res = await withTenantTx({ userId: auth.sub, isAdmin: auth.isAdmin, isolationLevel: 'SERIALIZABLE', serviceBypass: Boolean(body.workspaceOwnerId && body.workspaceOwnerId !== auth.sub) }, async (client) => {
+    const res = await withTenantTx({ userId: auth.sub, isAdmin: auth.isAdmin, isolationLevel: 'SERIALIZABLE' }, async (client) => {
       const perm = body.type === 'income' ? 'canAddIncome' : 'canAddExpense';
       const scope = await resolveWalletScopeAndPermission(client, auth.sub, body.workspaceOwnerId, body.walletId, perm);
       if (!scope.ok) return { forbidden: scope.code };
@@ -968,7 +966,7 @@ ledgerRoutes.post('/transactions', requireAuth, async (c) => {
       const reqHash = sha256Hex(JSON.stringify(body));
       const existingIdem = await client.query<{ response_body: any; response_status: number }>(
         'SELECT response_body, response_status FROM public.idempotency_keys WHERE owner_id = $1 AND idempotency_key = $2',
-        [scope.ownerId, idemKeyHeader],
+        [auth.sub, idemKeyHeader],
       );
       if (existingIdem.rows[0]?.response_body) {
         return { replayed: true, payload: existingIdem.rows[0].response_body };
@@ -1018,7 +1016,7 @@ ledgerRoutes.post('/transactions', requireAuth, async (c) => {
         `INSERT INTO public.idempotency_keys (owner_id, idempotency_key, endpoint, request_hash, response_status, response_body)
          VALUES ($1, $2, 'POST /ledger/transactions', $3, 201, $4)
          ON CONFLICT (owner_id, idempotency_key) DO NOTHING`,
-        [scope.ownerId, idemKeyHeader, reqHash, JSON.stringify(responsePayload)],
+        [auth.sub, idemKeyHeader, reqHash, JSON.stringify(responsePayload)],
       );
       return { payload: responsePayload };
     });
@@ -1095,7 +1093,7 @@ ledgerRoutes.put('/transactions/:id', requireAuth, async (c) => {
   const body = (await c.req.json().catch(() => null)) as Record<string, any> | null;
   if (!body) return c.json({ error: 'INVALID_BODY' }, 400);
 
-  const out = await withTenantTx({ userId: auth.sub, isAdmin: auth.isAdmin, isolationLevel: 'SERIALIZABLE', serviceBypass: Boolean(body.workspaceOwnerId && body.workspaceOwnerId !== auth.sub) }, async (client) => {
+  const out = await withTenantTx({ userId: auth.sub, isAdmin: auth.isAdmin, isolationLevel: 'SERIALIZABLE' }, async (client) => {
     const ownerId = body.workspaceOwnerId || auth.sub;
     const requestedWalletId = typeof body.walletId === 'string' ? body.walletId.trim() : '';
 
@@ -1203,7 +1201,7 @@ ledgerRoutes.post('/transactions/upsert', requireAuth, async (c) => {
   const candidateId = String(body.id || `tx_${Date.now()}_${randomUUID().slice(0, 8)}`);
   const workspaceOwnerId = (body.workspaceOwnerId || '').trim() || auth.sub;
 
-  const res = await withTenantTx({ userId: auth.sub, isAdmin: auth.isAdmin, isolationLevel: 'SERIALIZABLE', serviceBypass: workspaceOwnerId !== auth.sub }, async (client) => {
+  const res = await withTenantTx({ userId: auth.sub, isAdmin: auth.isAdmin, isolationLevel: 'SERIALIZABLE' }, async (client) => {
     if (workspaceOwnerId !== auth.sub) {
       const gate = await resolveAnyWalletPermission(client, auth.sub, workspaceOwnerId, String(body.walletId), [
         addPermissionForType(body.type),
@@ -1328,7 +1326,7 @@ ledgerRoutes.delete('/transactions/:id', requireAuth, async (c) => {
   const targetId = c.req.param('id') || '';
   const workspaceOwnerId = (c.req.query('workspaceId') || '').trim() || auth.sub;
 
-  const out = await withTenantTx({ userId: auth.sub, isAdmin: auth.isAdmin, isolationLevel: 'SERIALIZABLE', serviceBypass: workspaceOwnerId !== auth.sub }, async (client) => {
+  const out = await withTenantTx({ userId: auth.sub, isAdmin: auth.isAdmin, isolationLevel: 'SERIALIZABLE' }, async (client) => {
     // Membership is checked before the other owner's journal row is read.
     if (!(await actorMayAccessWorkspace(client, auth.sub, workspaceOwnerId))) {
       return { forbidden: 'WORKSPACE_ACCESS_DENIED' };

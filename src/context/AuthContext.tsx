@@ -1505,7 +1505,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   // user is re-authenticated with a popup and the link is retried
   // ONCE. The password floor (min 6) is the SAME rule as signup
   // validation (validateEmailAuthInput, sign-up mode) — enforced here
-  // as well as in the form, so the rule cannot drift apart.
+  // as well as in the form, so the rule cannot drift apart. The floor is 8 characters.
   const setAccountPassword = async (
     password: string
   ): Promise<{ success: boolean; error?: string }> => {
@@ -1527,7 +1527,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     if (providerIds.includes('password')) {
       return { success: false, error: 'ALREADY_HAS_PASSWORD' };
     }
-    if (!password || password.length < 6) {
+    if (!password || password.length < 8) {
       return { success: false, error: 'WEAK_PASSWORD' };
     }
     const credential = EmailAuthProvider.credential(email, password);

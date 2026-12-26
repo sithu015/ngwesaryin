@@ -309,7 +309,7 @@ passkeyRoutes.post('/login-verify', optionalAuth, async (c) => {
 
   const credAndAccount = await withTenantTx({ serviceBypass: true }, async (client) => {
     const r = await client.query(
-      `SELECT pc.*, a.account_uuid, a.plan, a.is_admin, a.status, a.email_enc, a.email_iv_tag, a.display_name_enc, a.display_name_iv_tag
+      `SELECT pc.*, a.account_uuid, a.plan, a.is_admin, a.email_verified, a.status, a.email_enc, a.email_iv_tag, a.display_name_enc, a.display_name_iv_tag
          FROM public.passkey_credentials pc
          JOIN public.accounts a ON a.id = pc.owner_id
         WHERE pc.cred_id_hash = $1
@@ -392,7 +392,7 @@ passkeyRoutes.post('/login-verify', optionalAuth, async (c) => {
       uuid: credAndAccount.account_uuid,
       email: emailAndName.email,
       plan: credAndAccount.plan === 'premium' ? 'premium' : 'free',
-      isAdmin: Boolean(credAndAccount.is_admin),
+      isAdmin: Boolean(credAndAccount.is_admin) && Boolean(credAndAccount.email_verified),
     },
     undefined,
     c.req.header('user-agent'),

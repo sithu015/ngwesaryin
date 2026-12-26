@@ -38,7 +38,7 @@ export function validateEmailAuthInput(
   if (trimmed && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmed)) {
     return 'auth/invalid-email';
   }
-  if (isSignUp && password && password.length < 6) {
+  if (isSignUp && password && password.length < 8) {
     return 'auth/weak-password';
   }
   return null;
@@ -157,7 +157,7 @@ export function getAuthErrorDetails(error: any, lang: Lang): AuthErrorDetails {
     case 'auth/weak-password':
       return {
         title: pick('စကားဝှက် အားနည်းပါသည်', 'Password too weak', lang),
-        message: pick('စကားဝှက် အားနည်းပါသည်။ အနည်းဆုံး စာလုံး ၆ လုံး ပါရပါမည် — စာလုံး + ဂဏန်း ရောထည့်လျှင် ပိုလုံခြုံပါသည်။', 'The password is too weak. Use at least 6 characters — mixing letters and numbers is safer.', lang),
+        message: pick('စကားဝှက် အားနည်းပါသည်။ အနည်းဆုံး စာလုံး ၈ လုံး ပါရပါမည် — စာလုံး + ဂဏန်း ရောထည့်လျှင် ပိုလုံခြုံပါသည်။', 'The password is too weak. Use at least 8 characters — mixing letters and numbers is safer.', lang),
       };
     case 'auth/too-many-requests':
       return {

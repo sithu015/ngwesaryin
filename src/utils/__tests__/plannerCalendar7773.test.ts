@@ -183,11 +183,11 @@ describe('Planner surfaces and the day plans section', () => {
   });
   it('version v7.7.86 / build 495, 3 bullets, no restricted words', () => {
     const v = JSON.parse(read('../../../public/version.json'));
-    expect(v.version).toBe('v7.8.8');
-    expect(v.buildNumber).toBe(517);
+    expect(v.version).toBe('v7.8.9');
+    expect(v.buildNumber).toBe(518);
     expect(v.changesMy).toHaveLength(3);
     expect(v.changesEn).toHaveLength(3);
     expect(JSON.stringify([v.changesMy, v.changesEn]).toLowerCase()).not.toContain('admin');
-    expect(read('../../../public/sw.js')).toContain("const APP_VERSION = 'v7.8.8';");
+    expect(read('../../../public/sw.js')).toContain("const APP_VERSION = 'v7.8.9';");
   });
 });

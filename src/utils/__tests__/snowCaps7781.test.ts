@@ -94,14 +94,14 @@ describe('snow option B: clean cards, header only (v7.7.88)', () => {
 
   it('version 7.7.89 / 498, releasedAt untouched, 3 bullets, no admin', () => {
     const v = JSON.parse(read('../../../public/version.json'));
-    expect(v.version).toBe('v7.8.8');
-    expect(v.buildNumber).toBe(517);
+    expect(v.version).toBe('v7.8.9');
+    expect(v.buildNumber).toBe(518);
     expect(v.releasedAt).toBe('2026-12-21T08:30:00.000Z');
     expect(v.changesMy).toHaveLength(3);
     expect(v.changesEn).toHaveLength(3);
     expect(JSON.stringify(v).toLowerCase()).not.toContain('admin');
-    expect(read('../../../public/sw.js')).toContain("const APP_VERSION = 'v7.8.8';");
-    expect(JSON.parse(read('../../../package.json')).version).toBe('7.8.8');
+    expect(read('../../../public/sw.js')).toContain("const APP_VERSION = 'v7.8.9';");
+    expect(JSON.parse(read('../../../package.json')).version).toBe('7.8.9');
   });
 });
 

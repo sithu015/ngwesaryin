@@ -124,10 +124,10 @@ describe('Price Compare v7.5.88 — Quick Access & Navigation parity', () => {
 
 describe('Version v7.6.27 — history entry and version.json in sync', () => {
   it('current version is v7.6.27 / build 341', () => {
-    expect(CURRENT_APP_VERSION).toBe("v7.8.8");
-    expect(CURRENT_BUILD_NUMBER).toBe(517);
-    expect(VERSION_JSON.version).toBe("v7.8.8");
-    expect(VERSION_JSON.buildNumber).toBe(517);
+    expect(CURRENT_APP_VERSION).toBe("v7.8.9");
+    expect(CURRENT_BUILD_NUMBER).toBe(518);
+    expect(VERSION_JSON.version).toBe("v7.8.9");
+    expect(VERSION_JSON.buildNumber).toBe(518);
     // releasedAt is never rewritten by a version bump — assert only
     // that it is present (its exact value differs per machine: the
     // v7.5.77 script sets it dynamically, so NEVER assert a specific
@@ -138,14 +138,14 @@ describe('Version v7.6.27 — history entry and version.json in sync', () => {
 
   it('top history entry is the v7.6.24 fix entry with no Admin mention', () => {
     const entry = VERSION_HISTORY[0];
-    expect(entry.version).toBe("v7.8.8");
-    expect(entry.buildNumber).toBe(517);
-    expect(entry.releaseDate).toBe('2026-12-26');
+    expect(entry.version).toBe("v7.8.9");
+    expect(entry.buildNumber).toBe(518);
+    expect(entry.releaseDate).toBe('2026-12-27');
     expect(entry.tag).toBe('fix');
     expect(entry.tagLabelMy).toBe('ပြင်ဆင်ချက်');
     expect(entry.tagLabelEn).toBe('Fix');
-    expect(entry.titleMy).toBe("အလိုအလျောက် စစ်ဆေးနှိုးပေးပါပြီ");
-    expect(entry.titleEn).toBe("Automatic health prechecks added");
+    expect(entry.titleMy).toBe("နောက်ဆုံး Sync အချိန် အလိုအလျောက် ပြပါပြီ");
+    expect(entry.titleEn).toBe("Last Sync time updates automatically");
     const entryText = JSON.stringify(entry);
     expect(entryText).not.toContain('Admin');
     expect(entry.changesMy).toEqual(VERSION_JSON.changesMy);

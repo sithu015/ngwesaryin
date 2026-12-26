@@ -109,8 +109,8 @@ describe('shared adder label (v7.7.94)', () => {
   });
   it('version v7.8.0 / build 509, no admin in changelog', async () => {
     const meta = await import('../../data/versionMeta');
-    expect(meta.CURRENT_APP_VERSION).toBe('v7.8.8');
-    expect(meta.CURRENT_BUILD_NUMBER).toBe(517);
+    expect(meta.CURRENT_APP_VERSION).toBe('v7.8.9');
+    expect(meta.CURRENT_BUILD_NUMBER).toBe(518);
     const all = [...meta.LATEST_VERSION_ENTRY.changesMy, ...meta.LATEST_VERSION_ENTRY.changesEn].join(' ');
     expect(all.toLowerCase()).not.toContain('admin');
     expect(meta.LATEST_VERSION_ENTRY.changesMy.length).toBe(3);

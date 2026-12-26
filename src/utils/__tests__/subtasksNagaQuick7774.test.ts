@@ -125,17 +125,17 @@ describe('Quick Access live coloured icons', () => {
     const norm = (p: string) => p.replace(/\\/g, '/');
     expect(norm('D:\\app\\src\\components\\PlanSubtasks.tsx').endsWith('components/PlanSubtasks.tsx')).toBe(true);
     const v = JSON.parse(read('../../../public/version.json'));
-    expect(v.version).toBe('v7.8.8');
-    expect(v.buildNumber).toBe(517);
+    expect(v.version).toBe('v7.8.9');
+    expect(v.buildNumber).toBe(518);
     expect(v.changesMy).toHaveLength(3);
     expect(JSON.stringify([v.changesMy, v.changesEn]).toLowerCase()).not.toContain('admin');
     // [v7.7.79] version.json now carries the cloud-confirm entry; the
     // v7.7.74 Sub To Do / Quick Access bullets live at history [5]
     // ([1] doll v7.7.78, [2] security v7.7.77, [3] data-safety v7.7.76,
     // [4] duplicate-shop v7.7.75).
-    expect(VERSION_HISTORY[34].version).toBe('v7.7.74');
-    expect(VERSION_HISTORY[34].buildNumber).toBe(483);
-    expect(VERSION_HISTORY[34].changesEn[1]).toContain('Sub To Do');
-    expect(VERSION_HISTORY[34].changesEn[1]).toContain('Quick Access');
+    expect(VERSION_HISTORY[35].version).toBe('v7.7.74');
+    expect(VERSION_HISTORY[35].buildNumber).toBe(483);
+    expect(VERSION_HISTORY[35].changesEn[1]).toContain('Sub To Do');
+    expect(VERSION_HISTORY[35].changesEn[1]).toContain('Quick Access');
   });
 });

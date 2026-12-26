@@ -118,8 +118,8 @@ describe('wallet name instead of 1 ခု (v7.7.93)', () => {
 
   it('changelog: rolled to v7.8.0, version and releasedAt untouched', () => {
     const v = JSON.parse(read('../../../public/version.json'));
-    expect(v.version).toBe('v7.8.8');
-    expect(v.buildNumber).toBe(517);
+    expect(v.version).toBe('v7.8.9');
+    expect(v.buildNumber).toBe(518);
     expect(v.releasedAt).toBe('2026-12-21T08:30:00.000Z');
     expect(v.changesMy).toHaveLength(3);
     expect(v.changesEn).toHaveLength(3);

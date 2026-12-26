@@ -99,7 +99,7 @@ function bootWorker(fetchFn: FetchFn) {
 const offline: FetchFn = async () => { throw new Error('offline'); };
 const ICONS = 'ngwesaryin-icons-v1';
 const OLD = 'ngwesaryin-live-v7.7.88';
-const CURRENT = 'ngwesaryin-live-v7.8.8';
+const CURRENT = 'ngwesaryin-live-v7.8.9';
 
 describe('service worker: persistent picture cache (v7.7.89, real sw.js)', () => {
   it('activate migrates pictures/fonts out of the old generation, keeps them, deletes only old code', async () => {
@@ -276,12 +276,12 @@ describe('every picture site uses the shared rule (v7.7.89)', () => {
 
   it('version 7.7.89 / 498, 3 bullets each language, no admin wording', () => {
     const v = JSON.parse(read('../../../public/version.json'));
-    expect(v.version).toBe('v7.8.8');
-    expect(v.buildNumber).toBe(517);
+    expect(v.version).toBe('v7.8.9');
+    expect(v.buildNumber).toBe(518);
     expect(v.changesMy).toHaveLength(3);
     expect(v.changesEn).toHaveLength(3);
     expect(JSON.stringify(v).toLowerCase()).not.toContain('admin');
-    expect(SW).toContain("const APP_VERSION = 'v7.8.8';");
-    expect(JSON.parse(read('../../../package.json')).version).toBe('7.8.8');
+    expect(SW).toContain("const APP_VERSION = 'v7.8.9';");
+    expect(JSON.parse(read('../../../package.json')).version).toBe('7.8.9');
   });
 });

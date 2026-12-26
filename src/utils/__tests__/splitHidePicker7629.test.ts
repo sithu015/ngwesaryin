@@ -112,14 +112,14 @@ describe('the category state sync is untouched (v7.6.29 is UI-only)', () => {
 
 describe('Version bump to v7.6.29 (build 343)', () => {
   it('version surfaces agree on v7.6.29 / build 343', () => {
-    expect(CURRENT_APP_VERSION).toBe("v7.8.8");
-    expect(CURRENT_BUILD_NUMBER).toBe(517);
-    expect(VERSION_JSON.version).toBe("v7.8.8");
-    expect(VERSION_JSON.buildNumber).toBe(517);
+    expect(CURRENT_APP_VERSION).toBe("v7.8.9");
+    expect(CURRENT_BUILD_NUMBER).toBe(518);
+    expect(VERSION_JSON.version).toBe("v7.8.9");
+    expect(VERSION_JSON.buildNumber).toBe(518);
     const entry = VERSION_HISTORY[0];
-    expect(entry.version).toBe("v7.8.8");
-    expect(entry.buildNumber).toBe(517);
-    expect(entry.changesMy[0]).toBe("ဘာကြောင့် ဖြစ်ရတာလဲ — စနစ်က ရပ်မသွားဘဲ အဖြေမပြန်တော့ရင် အလိုအလျောက် ပြန်မနှိုးနိုင်လို့ မှတ်တမ်းတွေ စောင့်နေရနိုင်ပြီး အရန်သိမ်းဆည်းမှု ပျက်နေတာကိုလည်း သတိမထားမိနိုင်ခဲ့ပါတယ်။");
+    expect(entry.version).toBe("v7.8.9");
+    expect(entry.buildNumber).toBe(518);
+    expect(entry.changesMy[0]).toBe("ဘာကြောင့် ဖြစ်ရတာလဲ — အလိုအလျောက် Sync က အလုပ်လုပ်ပြီး Cloud ဒေတာ ရနေပေမယ့် နောက်ဆုံး Sync အချိန်က ကိုယ်တိုင် Sync လုပ်ခဲ့တဲ့ အချိန်မှာပဲ ရပ်နေလို့ Sync မလုပ်ဘူးလို့ ထင်ရခဲ့ပါတယ်။");
     expect(JSON.stringify(VERSION_HISTORY[0])).not.toContain('Admin');
     expect(typeof VERSION_JSON.releasedAt).toBe('string');
     expect(VERSION_JSON.releasedAt.length).toBeGreaterThan(0);

@@ -22,30 +22,30 @@ export interface VersionItem {
   changesZh?: string[];
 }
 
-export const CURRENT_APP_VERSION = 'v7.8.8';
-export const CURRENT_BUILD_NUMBER = 517;
+export const CURRENT_APP_VERSION = 'v7.8.9';
+export const CURRENT_BUILD_NUMBER = 518;
 
 export const LATEST_VERSION_ENTRY: VersionItem = {
-  version: 'v7.8.8',
-  buildNumber: 517,
-  releaseDate: '2026-12-26',
+  version: 'v7.8.9',
+  buildNumber: 518,
+  releaseDate: '2026-12-27',
   releaseTime: '8:30 AM (MMT)',
-  titleMy: "အလိုအလျောက် စစ်ဆေးနှိုးပေးပါပြီ",
-  titleEn: "Automatic health prechecks added",
+  titleMy: "နောက်ဆုံး Sync အချိန် အလိုအလျောက် ပြပါပြီ",
+  titleEn: "Last Sync time updates automatically",
   tag: 'fix',
   tagLabelMy: 'ပြင်ဆင်ချက်',
   tagLabelEn: 'Fix',
-  descriptionMy: "စနစ်ကျန်းမာရေးနဲ့ အရန်သိမ်းဆည်းမှုကို အမြဲစစ်ပြီး လိုရင် အလိုအလျောက် ပြန်နှိုးပေးပါမည်။",
-  descriptionEn: "System health and safety copies are checked continuously, with automatic restart when needed.",
+  descriptionMy: "အလိုအလျောက် Sync အောင်တိုင်း နောက်ဆုံး Sync အချိန်ကို အသစ်ပြပေးပါမည်။",
+  descriptionEn: "The last Sync time now refreshes whenever automatic sync succeeds.",
   changesMy: [
-      "ဘာကြောင့် ဖြစ်ရတာလဲ — စနစ်က ရပ်မသွားဘဲ အဖြေမပြန်တော့ရင် အလိုအလျောက် ပြန်မနှိုးနိုင်လို့ မှတ်တမ်းတွေ စောင့်နေရနိုင်ပြီး အရန်သိမ်းဆည်းမှု ပျက်နေတာကိုလည်း သတိမထားမိနိုင်ခဲ့ပါတယ်။",
-      "ဘယ်လို ပြင်ဆင်ထားပေးခဲ့လဲ — စနစ်ကျန်းမာရေးကို အမြဲစစ်ပြီး ဆက်တိုက် မအောင်ရင် အလိုအလျောက် ပြန်နှိုးပေးမည့် စစ်ဆေးမှုနဲ့ နေ့စဉ် အရန်သိမ်းဆည်းမှု အသစ်ရှိ/မရှိ စစ်ဆေးမှုကို ထည့်ထားပါသည်။ စက်ထဲ စောင့်နေတဲ့ မှတ်တမ်းတွေကတော့ အရင်အတိုင်း အလိုအလျောက် ပြန်ပို့ပါမည်။",
-      "စမ်းသပ်စစ်ဆေးမှု ရလဒ် — စစ်ဆေးမှုတွေ၊ မှတ်တမ်း/မီနူး စောင့်ဆိုင်းစာရင်း စမ်းသပ်ချက်တွေ၊ စမ်းသပ်ချက်အားလုံးနဲ့ တည်ဆောက်မှုကို စစ်ဆေးထားပါသည်။ တပ်ဆင်ပြီးမှ အသက်ဝင်မှာဖြစ်ပြီး ဖုန်းအစစ်မှာ ထပ်စစ်ဖို့ လိုပါသေးသည်။",
+      "ဘာကြောင့် ဖြစ်ရတာလဲ — အလိုအလျောက် Sync က အလုပ်လုပ်ပြီး Cloud ဒေတာ ရနေပေမယ့် နောက်ဆုံး Sync အချိန်က ကိုယ်တိုင် Sync လုပ်ခဲ့တဲ့ အချိန်မှာပဲ ရပ်နေလို့ Sync မလုပ်ဘူးလို့ ထင်ရခဲ့ပါတယ်။",
+      "ဘယ်လို ပြင်ဆင်ထားပေးခဲ့လဲ — အလိုအလျောက် Sync အောင်ပြီး Cloud ဒေတာ အသစ်ရတိုင်း နောက်ဆုံး Sync အချိန်ကို အဲဒီအချိန်နဲ့ အသစ်ပြပေးပါမည်။ စက်ထဲ သိမ်းထားတဲ့ ဒေတာပဲ ပြနေချိန်၊ Cloud ဒေတာ မရသေးချိန်မှာတော့ အချိန်ကို မရွှေ့ပါ။",
+      "စမ်းသပ်စစ်ဆေးမှု ရလဒ် — အလိုအလျောက် Sync အောင်ရင် အချိန်ရွှေ့တာ၊ သိမ်းထားတဲ့ဒေတာ/မအောင်ရင် မရွှေ့တာကို စမ်းသပ်ချက်အားလုံးနဲ့ build နဲ့အတူ စစ်ဆေးထားပါသည်။ ဖုန်းအစစ်မှာ ထပ်စစ်ဖို့ လိုပါသေးသည်။",
 ],
   changesEn: [
-      "Root cause — if the system stayed up but stopped answering, it would not restart itself, so records could wait with no automatic recovery, and a stale safety copy could go unnoticed.",
-      "How it was fixed — added prechecks that watch system health and restart it after repeated failures, and verify a fresh daily safety copy exists. Records queued on this device still resend automatically as before.",
-      "Verification — the prechecks, the record/menu queue tests, the full test suite and the build were checked. This takes effect once installed, and a real-phone check is still needed.",
+      "Root cause — automatic sync was working and Cloud data kept arriving, but the last Sync time stayed frozen at the last manual sync, so it looked as if sync had stopped.",
+      "How it was fixed — whenever automatic sync succeeds and fresh Cloud data arrives, the last Sync time now moves to that moment. It never moves while only data saved on this device is shown, or while Cloud data could not be fetched yet.",
+      "Verification — moving the time on a live automatic pull, and never moving it for saved-on-device or failed pulls, was checked alongside the full test suite and the build. A real-phone check is still needed.",
 ],
   changesTh: [],
   changesZh: [],

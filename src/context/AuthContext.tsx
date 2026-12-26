@@ -76,6 +76,7 @@ import {
   type CachedPgIdentity,
 } from '../utils/offlineCachedSession';
 import { readEncryptedVaultEntriesByPrefix } from '../lib/localEncryptedStore';
+import { subscribeSyncPullState } from '../utils/syncPullState';
 
 interface AuthContextType {
   user: User | null;
@@ -260,6 +261,16 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     const saved = safeGetItem('ngwe_last_synced');
     return saved ? new Date(saved) : null;
   });
+  // [v7.8.9] Auto-pull (runPgHydrate) records live pulls in
+  // syncPullState only; without this the displayed last Sync time
+  // froze at the last manual pull/push while sync kept working.
+  // Cached/failed pulls must never move it.
+  useEffect(() => subscribeSyncPullState((pull) => {
+    if (pull.status !== 'live' || !pull.lastLiveAt) return;
+    const at = new Date(pull.lastLiveAt);
+    setLastSyncedAt(at);
+    safeSetItem('ngwe_last_synced', at.toISOString());
+  }), []);
   const [syncError, setSyncError] = useState<string | null>(null);
   const [isAdminState, setIsAdminState] = useState(false);
   const [collaborators, setCollaborators] = useState<string[]>([]);

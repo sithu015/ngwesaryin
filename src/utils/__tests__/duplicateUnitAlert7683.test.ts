@@ -127,24 +127,24 @@ describe('ShopCard duplicate-unit alert wiring (v7.6.83)', () => {
 
 describe('Version pins roll to v7.6.84 / build 398', () => {
   it('constants, version.json and the top history entry agree, with one honest change and no Admin strings', () => {
-    expect(CURRENT_APP_VERSION).toBe("v7.8.8");
-    expect(CURRENT_BUILD_NUMBER).toBe(517);
-    expect(VERSION_JSON.version).toBe("v7.8.8");
-    expect(VERSION_JSON.buildNumber).toBe(517);
+    expect(CURRENT_APP_VERSION).toBe("v7.8.9");
+    expect(CURRENT_BUILD_NUMBER).toBe(518);
+    expect(VERSION_JSON.version).toBe("v7.8.9");
+    expect(VERSION_JSON.buildNumber).toBe(518);
     const top = VERSION_HISTORY[0];
-    expect(top.version).toBe("v7.8.8");
-    expect(top.buildNumber).toBe(517);
-    expect(top.releaseDate).toBe('2026-12-26');
+    expect(top.version).toBe("v7.8.9");
+    expect(top.buildNumber).toBe(518);
+    expect(top.releaseDate).toBe('2026-12-27');
     expect(top.tag).toBe('fix');
-    expect(top.titleMy).toBe("အလိုအလျောက် စစ်ဆေးနှိုးပေးပါပြီ");
-    expect(top.titleEn).toBe("Automatic health prechecks added");
+    expect(top.titleMy).toBe("နောက်ဆုံး Sync အချိန် အလိုအလျောက် ပြပါပြီ");
+    expect(top.titleEn).toBe("Last Sync time updates automatically");
     expect(top.changesMy).toEqual(VERSION_JSON.changesMy);
     expect(top.changesEn).toEqual(VERSION_JSON.changesEn);
     expect(top.changesMy).toHaveLength(3);
     expect(top.changesEn).toHaveLength(3);
     expect(top.changesMy.join(' ')).not.toContain('Admin');
     expect(top.changesEn.join(' ')).not.toContain('Admin');
-    expect(top.changesMy[0]).toBe("ဘာကြောင့် ဖြစ်ရတာလဲ — စနစ်က ရပ်မသွားဘဲ အဖြေမပြန်တော့ရင် အလိုအလျောက် ပြန်မနှိုးနိုင်လို့ မှတ်တမ်းတွေ စောင့်နေရနိုင်ပြီး အရန်သိမ်းဆည်းမှု ပျက်နေတာကိုလည်း သတိမထားမိနိုင်ခဲ့ပါတယ်။");
-    expect(top.changesEn[0]).toBe("Root cause — if the system stayed up but stopped answering, it would not restart itself, so records could wait with no automatic recovery, and a stale safety copy could go unnoticed.");
+    expect(top.changesMy[0]).toBe("ဘာကြောင့် ဖြစ်ရတာလဲ — အလိုအလျောက် Sync က အလုပ်လုပ်ပြီး Cloud ဒေတာ ရနေပေမယ့် နောက်ဆုံး Sync အချိန်က ကိုယ်တိုင် Sync လုပ်ခဲ့တဲ့ အချိန်မှာပဲ ရပ်နေလို့ Sync မလုပ်ဘူးလို့ ထင်ရခဲ့ပါတယ်။");
+    expect(top.changesEn[0]).toBe("Root cause — automatic sync was working and Cloud data kept arriving, but the last Sync time stayed frozen at the last manual sync, so it looked as if sync had stopped.");
   });
 });

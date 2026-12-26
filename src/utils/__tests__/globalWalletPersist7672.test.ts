@@ -117,9 +117,9 @@ describe('version history for v7.6.72', () => {
   // [v7.7.0] The wallet-persistence entry is now at [28]. Constants roll; the entry
   // lookup moves with each release; the entry's own pins are unchanged.
   it('is the current version with the wallet-persistence entry', () => {
-    expect(CURRENT_APP_VERSION).toBe("v7.8.8");
-    expect(CURRENT_BUILD_NUMBER).toBe(517);
-    const entry = VERSION_HISTORY[131];
+    expect(CURRENT_APP_VERSION).toBe("v7.8.9");
+    expect(CURRENT_BUILD_NUMBER).toBe(518);
+    const entry = VERSION_HISTORY[132];
     expect(entry.version).toBe('v7.6.72');
     expect(entry.buildNumber).toBe(386);
     expect(entry.changesMy.join(' ')).toContain('ပိုက်ဆံအိတ်');
@@ -142,7 +142,7 @@ describe('version history for v7.6.72', () => {
 
   it('covers all seven changes, including the card search button, the reconcile-health exclusion, and the iPhone print fix', () => {
     // [v7.7.0] The 72 entry moved to [28]; its seven changes are unchanged.
-    const entry = VERSION_HISTORY[131];
+    const entry = VERSION_HISTORY[132];
     expect(entry.changesMy).toHaveLength(7);
     expect(entry.changesEn).toHaveLength(7);
     expect(entry.changesMy[4]).toContain('ရှာရန်');

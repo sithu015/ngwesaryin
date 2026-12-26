@@ -359,10 +359,10 @@ describe('legacy records restore as one row (v7.6.25 mapping)', () => {
 
 describe('version pins rolled forward to v7.6.27 (build 342)', () => {
   it('versionHistory + version.json agree, releasedAt present-only', () => {
-    expect(CURRENT_APP_VERSION).toBe("v7.8.8");
-    expect(CURRENT_BUILD_NUMBER).toBe(517);
-    expect(VERSION_JSON.version).toBe("v7.8.8");
-    expect(VERSION_JSON.buildNumber).toBe(517);
+    expect(CURRENT_APP_VERSION).toBe("v7.8.9");
+    expect(CURRENT_BUILD_NUMBER).toBe(518);
+    expect(VERSION_JSON.version).toBe("v7.8.9");
+    expect(VERSION_JSON.buildNumber).toBe(518);
     // releasedAt is never rewritten by a version bump — assert only
     // that it is present (v7.5.78 lesson: never bake its value in).
     expect(typeof VERSION_JSON.releasedAt).toBe('string');
@@ -371,11 +371,11 @@ describe('version pins rolled forward to v7.6.27 (build 342)', () => {
 
   it('the top history entry carries the merged-form entry, no Admin strings', () => {
     const top = VERSION_HISTORY[0];
-    expect(top.version).toBe("v7.8.8");
-    expect(top.buildNumber).toBe(517);
+    expect(top.version).toBe("v7.8.9");
+    expect(top.buildNumber).toBe(518);
     expect(top.tag).toBe('fix');
-    expect(top.titleMy).toBe("အလိုအလျောက် စစ်ဆေးနှိုးပေးပါပြီ");
-    expect(top.titleEn).toBe("Automatic health prechecks added");
+    expect(top.titleMy).toBe("နောက်ဆုံး Sync အချိန် အလိုအလျောက် ပြပါပြီ");
+    expect(top.titleEn).toBe("Last Sync time updates automatically");
     expect(top.changesMy).toEqual(VERSION_JSON.changesMy);
     expect(top.changesEn).toEqual(VERSION_JSON.changesEn);
     expect(JSON.stringify(top)).not.toContain('Admin');

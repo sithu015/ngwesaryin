@@ -76,23 +76,23 @@ describe('anomaly trigger wording (v7.6.12)', () => {
 
 describe('Version bump to v7.6.27 (build 342)', () => {
   it('version constants and history entry match version.json', () => {
-    expect(CURRENT_APP_VERSION).toBe("v7.8.7");
-    expect(CURRENT_BUILD_NUMBER).toBe(516);
-    expect(VERSION_JSON.version).toBe("v7.8.7");
-    expect(VERSION_JSON.buildNumber).toBe(516);
+    expect(CURRENT_APP_VERSION).toBe("v7.8.8");
+    expect(CURRENT_BUILD_NUMBER).toBe(517);
+    expect(VERSION_JSON.version).toBe("v7.8.8");
+    expect(VERSION_JSON.buildNumber).toBe(517);
     const entry = VERSION_HISTORY[0];
-    expect(entry.version).toBe("v7.8.7");
-    expect(entry.buildNumber).toBe(516);
+    expect(entry.version).toBe("v7.8.8");
+    expect(entry.buildNumber).toBe(517);
     expect(entry.releaseDate).toBe('2026-12-26');
     expect(entry.tag).toBe('fix');
-    expect(entry.titleMy).toBe("ပိတ်မိနေတဲ့ မှတ်တမ်း အလိုအလျောက် ပြန်ပို့ပါပြီ");
-    expect(entry.titleEn).toBe("Stuck records resend automatically");
+    expect(entry.titleMy).toBe("အလိုအလျောက် စစ်ဆေးနှိုးပေးပါပြီ");
+    expect(entry.titleEn).toBe("Automatic health prechecks added");
     expect(entry.changesMy).toEqual(VERSION_JSON.changesMy);
     expect(entry.changesEn).toEqual(VERSION_JSON.changesEn);
     expect(entry.changesMy).toHaveLength(3);
     expect(entry.changesEn).toHaveLength(3);
-    expect(entry.changesMy[0]).toBe("ဘာကြောင့် ဖြစ်ရတာလဲ — အင်တာနက်/VPN မရချိန် ထည့်ထားတဲ့ မှတ်တမ်းတချို့က ဧည့်သည်အမည်နဲ့ သိမ်းမိပြီး အကောင့် ပြန်ဝင်ပြီးတာတောင် Cloud ကို မရောက်ဘဲ FAILED ပြနေခဲ့ပါတယ်။");
-    expect(entry.changesEn[0]).toBe("Root cause — some records entered while internet/VPN was down were queued under the guest name, so even after signing back in they could never reach the cloud and stayed FAILED.");
+    expect(entry.changesMy[0]).toBe("ဘာကြောင့် ဖြစ်ရတာလဲ — စနစ်က ရပ်မသွားဘဲ အဖြေမပြန်တော့ရင် အလိုအလျောက် ပြန်မနှိုးနိုင်လို့ မှတ်တမ်းတွေ စောင့်နေရနိုင်ပြီး အရန်သိမ်းဆည်းမှု ပျက်နေတာကိုလည်း သတိမထားမိနိုင်ခဲ့ပါတယ်။");
+    expect(entry.changesEn[0]).toBe("Root cause — if the system stayed up but stopped answering, it would not restart itself, so records could wait with no automatic recovery, and a stale safety copy could go unnoticed.");
   });
 
   it('change log has no Admin content and releasedAt is present-only', () => {

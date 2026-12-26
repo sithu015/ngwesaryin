@@ -32,17 +32,17 @@ const VERSION_JSON = JSON.parse(
 
 describe('version agreement (v7.6.97)', () => {
   it('constants, version.json and the top history entry agree, with one honest change and no Admin strings', () => {
-    expect(CURRENT_APP_VERSION).toBe('v7.8.7');
-    expect(CURRENT_BUILD_NUMBER).toBe(516);
-    expect(VERSION_JSON.version).toBe('v7.8.7');
-    expect(VERSION_JSON.buildNumber).toBe(516);
+    expect(CURRENT_APP_VERSION).toBe('v7.8.8');
+    expect(CURRENT_BUILD_NUMBER).toBe(517);
+    expect(VERSION_JSON.version).toBe('v7.8.8');
+    expect(VERSION_JSON.buildNumber).toBe(517);
     // releasedAt is per-machine dynamic: presence + valid ISO only.
     expect(typeof VERSION_JSON.releasedAt).toBe('string');
     expect(VERSION_JSON.releasedAt).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/);
     expect(Number.isNaN(Date.parse(VERSION_JSON.releasedAt))).toBe(false);
     const top = VERSION_HISTORY[0];
-    expect(top.version).toBe('v7.8.7');
-    expect(top.buildNumber).toBe(516);
+    expect(top.version).toBe('v7.8.8');
+    expect(top.buildNumber).toBe(517);
     expect(top.releaseDate).toBe('2026-12-26');
     expect(top.tag).toBe('fix');
     expect(top.changesMy).toEqual(VERSION_JSON.changesMy);
@@ -51,16 +51,16 @@ describe('version agreement (v7.6.97)', () => {
     expect(top.changesEn).toHaveLength(3);
     expect(top.changesMy.join(' ')).not.toContain('Admin');
     expect(top.changesEn.join(' ')).not.toContain('Admin');
-    expect(top.changesMy[0].startsWith('ဘာကြောင့် ဖြစ်ရတာလဲ — အင်တာနက်/VPN မရချိန် ထည့်ထားတဲ့ မှတ်တမ်းတချို့က ဧည့်သည်အမည်နဲ့ သိမ်းမိပြီး အကောင့် ပြန်ဝင်ပြီးတာတောင် Cloud ကို မရောက်ဘဲ FAILED ပြနေခဲ့ပါတယ်။')).toBe(true);
-    expect(top.changesEn[0].startsWith('Root cause — some records entered while internet/VPN was down were queued under the guest name, so even after signing back in they could never reach the cloud and stayed FAILED.')).toBe(true);
+    expect(top.changesMy[0].startsWith('ဘာကြောင့် ဖြစ်ရတာလဲ — စနစ်က ရပ်မသွားဘဲ အဖြေမပြန်တော့ရင် အလိုအလျောက် ပြန်မနှိုးနိုင်လို့ မှတ်တမ်းတွေ စောင့်နေရနိုင်ပြီး အရန်သိမ်းဆည်းမှု ပျက်နေတာကိုလည်း သတိမထားမိနိုင်ခဲ့ပါတယ်။')).toBe(true);
+    expect(top.changesEn[0].startsWith('Root cause — if the system stayed up but stopped answering, it would not restart itself, so records could wait with no automatic recovery, and a stale safety copy could go unnoticed.')).toBe(true);
   });
   it('demotes the verbatim v7.6.96 entry second', () => {
-    const second = VERSION_HISTORY[100];
+    const second = VERSION_HISTORY[101];
     expect(second.version).toBe('v7.7.2');
     expect(second.buildNumber).toBe(416);
     expect(second.titleEn).toBe('Cleanup fixes — PIN, wallet-delete warning and the Back button');
     expect(second.changesMy).toHaveLength(8);
-    const third = VERSION_HISTORY[101];
+    const third = VERSION_HISTORY[102];
     expect(third.version).toBe('v7.7.1');
     expect(third.buildNumber).toBe(415);
     expect(third.titleEn).toBe('Data Sync made uniform — a deleted savings pot now disappears on every device');

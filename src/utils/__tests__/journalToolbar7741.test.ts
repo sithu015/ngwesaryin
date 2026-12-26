@@ -64,10 +64,10 @@ describe('v7.7.41 journal toolbar / palette / underline / colours', () => {
   });
   it('version 7.7.41/450, releasedAt untouched, bullets, no admin', () => {
     const v = JSON.parse(read('../../../public/version.json'));
-    expect(v.version).toBe('v7.8.7'); expect(v.buildNumber).toBe(516);
+    expect(v.version).toBe('v7.8.8'); expect(v.buildNumber).toBe(517);
     expect(v.releasedAt).toBe('2026-12-21T08:30:00.000Z');
     expect(v.changesMy.length).toBe(v.changesEn.length);
     expect(JSON.stringify([v.changesMy, v.changesEn]).toLowerCase()).not.toContain('admin');
-    expect(read('../../../public/sw.js')).toContain("const APP_VERSION = 'v7.8.7';");
+    expect(read('../../../public/sw.js')).toContain("const APP_VERSION = 'v7.8.8';");
   });
 });

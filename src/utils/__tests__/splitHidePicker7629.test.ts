@@ -112,14 +112,14 @@ describe('the category state sync is untouched (v7.6.29 is UI-only)', () => {
 
 describe('Version bump to v7.6.29 (build 343)', () => {
   it('version surfaces agree on v7.6.29 / build 343', () => {
-    expect(CURRENT_APP_VERSION).toBe("v7.8.7");
-    expect(CURRENT_BUILD_NUMBER).toBe(516);
-    expect(VERSION_JSON.version).toBe("v7.8.7");
-    expect(VERSION_JSON.buildNumber).toBe(516);
+    expect(CURRENT_APP_VERSION).toBe("v7.8.8");
+    expect(CURRENT_BUILD_NUMBER).toBe(517);
+    expect(VERSION_JSON.version).toBe("v7.8.8");
+    expect(VERSION_JSON.buildNumber).toBe(517);
     const entry = VERSION_HISTORY[0];
-    expect(entry.version).toBe("v7.8.7");
-    expect(entry.buildNumber).toBe(516);
-    expect(entry.changesMy[0]).toBe("ဘာကြောင့် ဖြစ်ရတာလဲ — အင်တာနက်/VPN မရချိန် ထည့်ထားတဲ့ မှတ်တမ်းတချို့က ဧည့်သည်အမည်နဲ့ သိမ်းမိပြီး အကောင့် ပြန်ဝင်ပြီးတာတောင် Cloud ကို မရောက်ဘဲ FAILED ပြနေခဲ့ပါတယ်။");
+    expect(entry.version).toBe("v7.8.8");
+    expect(entry.buildNumber).toBe(517);
+    expect(entry.changesMy[0]).toBe("ဘာကြောင့် ဖြစ်ရတာလဲ — စနစ်က ရပ်မသွားဘဲ အဖြေမပြန်တော့ရင် အလိုအလျောက် ပြန်မနှိုးနိုင်လို့ မှတ်တမ်းတွေ စောင့်နေရနိုင်ပြီး အရန်သိမ်းဆည်းမှု ပျက်နေတာကိုလည်း သတိမထားမိနိုင်ခဲ့ပါတယ်။");
     expect(JSON.stringify(VERSION_HISTORY[0])).not.toContain('Admin');
     expect(typeof VERSION_JSON.releasedAt).toBe('string');
     expect(VERSION_JSON.releasedAt.length).toBeGreaterThan(0);

@@ -134,13 +134,13 @@ describe('admin entry and version', () => {
     const norm = (p: string) => p.replace(/\\/g, '/');
     expect(norm('D:\\app\\src\\utils\\shopSave.ts').endsWith('utils/shopSave.ts')).toBe(true);
     const v = JSON.parse(read('../../../public/version.json'));
-    expect(v.version).toBe('v7.8.7');
-    expect(v.buildNumber).toBe(516);
+    expect(v.version).toBe('v7.8.8');
+    expect(v.buildNumber).toBe(517);
     expect(v.changesMy).toHaveLength(3);
     expect(v.changesEn).toHaveLength(3);
     // Public changelog: shop fix only.
     expect(JSON.stringify([v.changesMy, v.changesEn]).toLowerCase()).not.toContain('admin');
-    expect(read('../../../public/sw.js')).toContain("const APP_VERSION = 'v7.8.7';");
+    expect(read('../../../public/sw.js')).toContain("const APP_VERSION = 'v7.8.8';");
   });
 });
 

@@ -3,7 +3,7 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { retargetGuestTasks, sanitizeWorkspaceId } from '../guestQueueRetarget';
 const read=(p:string)=>readFileSync(join(process.cwd(),p),'utf8').replace(/\\/g,'/');
-describe('v7.8.7 guest retarget',()=>{
+describe('v7.8.8 guest retarget',()=>{
  it('retargets guest debt tx to real uid, resets retry',()=>{
   const {tasks,changed}=retargetGuestTasks([{targetUid:'guest',entityType:'transactions',entityId:'tx_debt_x',operation:'upsert',data:{id:'tx_debt_x',userId:'guest',amount:-200000},status:'failed',retryCount:10,lastError:'no PG'}],'real123');
   expect(changed).toBe(1); expect(tasks[0].targetUid).toBe('real123');

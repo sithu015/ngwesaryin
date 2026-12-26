@@ -156,13 +156,13 @@ describe('Records Add button removed, floating + kept (v7.5.96 Fix 3)', () => {
 
 describe('Version bump to v7.6.27 (build 342)', () => {
   it('version constants and history entry match version.json', () => {
-    expect(CURRENT_APP_VERSION).toBe("v7.8.7");
-    expect(CURRENT_BUILD_NUMBER).toBe(516);
-    expect(VERSION_JSON.version).toBe("v7.8.7");
-    expect(VERSION_JSON.buildNumber).toBe(516);
+    expect(CURRENT_APP_VERSION).toBe("v7.8.8");
+    expect(CURRENT_BUILD_NUMBER).toBe(517);
+    expect(VERSION_JSON.version).toBe("v7.8.8");
+    expect(VERSION_JSON.buildNumber).toBe(517);
     const entry = VERSION_HISTORY[0];
-    expect(entry.version).toBe("v7.8.7");
-    expect(entry.buildNumber).toBe(516);
+    expect(entry.version).toBe("v7.8.8");
+    expect(entry.buildNumber).toBe(517);
     expect(entry.releaseDate).toBe('2026-12-26');
     expect(entry.tag).toBe('fix');
     expect(entry.changesMy).toEqual(VERSION_JSON.changesMy);

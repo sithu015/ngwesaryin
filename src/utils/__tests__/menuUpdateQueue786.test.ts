@@ -14,7 +14,7 @@ function memStorage() {
   };
 }
 
-describe('menu update retry queue (v7.8.7)', () => {
+describe('menu update retry queue (v7.8.8)', () => {
   it('persists a failed public menu write and latest per shop wins', () => {
     const s = memStorage();
     enqueueMenuUpdate({ shopId: 'boc', shopName: 'BOC', items: [{ price: 3585 }] }, s);

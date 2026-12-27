@@ -31,7 +31,7 @@ const SHARED = src('../../components/HeadingInfo.tsx');
 // 20 files with one pair, DebtsView 3, DataManagementView 4,
 // VehiclesView 4: 20 + 3 + 4 + 4 = 31.
 const PAIRS: Record<string, number> = {
-  '../../App.tsx': 1,
+  '../../components/PlansTab.tsx': 1,
   '../../components/AccountModal.tsx': 1,
   '../../components/BudgetModal.tsx': 1,
   '../../components/CategoriesView.tsx': 1,
@@ -59,7 +59,7 @@ const PAIRS: Record<string, number> = {
 // Every hook variable, with the file that owns it: opening one
 // heading must never open another, so each pair has its own state.
 const HOOKS: Record<string, string[]> = {
-  '../../App.tsx': ['plansInfo'],
+  '../../components/PlansTab.tsx': ['plansInfo'],
   '../../components/AccountModal.tsx': ['accountSyncInfo'],
   '../../components/BudgetModal.tsx': ['budgetFormInfo'],
   '../../components/CategoriesView.tsx': ['categoryFormInfo'],
@@ -170,7 +170,7 @@ describe('heading info icon — shared implementation (v7.6.64)', () => {
       ['../../components/ItemPriceHistoryModal.tsx', 'အရင်ဝယ်ခဲ့သည့် ရက်စွဲ၊ ဈေးနှုန်းများနှင့် ဈေးတက်/ကျ နှိုင်းယှဉ်ချက်များကို ကြည့်ရှုပါ'],
       ['../../components/SmartCalendarCard.tsx', 'ရက်စွဲအလိုက် ဝင်၊ ထွက်၊ ကျန် — ကျပ်ဂဏန်း အပြည့်အစုံ'],
       ['../../components/SmartCalendarCard.tsx', 'ရက်စွဲအလိုက် ဝင်၊ ထွက်၊ ကျန် — သိန်းဂဏန်းဖြင့် (×100,000)'],
-      ['../../App.tsx', 'လူကြီးမင်း၏ လိုအပ်ချက်နှင့်ကိုက်ညီသော အစီအစဉ်ကို ရွေးချယ်အသုံးပြုနိုင်ပါသည်'],
+      ['../../components/PlansTab.tsx', 'လူကြီးမင်း၏ လိုအပ်ချက်နှင့်ကိုက်ညီသော အစီအစဉ်ကို ရွေးချယ်အသုံးပြုနိုင်ပါသည်'],
       ['../../components/vehicles/AddVehicleModal.tsx', 'ဆီစားနှုန်းနှင့် ထိန်းသိမ်းမှု မှတ်တမ်းများအတွက်'],
       ['../../components/WalletsView.tsx', 'လက်ရှိ ခန့်မှန်း ပေါက်ဈေးများဖြစ်ပြီး Wallet တစ်ခုချင်းစီတွင် စိတ်ကြိုက် ပြင်ဆင်နိုင်ပါသည်'],
       ['../../components/DailySpendingLimitCard.tsx', 'တစ်ရက်လျှင် အများဆုံး သုံးစွဲလိုသည့် ပမာဏ (MMK)'],
@@ -209,7 +209,7 @@ describe('heading info icon — shared implementation (v7.6.64)', () => {
   it('heading text is unchanged beside every button', () => {
     // Spot checks: the heading ternary sits immediately beside the
     // button in the same row (button added, heading untouched).
-    expect(src('../../App.tsx')).toContain('Guest / Free / Premium ဝန်ဆောင်မှု အဆင့်များ');
+    expect(src('../../components/PlansTab.tsx')).toContain('Guest / Free / Premium ဝန်ဆောင်မှု အဆင့်များ');
     expect(src('../../components/NotificationModal.tsx')).toContain('အသိပေးချက်များ');
     expect(src('../../components/SmartCalendarCard.tsx')).toContain("pick('စာရင်းပြက္ခဒိန်ချုပ်', 'Smart Calendar Summary', lang)");
     expect(src('../../components/vehicles/VehiclesView.tsx')).toContain("pick('ယာဉ်စီမံခန့်ခွဲမှု', 'Vehicle & Fleet Management', lang)");

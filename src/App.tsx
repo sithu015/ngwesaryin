@@ -4,7 +4,6 @@ import { usePgCloud } from './lib/postgresSyncBridge';
 import { normalizeDebtRecord } from './utils/debtNormalize';
 import { versionText } from './utils/versionText';
 import { GuestMigrationModal } from './components/GuestMigrationModal';
-import { JournalView } from './components/JournalView';
 import { JournalEditorModal } from './components/JournalEditorModal';
 import { useJournal, type JournalNoticeKind } from './hooks/useJournal';
 import {
@@ -76,7 +75,6 @@ import { Dashboard } from './components/Dashboard';
 import type { WalletToPotInput } from './components/WalletsView';
 import { TransactionDetailModal } from './components/TransactionDetailModal';
 import { AdBanner } from './components/AdBanner';
-import { HeadingInfoButton, useHeadingInfo } from './components/HeadingInfo';
 import { loadShopDetailReminders, shopReminderId, useShopDetailReminders, addShopDetailReminder, dismissShopDetailReminder, loadShopDetailDismissedKeys, dispatchOpenShopsNeedsDetails, isShopNameNeedingDetails } from './utils/shopDetailsReminders';
 import { ShopDetailsPromptModal } from './components/ShopDetailsPromptModal';
 // [v7.5.82] Shop menu auto-update prompt (shopping-list entries).
@@ -91,7 +89,7 @@ import { FortuneLogo, LogoStyle } from './components/FortuneLogo';
 import { ClayFloatingCoinButton } from './components/ClayIllustrations';
 import { JadeNavIcon } from './components/icons/JadeReserveIcons';
 import { PlayfulBottomNav } from './components/motion/PlayfulBottomNav';
-import { Search, Cloud, KeyRound, Trash2, Download, Upload, Menu, Shield } from 'lucide-react';
+import { Search, Cloud, Trash2, Download, Upload, Menu, Shield } from 'lucide-react';
 import { DesktopNavRail } from './components/DesktopNavRail';
 import { GuestSummaryCard } from './components/GuestSummaryCard';
 import { usePreferences } from './context/PreferencesContext';
@@ -201,6 +199,8 @@ import {
   isWalletDeleted,
 } from './utils/deletedMarkers';
 import { pick, pickTpl, ensureLocaleTablesLoaded, subscribeLocaleTablesReady } from './utils/i18nText';
+import { usePublicShopsCatalog } from './hooks/usePublicShopsCatalog';
+import { linkLegacyDebtRepayments } from './utils/linkLegacyDebtRepayments';
 import { parseShortcutAction } from './utils/wiseflowBatch2';
 
 // Lazy loaded heavy/secondary components
@@ -235,6 +235,8 @@ const DatabaseSyncTrackerModal = lazyWithRetry(() => import('./components/Databa
 const SyncHealthModal = lazyWithRetry(() => import('./components/SyncHealthModal').then(m => ({ default: m.SyncHealthModal })));
 const SyncStatusDrawer = lazyWithRetry(() => import('./components/SyncStatusDrawer').then(m => ({ default: m.SyncStatusDrawer })));
 const EducationView = lazyWithRetry(() => import('./components/EducationView').then(m => ({ default: m.EducationView })));
+const JournalView = lazyWithRetry(() => import('./components/JournalView').then(m => ({ default: m.JournalView })));
+const PlansTab = lazyWithRetry(() => import('./components/PlansTab').then(m => ({ default: m.PlansTab })));
 const BadgesView = lazyWithRetry(() => import('./components/BadgesView').then(m => ({ default: m.BadgesView })));
 const ContextualHelpSheet = lazyWithRetry(() => import('./components/ContextualHelpSheet').then(m => ({ default: m.ContextualHelpSheet })));
 const SpotlightTutorialModal = lazyWithRetry(() => import('./components/SpotlightTutorialModal').then(m => ({ default: m.SpotlightTutorialModal })));
@@ -320,8 +322,6 @@ export default function App() {
   const backgroundHiddenAtRef = useRef<number | null>(null);
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  // [v7.6.64] Heading explanation behind an info icon (plans page).
-  const plansInfo = useHeadingInfo();
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   useEffect(() => {
     if (user && isAuthModalOpen) {
@@ -476,9 +476,8 @@ export default function App() {
   };
   // [v7.7.3] >=1024px: right rail exists (desktop band; see shell).
   const isDesktopUp = useIsDesktopUp();
-  // [phase3] Track visited tabs so heavy lazy chunks (AnalyticsView + charts,
-  // ShopsView, VehiclesView, FeedbackView) mount on first visit instead of on
-  // boot, while remaining mounted afterwards to preserve scroll/filters.
+  // Visited tabs still gate on-demand data such as the public shop catalog.
+  // The tab views themselves mount only while that tab is active.
   const [visitedTabs, setVisitedTabs] = useState<Record<string, boolean>>(() => ({
     dashboard: true,
     [defaultStartTab || 'dashboard']: true,
@@ -507,7 +506,16 @@ export default function App() {
     if (prev === activeTab) return;
     const savedY = tabScrollRef.current[activeTab];
     if (visitedTabsRef.current.has(activeTab) && typeof savedY === 'number') {
-      requestAnimationFrame(() => window.scrollTo(0, savedY));
+      // Remounted tabs (and lazy chunks) may not have their full height on the
+      // first frame, so retry until the saved offset is reachable.
+      const started = performance.now();
+      const restore = () => {
+        window.scrollTo(0, savedY);
+        if (performance.now() - started < 800 && Math.abs(window.scrollY - savedY) > 2) {
+          requestAnimationFrame(restore);
+        }
+      };
+      requestAnimationFrame(restore);
     } else {
       visitedTabsRef.current.add(activeTab);
       window.scrollTo(0, 0);
@@ -543,17 +551,6 @@ export default function App() {
   }, [debts, setDebts]);
   const [wallets, setWallets] = usePersistedState<Wallet[]>('ngwe_wallets', INITIAL_WALLETS);
   const [shops, setShops] = usePersistedState<ShopContact[]>('ngwe_shops', []);
-  // Loaded on demand (when Shops, Analytics/Compare, or TransactionModal opens)
-  // rather than opening two 1,178-doc public_shops listeners on every cold boot.
-  const [publicShopsFull, setPublicShopsFull] = useState<PublicShop[]>([]);
-  const [publicShopsLoaded, setPublicShopsLoaded] = useState(false);
-  const publicShops = useMemo(
-    () =>
-      publicShopsFull
-        .filter((s) => s.name)
-        .map((s) => ({ id: s.id, name: s.name })),
-    [publicShopsFull]
-  );
   // [v7.6.24] Shared custom units (public_units): a unit typed once
   // by anyone appears as a select option for everyone. Same
   // bare-collection subscription as the public shops above, so the
@@ -2271,38 +2268,7 @@ export default function App() {
     if (migratedRepaymentsRef.current) return;
     if (debts.length === 0 || transactions.length === 0) return;
 
-    let changed = false;
-    const updatedDebts = debts.map((d) => {
-      if (!d.repayments || d.repayments.length === 0) return d;
-      const isReceivable = d.type === 'receivable';
-      const expectedType = isReceivable ? 'income' : 'expense';
-      const expectedCat = isReceivable ? 'cat_debt_repayment' : 'cat_debt_payment';
-      let debtChanged = false;
-
-      const updatedRepayments = d.repayments.map((r) => {
-        if (r.transactionId) return r;
-        const matched = transactions.find(
-          (t) =>
-            t.type === expectedType &&
-            t.category === expectedCat &&
-            t.amount === r.amount &&
-            t.date === r.date &&
-            t.walletId === r.walletId &&
-            (t.note || '').includes(d.personName)
-        );
-        if (matched) {
-          debtChanged = true;
-          return { ...r, transactionId: matched.id };
-        }
-        return r;
-      });
-
-      if (debtChanged) {
-        changed = true;
-        return { ...d, repayments: updatedRepayments };
-      }
-      return d;
-    });
+    const { debts: updatedDebts, changed } = linkLegacyDebtRepayments(debts, transactions);
 
     migratedRepaymentsRef.current = true;
 
@@ -2335,27 +2301,14 @@ export default function App() {
       visitedTabs.compare ||
       isTxModalOpen
   );
-
-  useEffect(() => {
-    if (!shouldLoadPublicShops) return;
-    const q = query(collection(db, 'public_shops'));
-    const unsub = onSnapshot(
-      q,
-      (snap) => {
-        const list = snap.docs.map((d) => ({
-          id: d.id,
-          ...(d.data() as Omit<PublicShop, 'id'>),
-        })) as PublicShop[];
-        setPublicShopsFull(list);
-        setPublicShopsLoaded(true);
-      },
-      () => {
-        setPublicShopsFull([]);
-        setPublicShopsLoaded(true);
-      }
-    );
-    return () => unsub();
-  }, [shouldLoadPublicShops]);
+  const { publicShopsFull, publicShopsLoaded } = usePublicShopsCatalog(shouldLoadPublicShops);
+  const publicShops = useMemo(
+    () =>
+      publicShopsFull
+        .filter((s) => s.name)
+        .map((s) => ({ id: s.id, name: s.name })),
+    [publicShopsFull],
+  );
 
   // [v7.6.24] Shared custom units for the unit selects (see the
   // publicShopsFull listener above for the pattern). On error the
@@ -2728,8 +2681,6 @@ export default function App() {
   }, [wallets]);
 
   const limits = DEFAULT_PLAN_LIMITS[plan];
-  const guestLimits = DEFAULT_PLAN_LIMITS.guest;
-  const freeLimits = DEFAULT_PLAN_LIMITS.free;
 
   // [v7.5.60 C-N1] Compact one-line plan/usage chip for the Navbar —
   // "Free · မှတ်တမ်း 82/100 · အကြွေး 3/5". The big PlanBanner stays
@@ -4221,7 +4172,8 @@ export default function App() {
             <span className="text-xs font-medium">{t('loading.component', lang)}</span>
           </div>
         }>
-        <div className={activeTab === 'dashboard' ? '' : 'hidden'}>
+        {activeTab === 'dashboard' && (
+        <div>
           <div className="space-y-4">
             <Dashboard
               transactions={transactions}
@@ -4268,9 +4220,10 @@ export default function App() {
                   />
           </div>
         </div>
+        )}
 
-        {journalEnabled && (
-          <div className={activeTab === 'journal' ? '' : 'hidden'}>
+        {journalEnabled && activeTab === 'journal' && (
+          <div>
             <JournalView
               lang={lang}
               isGuest={isGuestSession || !user}
@@ -4289,9 +4242,9 @@ export default function App() {
           </div>
         )}
 
-        <div className={activeTab === 'transactions' ? '' : 'hidden'}>
-          {visitedTabs.transactions && (
-          <div className="space-y-4">
+        {activeTab === 'transactions' && (
+        <div>
+                    <div className="space-y-4">
             <TransactionsView
               transactions={transactions}
               categories={categories}
@@ -4324,12 +4277,12 @@ export default function App() {
               onOpenUpgradeModal={() => setIsPremiumModalOpen(true)}
                   />
           </div>
-          )}
         </div>
+        )}
 
-        <div className={activeTab === 'categories' ? '' : 'hidden'}>
-          {visitedTabs.categories && (
-          <div className="space-y-4">
+        {activeTab === 'categories' && (
+        <div>
+                    <div className="space-y-4">
             <CategoriesView
               categories={categories}
               plan={plan}
@@ -4350,16 +4303,17 @@ export default function App() {
               onOpenUpgradeModal={() => setIsPremiumModalOpen(true)}
                   />
           </div>
-          )}
         </div>
-        <div className={activeTab === 'education' ? '' : 'hidden'}>
-          {visitedTabs.education && (
-            <React.Suspense fallback={null}>
+        )}
+        {activeTab === 'education' && (
+        <div>
+                      <React.Suspense fallback={null}>
               <EducationView lang={lang} />
             </React.Suspense>
-          )}
         </div>
-        <div className={activeTab === 'debts' ? '' : 'hidden'}>
+        )}
+        {activeTab === 'debts' && (
+        <div>
           <div className="space-y-4">
             {plan === 'guest' || !limits.hasDebts ? (
               <div className="bg-white p-8 sm:p-12 rounded-3xl border border-slate-200 text-center space-y-4 shadow-xs max-w-lg mx-auto my-6">
@@ -4385,7 +4339,7 @@ export default function App() {
                   {pick('Google Account ဖြင့် ဝင်ရောက်မည်', 'Sign In with Google', lang)}
                 </button>
               </div>
-            ) : visitedTabs.debts ? (
+            ) : (
               <DebtsView
                 debts={debts}
                 wallets={computedWallets}
@@ -4412,7 +4366,7 @@ export default function App() {
                 onToggleStatus={handleToggleDebtStatus}
                 onOpenUpgradeModal={() => setIsPremiumModalOpen(true)}
                       />
-            ) : null}
+            )}
             <AdBanner
               plan={plan}
               lang={lang}
@@ -4421,10 +4375,11 @@ export default function App() {
                   />
           </div>
         </div>
+        )}
 
-        <div className={activeTab === 'wallets' ? '' : 'hidden'}>
-          {visitedTabs.wallets && (
-          <div className="space-y-4">
+        {activeTab === 'wallets' && (
+        <div>
+                    <div className="space-y-4">
             <WalletsView
               wallets={computedWallets}
               transactions={transactions}
@@ -4458,8 +4413,8 @@ export default function App() {
               onOpenUpgradeModal={() => setIsPremiumModalOpen(true)}
                   />
           </div>
-          )}
         </div>
+        )}
 
         {/* [v7.5.75] Split: the old Analytics tab is now three
             top-level tabs — 'reports' (အစီရင်ခံစာ), 'budget'
@@ -4470,7 +4425,8 @@ export default function App() {
             goes to 'budget', matching the AnalyticsView instance)
             and legacy 'budgets' too, so no existing navigation
             breaks. */}
-        <div className={(activeTab === 'analytics' || activeTab === 'budgets' || activeTab === 'reports' || activeTab === 'budget' || activeTab === 'compare') ? '' : 'hidden'}>
+        {(activeTab === 'analytics' || activeTab === 'budgets' || activeTab === 'reports' || activeTab === 'budget' || activeTab === 'compare') && (
+        <div>
           <div className="space-y-4">
             {plan === 'guest' || !limits.hasBudgets ? (
               <>
@@ -4518,7 +4474,7 @@ export default function App() {
               </div>
               <SavingsPots lang={lang} wallets={computedWallets} categories={categories} onCreatePotTransfer={handleCreatePotTransfer} />
               </>
-            ) : ['analytics', 'budgets', 'reports', 'budget', 'compare'].some((t) => visitedTabs[t]) ? (
+            ) : (
               <AnalyticsView
                 transactions={transactions}
                 categories={categories}
@@ -4557,7 +4513,7 @@ export default function App() {
                         // → Reports (the default).
                         initialSubTab={activeTab === 'budget' ? 'budget' : activeTab === 'compare' ? 'compare' : 'reports'}
               />
-            ) : null}
+            )}
             <AdBanner
               plan={plan}
               lang={lang}
@@ -4566,10 +4522,11 @@ export default function App() {
                   />
           </div>
         </div>
+        )}
 
-        <div className={activeTab === 'data_management' ? '' : 'hidden'}>
-          {visitedTabs.data_management && (
-          <DataManagementView
+        {activeTab === 'data_management' && (
+        <div>
+                    <DataManagementView
             transactions={transactions}
             debts={debts}
             wallets={computedWallets}
@@ -4588,214 +4545,34 @@ export default function App() {
             onImportCsvTransactions={handleImportCsvTransactions}
             maxTransactions={limits.maxTransactions}
           />
-          )}
         </div>
+        )}
 
-        <div className={activeTab === 'plans' ? '' : 'hidden'}>
-          <div className="max-w-5xl mx-auto py-6">
-            <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8">
-              <div className="text-center max-w-xl mx-auto mb-8">
-                <div className="flex items-center justify-center gap-1">
-                  <h1 className="text-2xl sm:text-3xl font-black text-slate-900 min-w-0">
-                    {pick('Guest / Free / Premium ဝန်ဆောင်မှု အဆင့်များ', 'Guest vs Free vs Premium Membership Plans', lang)}
-                  </h1>
-                  {/* [v7.6.64] Heading explanation behind an info icon. */}
-                  <HeadingInfoButton info={plansInfo} lang={lang} />
-                </div>
-                {plansInfo.open && (
-                <p className="text-xs sm:text-sm text-slate-500 mt-2">
-                  {pick('လူကြီးမင်း၏ လိုအပ်ချက်နှင့်ကိုက်ညီသော အစီအစဉ်ကို ရွေးချယ်အသုံးပြုနိုင်ပါသည်', 'Choose the plan that best fits your financial management needs', lang)}
-                </p>
-                )}
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                <div
-                  className={`p-5 rounded-2xl border-2 flex flex-col justify-between ${
-                    plan === 'guest' ? 'border-slate-700 bg-slate-50/80 shadow-xs' : 'border-slate-200 bg-white'
-                  }`}
-                >
-                  <div>
-                    <div className="flex items-center justify-between">
-                      <h3 className="font-bold text-base text-slate-900">Guest Mode</h3>
-                      {plan === 'guest' && (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-white">
-                          {pick('လက်ရှိသုံးနေသည်', 'Current', lang)}
-                        </span>
-                      )}
-                    </div>
-                    <div className="text-xl font-black text-slate-900 mt-2">
-                      0 MMK <span className="text-xs font-normal text-slate-500">/ {lang === 'my' ? 'Account မလို' : 'No account needed'}</span>
-                    </div>
-
-                    <ul className="mt-4 space-y-2 text-xs text-slate-600">
-                      <li className="flex items-center gap-1.5 font-medium">✓ {pickTpl('တစ်လ အတွင်း မှတ်တမ်း {0} ခု', '{0} tx / calendar month', lang, guestLimits.maxTransactions)}</li>
-                      <li className="flex items-center gap-1.5 font-medium">✓ {pickTpl('Wallet {0} ခုသာ (Cash)', '{0} Wallet only', lang, guestLimits.maxWallets)}</li>
-                      <li className="flex items-center gap-1.5 text-rose-700 font-medium">✕ {pick('အကြွေး စာရင်း (မရပါ)', 'No Debt Tracking', lang)}</li>
-                      <li className="flex items-center gap-1.5 text-rose-700 font-medium">✕ {pick('စုငွေ ပန်းတိုင် (မရပါ)', 'No Savings Target', lang)}</li>
-                      <li className="flex items-center gap-1.5 text-rose-700 font-medium">✕ {pick('ဘတ်ဂျက် စီမံခြင်း (မရပါ)', 'No Budgeting', lang)}</li>
-                      <li className="flex items-center gap-1.5 text-slate-400">✕ {pick('Wallet မျှဝေခြင်း (မရပါ)', 'No Wallet Sharing', lang)}</li>
-                      <li className="flex items-center gap-1.5 text-slate-400">✕ {pick('Cloud Auto-Sync (မပါ)', 'No Cloud Sync', lang)}</li>
-                    </ul>
-                  </div>
-
-                  <button
-                    disabled={plan === 'guest'}
-                    onClick={() => {
-                      showToast(t('toast.guestMode', lang));
-                    }}
-                    className={`mt-6 w-full py-2 rounded-xl font-bold text-xs transition-colors ${
-                      plan === 'guest'
-                        ? 'bg-slate-200 text-slate-700 cursor-default'
-                        : 'border border-slate-300 text-slate-700 hover:bg-slate-100'
-                    }`}
-                  >
-                    {plan === 'guest' ? (pick('လက်ရှိသုံးနေသည်', 'Active Plan', lang)) : (pick('Guest အဆင့်', 'Guest Tier', lang))}
-                  </button>
-                </div>
-
-                <div
-                  className={`p-5 rounded-2xl border-2 flex flex-col justify-between ${
-                    plan === 'free' ? 'border-violet-600 bg-violet-50/20 shadow-xs ring-2 ring-violet-500/20' : 'border-slate-200 bg-white'
-                  }`}
-                >
-                  <div>
-                    <div className="flex items-center justify-between">
-                      <h3 className="font-bold text-base text-slate-900">Free Plan</h3>
-                      {plan === 'free' && (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
-                          {pick('လက်ရှိသုံးနေသည်', 'Current', lang)}
-                        </span>
-                      )}
-                    </div>
-                    <div className="text-xl font-black text-slate-900 mt-2">
-                      0 MMK <span className="text-xs font-normal text-slate-500">/ Google Sign-In</span>
-                    </div>
-
-                    <ul className="mt-4 space-y-2 text-xs text-slate-600">
-                      <li className="flex items-center gap-1.5 font-semibold text-emerald-800">✓ {pickTpl('တစ်လ အတွင်း မှတ်တမ်း {0} ခု', '{0} tx / calendar month', lang, freeLimits.maxTransactions)}</li>
-                      <li className="flex items-center gap-1.5 font-semibold text-emerald-800">✓ {pickTpl('အကြွေးစာရင်း {0} ခု', 'Up to {0} Debts', lang, freeLimits.maxDebts)}</li>
-                      <li className="flex items-center gap-1.5 font-semibold text-emerald-800">✓ {pickTpl('Wallet {0} ခု', '{0} Wallets', lang, freeLimits.maxWallets)}</li>
-                      <li className="flex items-center gap-1.5 font-semibold text-violet-700">✓ {pickTpl('Wallet မျှဝေခြင်း ({0} ယောက်)', 'Share Wallet ({0} members)', lang, freeLimits.maxCollaborators)}</li>
-                      <li className="flex items-center gap-1.5 font-semibold text-emerald-800">✓ {pick('စုငွေ ပန်းတိုင် ရရှိမည်', 'Savings Target', lang)}</li>
-                      <li className="flex items-center gap-1.5 font-semibold text-emerald-800">✓ {pickTpl('ဘတ်ဂျက် ကဏ္ဍ {0} ခု', '{0} Budget Categories', lang, freeLimits.maxBudgetCategories)}</li>
-                      <li className="flex items-center gap-1.5 font-semibold text-emerald-800">✓ {pickTpl('ယာဉ်စီမံခန့်ခွဲမှု (ယာဉ် {0} စီး)', 'Vehicle Tracking ({0} Vehicle)', lang, freeLimits.maxVehicles)}</li>
-                      <li className="flex items-center gap-1.5 text-slate-500">✕ {pick('Custom Categories (မပါ)', 'No Custom Categories', lang)}</li>
-                      <li className="flex items-center gap-1.5 text-slate-400">✕ {pick('Excel Export (မပါ)', 'No Excel Export', lang)}</li>
-                    </ul>
-                  </div>
-
-                  <button
-                    disabled={plan === 'free'}
-                    onClick={() => {
-                      if (plan === 'guest') {
-                        setIsAuthModalOpen(true);
-                      } else {
-                        showToast(t('toast.freePlanActive', lang));
-                      }
-                    }}
-                    className={`mt-6 w-full py-2 rounded-xl font-bold text-xs transition-colors cursor-pointer ${
-                      plan === 'free'
-                        ? 'bg-slate-200 text-slate-700 cursor-default'
-                        : 'bg-violet-600 hover:bg-violet-700 text-white shadow-xs'
-                    }`}
-                  >
-                    {plan === 'free' ? (pick('လက်ရှိသုံးနေသည်', 'Active Plan', lang)) : (pick('Sign In ဖြင့် Free သုံးမည်', 'Sign In for Free', lang))}
-                  </button>
-                </div>
-
-                <div
-                  className={`p-5 rounded-2xl border-2 flex flex-col justify-between relative overflow-hidden ${
-                    plan === 'premium'
-                      ? 'border-amber-500 bg-amber-50/20 shadow-md ring-2 ring-amber-400/20'
-                      : 'border-amber-400 bg-gradient-to-b from-amber-50/30 to-white'
-                  }`}
-                >
-                  <div>
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-1 font-bold text-base text-amber-950">
-                        <span>✨ Premium VIP</span>
-                      </div>
-                      {plan === 'premium' ? (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-700 text-white">
-                          {pick('လက်ရှိသုံးနေသည်', 'Active', lang)}
-                        </span>
-                      ) : (
-                        <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-amber-200 text-amber-900 uppercase">
-                          PRO
-                        </span>
-                      )}
-                    </div>
-                    <div className="text-xl font-black text-slate-900 mt-2">
-                      2,000 MMK{' '}
-                      <span className="text-[11px] font-normal text-slate-500">
-                        / လ {lang === 'my' ? '(၂၀,၀၀၀/နှစ်)' : '(20k/yr)'}
-                      </span>
-                    </div>
-
-                    <ul className="mt-4 space-y-2 text-xs text-slate-700 font-medium">
-                      <li className="flex items-center gap-1.5 text-emerald-700 font-black">
-                        ✓ {lang === 'my' ? '100% Ad-Free (ကြော်ငြာမပါ)' : '100% Ad-Free'}
-                      </li>
-                      <li className="flex items-center gap-1.5 text-emerald-700 font-bold">✓ {lang === 'my' ? 'မှတ်တမ်း အကန့်အသတ်မဲ့' : 'Unlimited Transactions'}</li>
-                      <li className="flex items-center gap-1.5 text-emerald-700 font-bold">✓ {lang === 'my' ? 'အကြွေး + အရစ်ကျ အကန့်အသတ်မဲ့' : 'Unlimited Debts'}</li>
-                      <li className="flex items-center gap-1.5 text-emerald-700 font-bold">✓ {lang === 'my' ? 'Wallet အကန့်အသတ်မဲ့ + မျှဝေခြင်း' : 'Unlimited Wallets & Sharing'}</li>
-                      <li className="flex items-center gap-1.5 text-emerald-700 font-bold">✓ {lang === 'my' ? 'စုငွေ ပန်းတိုင် အပြည့်အဝ' : 'Full Savings Target'}</li>
-                      <li className="flex items-center gap-1.5 text-emerald-700 font-bold">✓ {lang === 'my' ? 'ဘတ်ဂျက် အကန့်အသတ်မဲ့' : 'Unlimited Budgets'}</li>
-                      <li className="flex items-center gap-1.5 text-emerald-700 font-bold">✓ {lang === 'my' ? 'ယာဉ်စီမံခန့်ခွဲမှု အကန့်အသတ်မဲ့' : 'Unlimited Vehicles & Fleet'}</li>
-                      <li className="flex items-center gap-1.5 text-emerald-700 font-bold">✓ {lang === 'my' ? 'Custom Categories စိတ်ကြိုက်' : 'Custom Categories'}</li>
-                      <li className="flex items-center gap-1.5 text-emerald-700 font-bold">✓ {lang === 'my' ? 'Excel / CSV ဒေတာ ထုတ်ယူခြင်း' : 'Excel / CSV Export'}</li>
-                    </ul>
-                  </div>
-
-                  <button
-                    onClick={() => {
-                      setIsPremiumModalOpen(true);
-                    }}
-                    className="mt-6 w-full py-2 rounded-xl font-bold text-xs bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white shadow-xs active:scale-95 transition-all cursor-pointer"
-                  >
-                    {plan === 'premium' ? (lang === 'my' ? 'Premium အဆင့် ရရှိပြီး' : 'Premium Active') : (lang === 'my' ? '✨ Premium ရယူရန် နှိပ်ပါ' : '✨ Upgrade to Premium')}
-                  </button>
-                </div>
-              </div>
-
-              <div className="mt-8 p-6 rounded-2xl bg-amber-50/60 border border-amber-200">
-                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                  <div>
-                    <h3 className="font-bold text-sm text-amber-950 flex items-center gap-1.5">
-                      <KeyRound className="w-4 h-4 text-amber-600" />
-                      <span>{lang === 'my' ? 'Activation Code ထည့်သွင်းရန် / ရယူရန်' : 'Activation Code & Payment'}</span>
-                    </h3>
-                    <p className="text-xs text-amber-800 mt-1 leading-relaxed">
-                      {pick('Admin ထံမှ ရရှိသော Activation Code ဖြင့် Premium ဖွင့်ရန် (သို့မဟုတ်) KBZPay/WavePay ဖြင့် ဝယ်ယူရန်', 'Redeem your activation code or view payment instructions to purchase Premium', lang)}
-                    </p>
-                  </div>
-                  <button
-                    onClick={() => setIsPremiumModalOpen(true)}
-                    className="px-5 py-2.5 bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs rounded-xl shadow-xs transition-all active:scale-95 shrink-0 flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <KeyRound className="w-4 h-4" />
-                    <span>{pick('Code ထည့်မည် / အသေးစိတ်', 'Enter Code / Details', lang)}</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
+        {activeTab === 'plans' && (
+        <div>
+          <PlansTab
+            lang={lang}
+            plan={plan}
+            onShowToast={showToast}
+            onOpenSignIn={() => setIsAuthModalOpen(true)}
+            onOpenPremium={() => setIsPremiumModalOpen(true)}
+          />
         </div>
+        )}
 
-        <div className={activeTab === 'feedback' ? '' : 'hidden'}>
-          {visitedTabs.feedback && (
-            <FeedbackView
+        {activeTab === 'feedback' && (
+        <div>
+                      <FeedbackView
               lang={lang}
               currentPlan={plan}
               onOpenUpgradeModal={() => setIsPremiumModalOpen(true)}
             />
-          )}
         </div>
+        )}
 
-        <div className={activeTab === 'shops' ? '' : 'hidden'}>
-          {visitedTabs.shops && (
-            <ShopsView
+        {activeTab === 'shops' && (
+        <div>
+                      <ShopsView
               shops={shops}
               externalPublicShops={publicShopsFull}
               externalPublicShopsLoaded={publicShopsLoaded}
@@ -4813,12 +4590,12 @@ export default function App() {
               pendingShopFormName={pendingShopFormName}
               onConsumePendingShopFormName={() => setPendingShopFormName(null)}
             />
-          )}
         </div>
+        )}
 
-        <div className={activeTab === 'vehicles' ? '' : 'hidden'}>
-          {visitedTabs.vehicles && (
-            <VehiclesView
+        {activeTab === 'vehicles' && (
+        <div>
+                      <VehiclesView
               vehicles={vehicles}
               fuelLogs={fuelLogs}
               vehicleMaintenance={vehicleMaintenance}
@@ -4839,12 +4616,12 @@ export default function App() {
               onDeleteTirePressure={handleDeleteTirePressure}
               lang={lang}
             />
-          )}
         </div>
+        )}
 
-        <div className={activeTab === 'badges' ? '' : 'hidden'}>
-          {visitedTabs.badges && (
-            <BadgesView
+        {activeTab === 'badges' && (
+        <div>
+                      <BadgesView
               transactions={transactions}
               debts={debts}
               wallets={computedWallets}
@@ -4856,12 +4633,12 @@ export default function App() {
               onSelectTab={setActiveTab}
               onOpenSecurity={handleLockApp}
             />
-          )}
         </div>
+        )}
 
-        <div className={activeTab === 'settings' ? '' : 'hidden'}>
-          {visitedTabs.settings && (
-            <SettingsView
+        {activeTab === 'settings' && (
+        <div>
+                      <SettingsView
               lang={lang}
               langMode={langMode}
               activeSubTab={settingsSubTab}
@@ -4888,8 +4665,8 @@ export default function App() {
               onOpenAdminPanel={isAdmin ? handleOpenAdminPanel : undefined}
               onClearAllData={() => handleClearAllData()}
             />
-          )}
         </div>
+        )}
         </React.Suspense>
             </div>
             {/* [v7.7.3] Right context rail: hidden below 1024px (and its

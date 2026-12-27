@@ -61,6 +61,11 @@ import { disableWebPushSubscription } from '../lib/pushSubscriptionService';
 import { clearSavedLoginPreference, readSavedLoginPreference, writeSavedLoginPreference } from '../lib/savedLoginCookie';
 import { deleteSharedWalletDoc, leaveSharedWallet } from '../lib/sharedWalletService';
 import { classifyOwnedSharedWallets, computeDeletionSchedule, isDeletionHoldExpired } from '../data/accountDeletionPolicy';
+import { parseExpiryTime } from '../utils/parseExpiryTime';
+import { isMasterAdminEmail } from '../utils/masterAdmin';
+import { effectivePlanFromApiUser, profileFromApiUser, syntheticUserFromApiUser } from './pgSessionProfile';
+
+export { parseExpiryTime };
 
 interface AuthContextType {
   user: User | null;
@@ -180,18 +185,6 @@ interface AuthContextType {
   linkGoogleToCurrentUser: () => Promise<{ success: boolean; errorCode?: string }>;
 }
 
-// Cross-platform safe date parser (Safari/iOS compatible)
-export const parseExpiryTime = (dateStr?: string | null): number | null => {
-  if (!dateStr) return null;
-  try {
-    const formatted = typeof dateStr === 'string' ? dateStr.replace(' ', 'T') : dateStr;
-    const time = new Date(formatted).getTime();
-    return isNaN(time) ? null : time;
-  } catch {
-    return null;
-  }
-};
-
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
@@ -247,18 +240,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   });
 
   // [v6.9-phase1a] Master admin email — env var with hardcoded fallback.
-  // NOTE: firestore.rules still has this email hardcoded (rules cannot
-  // read env vars). If you change the email, update BOTH places.
-  const MASTER_ADMIN_EMAIL = (
-    (import.meta.env.VITE_MASTER_ADMIN_EMAIL as string | undefined) ||
-    'khunthanshwe@gmail.com'
-  ).trim().toLowerCase();
-
-  const isMasterAdminEmail = (email?: string | null): boolean => {
-    if (!email) return false;
-    return email.trim().toLowerCase() === MASTER_ADMIN_EMAIL;
-  };
-
   const isAdmin = isMasterAdminEmail(user?.email) && isAdminState;
 
   const setActiveWorkspaceId = (id: string | null) => {
@@ -654,25 +635,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   // Postgres-native session hydration helper (RAM Access JWT + HttpOnly Refresh cookie)
   const applyPgSessionUser = (apiUser: ApiUserProfile, fbUser?: User | null) => {
-    const syntheticUser: User = fbUser || ({
-      uid: apiUser.uid,
-      email: apiUser.email,
-      displayName: apiUser.displayName,
-      photoURL: apiUser.photoURL,
-      emailVerified: apiUser.emailVerified,
-      providerData: (apiUser.providers || []).map((pid) => ({
-        providerId: pid,
-        uid: apiUser.uid,
-        displayName: apiUser.displayName,
-        email: apiUser.email,
-        phoneNumber: null,
-        photoURL: apiUser.photoURL,
-      })),
-      metadata: {
-        creationTime: apiUser.accountCreatedAt,
-      },
-      getIdToken: async () => getInMemoryAccessToken() || '',
-    } as unknown as User);
+    const syntheticUser = syntheticUserFromApiUser(apiUser, fbUser, () => getInMemoryAccessToken() || '');
 
     setStorageScope(apiUser.uid);
     setUser(syntheticUser);
@@ -681,26 +644,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     safeRemoveItem('ngwe_guest_mode');
     setShowLoginModal(false);
 
-    let effectivePlan: PlanType = apiUser.plan === 'premium' ? 'premium' : 'free';
-    if (effectivePlan === 'premium' && apiUser.premiumExpiresAt) {
-      if (new Date(apiUser.premiumExpiresAt).getTime() < Date.now()) {
-        effectivePlan = 'free';
-      }
-    }
-    const profile = {
-      plan: effectivePlan,
-      premiumExpiresAt: apiUser.premiumExpiresAt,
-      premiumActivatedAt: apiUser.premiumActivatedAt,
-      premiumMonths: apiUser.premiumMonths,
-      premiumCodeUsed: apiUser.premiumCodeUsed,
-      trialClaimed: Boolean(apiUser.trialClaimed),
-      trialClaimedAt: apiUser.trialClaimedAt,
-      accountCreatedAt: apiUser.accountCreatedAt,
-      accountUuid: apiUser.accountUuid,
-      accountStatus: (apiUser.accountStatus === 'pending_deletion' ? 'pending_deletion' : 'active') as 'active' | 'pending_deletion',
-      deletionRequestedAt: apiUser.deletionRequestedAt,
-      deletionScheduledFor: apiUser.deletionScheduledFor,
-    };
+    const effectivePlan = effectivePlanFromApiUser(apiUser);
+    const profile = profileFromApiUser(apiUser, effectivePlan);
     setUserProfile(profile);
     safeSetItem('ngwe_user_profile', JSON.stringify(profile));
     safeSetItem('ngwe_plan', effectivePlan);

@@ -21,9 +21,8 @@ import {
   type Lang,
   type LocaleDetectionResult,
   type LocaleDetectionSource,
+  getLoadedLocalePack,
 } from '../locales';
-import { thMessages } from '../locales/packs/th';
-import { zhMessages } from '../locales/packs/zh';
 
 export type { Lang, LocaleDetectionResult, LocaleDetectionSource };
 
@@ -53,8 +52,8 @@ function buildLegacySection<K extends keyof typeof myMessages>(section: K) {
   const out: Record<string, { my: string; en: string; th?: string; zh?: string }> = {};
   const mySec = myMessages[section] as Record<string, string>;
   const enSec = enMessages[section] as Record<string, string>;
-  const thSec = (thMessages[section] || {}) as Record<string, string>;
-  const zhSec = (zhMessages[section] || {}) as Record<string, string>;
+  const thSec = ((getLoadedLocalePack('th')?.messages?.[section] || {}) as Record<string, string>);
+  const zhSec = ((getLoadedLocalePack('zh')?.messages?.[section] || {}) as Record<string, string>);
   for (const key of Object.keys(mySec)) {
     out[key] = {
       my: mySec[key],

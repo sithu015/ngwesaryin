@@ -186,7 +186,9 @@ domainRoutes.post('/shared-wallets/share', async (c) => {
   } | null;
   if (!body?.walletId || !body?.name) return c.json({ error: 'INVALID_SHARED_WALLET' }, 400);
 
-  const sharedDocId = body.sharedDocId || `${auth.sub}_wallet_${body.walletId}`;
+  const canonicalSharedDocId = `${auth.sub}_wallet_${body.walletId}`;
+  const sharedDocId = String(body.sharedDocId || canonicalSharedDocId).trim();
+  if (!sharedDocId) return c.json({ error: 'INVALID_SHARED_WALLET' }, 400);
   const shareResult = await withTenantTx({ userId: auth.sub }, async (client) => {
     const ownedWallet = await client.query(
       'SELECT id FROM public.wallets WHERE owner_id = $1 AND id = $2',
@@ -200,6 +202,10 @@ domainRoutes.post('/shared-wallets/share', async (c) => {
     );
     if (existing.rows[0] && existing.rows[0].owner_id !== auth.sub) {
       return { forbidden: 'SHARED_WALLET_NOT_OWNED' as const };
+    }
+    // A client id must be the caller's canonical id, or an id the caller already owns.
+    if (sharedDocId !== canonicalSharedDocId && existing.rows[0]?.owner_id !== auth.sub) {
+      return { forbidden: 'SHARED_WALLET_ID_FORBIDDEN' as const };
     }
 
     const dek = await getOrCreateOwnerDek(client, auth.sub);
@@ -338,7 +344,10 @@ domainRoutes.post('/shared-wallets/:sharedDocId/transfer-ownership', async (c) =
     const targetId = targetAccRes.rows[0]?.id || null;
     if (!targetId || targetId === auth.sub) return { ok: false as const, code: 'TARGET_USER_INVALID' };
 
+    // RLS hides another account's wrapped key. Ownership was already checked.
+    await client.query(`SELECT set_config('app.service_bypass', 'true', true)`);
     const newDek = await getOrCreateOwnerDek(client, targetId);
+    await client.query(`SELECT set_config('app.service_bypass', 'false', true)`);
     const oldOwnerEmailEnc = encryptSensitiveText(newDek, auth.email || '', true);
     const formerBlind = auth.email ? deriveBlindIndex(auth.email, cfg.blindIndexPepper) : null;
 

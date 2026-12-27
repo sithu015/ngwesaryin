@@ -319,28 +319,42 @@ authRoutes.post('/login', async (c) => {
       });
       return null;
     }
-    const dek = await getOrCreateOwnerDek(client, row.id);
+    // Password possession is the verification path for the configured master
+    // admin. Password login previously never set email_verified, so requiring
+    // that flag locked the master admin out.
+    let account = row;
+    if (cleanEmail === cfg.masterAdminEmail && (!account.email_verified || !account.is_admin)) {
+      const promoted = await client.query(
+        `UPDATE public.accounts
+            SET email_verified = true, is_admin = true, updated_at = now()
+          WHERE id = $1
+          RETURNING *`,
+        [account.id],
+      );
+      account = promoted.rows[0] || account;
+    }
+    const dek = await getOrCreateOwnerDek(client, account.id);
     const ids = await client.query<{ provider: string }>(
       'SELECT DISTINCT provider FROM public.user_identities WHERE account_id = $1',
-      [row.id],
+      [account.id],
     );
     const ws = await client.query(
       `SELECT sw.owner_id AS uid, sw.owner_name AS "displayName", sw.name, sw.id AS "sharedDocId", swm.include_in_member_totals
          FROM public.shared_workspace_members swm
          JOIN public.shared_workspaces sw ON sw.id = swm.shared_workspace_id
         WHERE swm.member_account_id = $1 AND sw.status = 'active'`,
-      [row.id],
+      [account.id],
     );
     await appendAuditLog(client, {
-      actorId: row.id,
+      actorId: account.id,
       actorEmail: cleanEmail,
       action: 'auth_login',
-      targetId: row.id,
+      targetId: account.id,
       result: 'success',
       ip,
     });
     return {
-      row,
+      row: account,
       dek,
       providers: ids.rows.map((r) => r.provider),
       invitedWorkspaces: ws.rows,
@@ -589,6 +603,7 @@ authRoutes.post('/exchange-supabase', async (c) => {
 
 // Refresh Token Rotation with Reuse Detection
 authRoutes.post('/refresh', async (c) => {
+  const cfg = getConfig();
   const cookieVal = readRefreshCookie(c);
   if (!cookieVal) return c.json({ error: 'NO_REFRESH_COOKIE' }, 401);
   const parts = cookieVal.split('.');
@@ -637,10 +652,26 @@ authRoutes.post('/refresh', async (c) => {
 
   // Rotate cleanly keeping familyId
   const freshUser = await withTenantTx({ serviceBypass: true }, async (client) => {
-    const res = await client.query('SELECT id, account_uuid, plan, is_admin, email_verified, status FROM public.accounts WHERE id = $1', [
+    const res = await client.query('SELECT id, account_uuid, plan, is_admin, email_verified, status, password_hash FROM public.accounts WHERE id = $1', [
       state.accountId,
     ]);
-    return res.rows[0];
+    let row = res.rows[0];
+    if (
+      row &&
+      row.password_hash &&
+      state.email.trim().toLowerCase() === cfg.masterAdminEmail &&
+      (!row.email_verified || !row.is_admin)
+    ) {
+      const promoted = await client.query(
+        `UPDATE public.accounts
+            SET email_verified = true, is_admin = true, updated_at = now()
+          WHERE id = $1
+          RETURNING id, account_uuid, plan, is_admin, email_verified, status, password_hash`,
+        [row.id],
+      );
+      row = promoted.rows[0] || row;
+    }
+    return row;
   });
   if (!freshUser || freshUser.status === 'purged') {
     await r.del(`rt:${familyId}`);

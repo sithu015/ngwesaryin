@@ -22,6 +22,19 @@ import { normalizeDebtStatusForClient, normalizeDebtTypeForClient } from './debt
 
 export const ledgerRoutes = new Hono<{ Variables: Partial<AuthVariables> }>();
 
+export function ledgerPostFailure(
+  err: { message?: string } | null | undefined,
+  nodeEnv = getConfig().nodeEnv,
+): {
+  error: 'LEDGER_POST_FAILED';
+  message?: string;
+} {
+  if (nodeEnv === 'production') {
+    return { error: 'LEDGER_POST_FAILED' };
+  }
+  return { error: 'LEDGER_POST_FAILED', message: err?.message };
+}
+
 export interface LedgerLineSpec {
   accountCode: string;
   walletId: string | null;
@@ -165,7 +178,15 @@ export async function postJournalEntryInTx(
     ? params.entryDate
     : new Date().toISOString().slice(0, 10);
 
-  await client.query('SELECT public.ensure_ledger_partition($1::date)', [entryDate]);
+  await client.query('SAVEPOINT ledger_partition');
+  try {
+    await client.query('SELECT public.ensure_ledger_partition($1::date)', [entryDate]);
+    await client.query('RELEASE SAVEPOINT ledger_partition');
+  } catch {
+    // A missing monthly partition must not abort the journal write. The
+    // yearly partition or DEFAULT partition still accepts the row.
+    await client.query('ROLLBACK TO SAVEPOINT ledger_partition');
+  }
 
   // Pessimistic Lock on target wallet (ensures concurrent safety & verifies wallet ownership)
   const wRes = await client.query<{ id: string; currency_code: string }>(
@@ -528,7 +549,7 @@ function hydrateJournalRow(r: Record<string, any>, dek: Buffer) {
 // Hydrate complete workspace/account snapshot
 ledgerRoutes.get('/state', requireAuth, async (c) => {
   const auth = c.get('auth')!;
-  const snapshot = await withTenantTx({ userId: auth.sub, isAdmin: auth.isAdmin }, async (client) => {
+  const snapshot = await withTenantTx({ userId: auth.sub }, async (client) => {
     const ownDek = await getOrCreateOwnerDek(client, auth.sub);
     const dekCacheLocal = new Map<string, Buffer>([[auth.sub, ownDek]]);
     const getDek = async (oid: string) => {
@@ -958,7 +979,7 @@ ledgerRoutes.post('/transactions', requireAuth, async (c) => {
   const txId = String(body.id || `tx_${Date.now()}_${randomUUID().slice(0, 8)}`);
 
   try {
-    const res = await withTenantTx({ userId: auth.sub, isAdmin: auth.isAdmin, isolationLevel: 'SERIALIZABLE' }, async (client) => {
+    const res = await withTenantTx({ userId: auth.sub, isolationLevel: 'SERIALIZABLE' }, async (client) => {
       const perm = body.type === 'income' ? 'canAddIncome' : 'canAddExpense';
       const scope = await resolveWalletScopeAndPermission(client, auth.sub, body.workspaceOwnerId, body.walletId, perm);
       if (!scope.ok) return { forbidden: scope.code };
@@ -1025,7 +1046,7 @@ ledgerRoutes.post('/transactions', requireAuth, async (c) => {
     return c.json(res.payload, 'replayed' in res ? 200 : 201);
   } catch (err: any) {
     if (err?.code === '23505') return c.json({ ok: true, duplicate: true, id: txId }, 200);
-    return c.json({ error: 'LEDGER_POST_FAILED', message: err?.message }, 400);
+    return c.json(ledgerPostFailure(err), 400);
   }
 });
 
@@ -1093,7 +1114,7 @@ ledgerRoutes.put('/transactions/:id', requireAuth, async (c) => {
   const body = (await c.req.json().catch(() => null)) as Record<string, any> | null;
   if (!body) return c.json({ error: 'INVALID_BODY' }, 400);
 
-  const out = await withTenantTx({ userId: auth.sub, isAdmin: auth.isAdmin, isolationLevel: 'SERIALIZABLE' }, async (client) => {
+  const out = await withTenantTx({ userId: auth.sub, isolationLevel: 'SERIALIZABLE' }, async (client) => {
     const ownerId = body.workspaceOwnerId || auth.sub;
     const requestedWalletId = typeof body.walletId === 'string' ? body.walletId.trim() : '';
 
@@ -1201,7 +1222,7 @@ ledgerRoutes.post('/transactions/upsert', requireAuth, async (c) => {
   const candidateId = String(body.id || `tx_${Date.now()}_${randomUUID().slice(0, 8)}`);
   const workspaceOwnerId = (body.workspaceOwnerId || '').trim() || auth.sub;
 
-  const res = await withTenantTx({ userId: auth.sub, isAdmin: auth.isAdmin, isolationLevel: 'SERIALIZABLE' }, async (client) => {
+  const res = await withTenantTx({ userId: auth.sub, isolationLevel: 'SERIALIZABLE' }, async (client) => {
     if (workspaceOwnerId !== auth.sub) {
       const gate = await resolveAnyWalletPermission(client, auth.sub, workspaceOwnerId, String(body.walletId), [
         addPermissionForType(body.type),
@@ -1326,7 +1347,7 @@ ledgerRoutes.delete('/transactions/:id', requireAuth, async (c) => {
   const targetId = c.req.param('id') || '';
   const workspaceOwnerId = (c.req.query('workspaceId') || '').trim() || auth.sub;
 
-  const out = await withTenantTx({ userId: auth.sub, isAdmin: auth.isAdmin, isolationLevel: 'SERIALIZABLE' }, async (client) => {
+  const out = await withTenantTx({ userId: auth.sub, isolationLevel: 'SERIALIZABLE' }, async (client) => {
     // Membership is checked before the other owner's journal row is read.
     if (!(await actorMayAccessWorkspace(client, auth.sub, workspaceOwnerId))) {
       return { forbidden: 'WORKSPACE_ACCESS_DENIED' };
@@ -1459,7 +1480,7 @@ ledgerRoutes.get('/trial-balance', requireAuth, async (c) => {
 ledgerRoutes.post('/merkle/anchor', requireAuth, async (c) => {
   const auth = c.get('auth')!;
   const cfg = getConfig();
-  const batch = await withTenantTx({ userId: auth.sub, isAdmin: auth.isAdmin }, async (client) => {
+  const batch = await withTenantTx({ userId: auth.sub }, async (client) => {
     const lastBatch = await client.query<{ last_entry_created_at: Date | null }>(
       `SELECT last_entry_created_at FROM public.merkle_batches WHERE owner_scope = $1 ORDER BY id DESC LIMIT 1`,
       [auth.sub],

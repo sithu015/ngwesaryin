@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { Redis } from 'ioredis';
 import pg from 'pg';
 import { withTenantTx } from './db.js';
@@ -40,11 +40,19 @@ async function register(email: string, password = 'correct-horse'): Promise<Sess
   return { accessToken: res.body.accessToken, userId: res.body.user.uid, email };
 }
 
-beforeAll(async () => {
+async function flushRedis(): Promise<void> {
   const redis = new Redis(process.env.REDIS_URL || 'redis://127.0.0.1:6379');
   await redis.flushdb();
   await redis.quit();
+}
+
+beforeAll(async () => {
+  await flushRedis();
   ({ app } = await import('./index.js'));
+});
+
+beforeEach(async () => {
+  await flushRedis();
 });
 
 describe('least-privilege database role', () => {
@@ -218,23 +226,55 @@ describe('password and admin policy', () => {
       method: 'POST',
       body: { email, password: 'correct-horse', displayName: 'Master' },
     });
-    let token = res.body.accessToken as string | undefined;
-    if (res.status === 409) {
-      const login = await api('/auth/login', {
-        method: 'POST',
-        body: { email, password: 'correct-horse' },
-      });
-      expect(login.status).toBe(200);
-      expect(login.body.user?.isAdmin).toBe(false);
-      token = login.body.accessToken;
-    } else {
-      expect(res.status).toBe(201);
+    if (res.status === 201) {
       expect(res.body.user?.emailVerified).toBe(false);
       expect(res.body.user?.isAdmin).toBe(false);
+      const denied = await api('/admin/overview', { token: res.body.accessToken });
+      expect(denied.status).toBe(403);
+    } else {
+      expect(res.status).toBe(409);
     }
+  });
 
-    const denied = await api('/admin/overview', { token });
-    expect(denied.status).toBe(403);
+  it('lets a password master admin sign in when email_verified was false', async () => {
+    const email = 'khunthanshwe@gmail.com';
+    const registerRes = await api('/auth/register', {
+      method: 'POST',
+      body: { email, password: 'correct-horse', displayName: 'Master' },
+    });
+    expect([201, 409]).toContain(registerRes.status);
+
+    const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+    const { deriveBlindIndex } = await import('./crypto/envelope.js');
+    const pepper = Buffer.from(process.env.BLIND_INDEX_PEPPER_HEX || '', 'hex');
+    const blind = deriveBlindIndex(email, pepper);
+    await pool.query(
+      'UPDATE public.accounts SET email_verified = false, is_admin = true WHERE email_blind_idx = $1',
+      [blind],
+    );
+    await pool.end();
+
+    const login = await api('/auth/login', {
+      method: 'POST',
+      body: { email, password: 'correct-horse' },
+    });
+    expect(login.status).toBe(200);
+    expect(login.body.user?.emailVerified).toBe(true);
+    expect(login.body.user?.isAdmin).toBe(true);
+
+    const overview = await api('/admin/overview', { token: login.body.accessToken });
+    expect(overview.status).toBe(200);
+  });
+
+  it('rejects a 7-character password on /password/set', async () => {
+    const user = await register(`pwset.${Date.now()}@example.com`);
+    const res = await api('/auth/password/set', {
+      method: 'POST',
+      token: user.accessToken,
+      body: { currentPassword: 'correct-horse', newPassword: '1234567' },
+    });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe('INVALID_PASSWORD_LENGTH');
   });
 });
 

@@ -460,11 +460,62 @@ export function handleFirestoreError(
 
 import { recordFirestoreOp } from './quotaTracker';
 
+function currentPostgresRetryUid(pathUid?: string): string | undefined {
+  if (pathUid) return pathUid;
+  if (auth.currentUser?.uid) return auth.currentUser.uid;
+  const token = getInMemoryAccessToken();
+  if (!token) return undefined;
+  try {
+    const payload = token.split('.')[1];
+    if (!payload) return undefined;
+    const json = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
+    return typeof json?.sub === 'string' ? json.sub : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function isFullDocumentRetryPayload(path: string, data: any): boolean {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
+  const parts = path.split('/').filter(Boolean);
+  if (parts[0] === 'users' && parts.length === 4) {
+    const coll = parts[2];
+    const id = parts[3];
+    if (data.id != null && String(data.id) !== id) return false;
+    if (coll === 'transactions') {
+      return data.amount != null && Boolean(data.walletId) && Boolean(data.type) && Boolean(data.date);
+    }
+    if (coll === 'wallets') return Boolean(data.name);
+    if (coll === 'debts') return data.amount != null || data.totalAmount != null;
+    return data.id != null || Object.keys(data).length >= 3;
+  }
+  if (parts[0] === 'sharedWallets' && parts.length === 2) {
+    return Boolean(data.name || data.id || data.originalId);
+  }
+  if (parts[0] === 'sharedWallets' && parts.length === 4 && parts[2] === 'transactions') {
+    return data.amount != null && Boolean(data.type) && Boolean(data.date || data.walletId);
+  }
+  if (parts[0] === 'sharedWallets' && parts.length === 4 && parts[2] === 'debts') {
+    return data.amount != null || data.totalAmount != null;
+  }
+  return false;
+}
+
 async function enqueueFailedPostgresUpsert(path: string | null, data: any): Promise<void> {
-  const parts = path ? path.split('/') : [];
-  const targetUid = parts.length === 4 && parts[0] === 'users' ? parts[1] : undefined;
-  const entityType = parts.length === 4 && parts[0] === 'users' ? parts[2] : undefined;
-  const entityId = parts.length === 4 && parts[0] === 'users' ? parts[3] : undefined;
+  if (!path || !isFullDocumentRetryPayload(path, data)) return;
+  const parts = path.split('/').filter(Boolean);
+  let entityType: string | undefined;
+  let entityId: string | undefined;
+  let targetUid: string | undefined;
+  if (parts.length === 4 && parts[0] === 'users') {
+    targetUid = parts[1];
+    entityType = parts[2];
+    entityId = parts[3];
+  } else if (parts[0] === 'sharedWallets' && (parts.length === 2 || parts.length === 4)) {
+    targetUid = currentPostgresRetryUid();
+    entityType = 'sharedWallets';
+    entityId = parts.length === 2 ? parts[1] : `${parts[1]}/${parts[2]}/${parts[3]}`;
+  }
   if (!entityType || !entityId || !targetUid) return;
   try {
     const { syncQueue } = await import('./syncQueue');

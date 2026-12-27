@@ -3,7 +3,7 @@ import { serve } from '@hono/node-server';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { getConfig } from './config.js';
-import { getPool, getRedis, withTenantTx } from './db.js';
+import { ensureApiRoleMembership, getPool, getRedis, withTenantTx } from './db.js';
 import { authRoutes } from './routes/auth.js';
 import { passkeyRoutes } from './routes/passkey.js';
 import { ledgerRoutes } from './routes/ledger.js';
@@ -113,7 +113,9 @@ app.onError((err, c) => {
 export { app };
 
 if (!process.env.VITEST) {
-  serve({ fetch: app.fetch, port: cfg.port, hostname: '0.0.0.0' }, () => {
-    console.log(`[ngwesaryin-api] listening on 0.0.0.0:${cfg.port}`);
+  void ensureApiRoleMembership().finally(() => {
+    serve({ fetch: app.fetch, port: cfg.port, hostname: '0.0.0.0' }, () => {
+      console.log(`[ngwesaryin-api] listening on 0.0.0.0:${cfg.port}`);
+    });
   });
 }

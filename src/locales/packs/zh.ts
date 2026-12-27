@@ -208,15 +208,9 @@ export const zhMessages: DeepPartial<LocaleMessages> = {
 };
 
 export async function loadZhPack(): Promise<LocalePackData> {
-  const mod = await import('../../data/i18nTables');
-  const pairs = new Map<string, string>();
-  for (const [k, tuple] of mod.PAIRS.entries()) {
-    if (tuple[1]) pairs.set(k, tuple[1]);
-  }
-  const templates = new Map<string, string>();
-  for (const [k, row] of mod.TEMPLATE_TABLE.entries()) {
-    if (row.zh) templates.set(k, row.zh);
-  }
+  const mod = await import('../../data/i18nTables.zh');
+  const pairs = new Map<string, string>(mod.PAIRS);
+  const templates = new Map<string, string>(mod.TEMPLATES);
   return {
     code: 'zh',
     messages: zhMessages,

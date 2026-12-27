@@ -9,16 +9,19 @@ import {
   setLoadedLocalePack,
   subscribeLocalePacksReady,
 } from '../locales';
-import { thMessages } from '../locales/packs/th';
-import { zhMessages } from '../locales/packs/zh';
 import type { Lang } from './i18n';
+import type { DeepPartial, LocaleMessages } from '../locales/types';
 
 type PairMap = ReadonlyMap<string, readonly [string, string]>;
 type TemplateMap = ReadonlyMap<string, { readonly th: string; readonly zh: string }>;
 
 const keyOf = (my: string, en: string): string => my + '\u0000' + en;
 
-export function seedLocaleTablesForTest(pairs: PairMap, templates: TemplateMap): void {
+export function seedLocaleTablesForTest(
+  pairs: PairMap,
+  templates: TemplateMap,
+  messages: { th: DeepPartial<LocaleMessages>; zh: DeepPartial<LocaleMessages> },
+): void {
   const thPairs = new Map<string, string>();
   const zhPairs = new Map<string, string>();
   for (const [k, tuple] of pairs.entries()) {
@@ -31,8 +34,8 @@ export function seedLocaleTablesForTest(pairs: PairMap, templates: TemplateMap):
     if (row.th) thTemplates.set(k, row.th);
     if (row.zh) zhTemplates.set(k, row.zh);
   }
-  setLoadedLocalePack('th', { code: 'th', messages: thMessages, pairs: thPairs, templates: thTemplates });
-  setLoadedLocalePack('zh', { code: 'zh', messages: zhMessages, pairs: zhPairs, templates: zhTemplates });
+  setLoadedLocalePack('th', { code: 'th', messages: messages.th, pairs: thPairs, templates: thTemplates });
+  setLoadedLocalePack('zh', { code: 'zh', messages: messages.zh, pairs: zhPairs, templates: zhTemplates });
 }
 
 export function subscribeLocaleTablesReady(listener: () => void): () => void {

@@ -208,15 +208,9 @@ export const thMessages: DeepPartial<LocaleMessages> = {
 };
 
 export async function loadThPack(): Promise<LocalePackData> {
-  const mod = await import('../../data/i18nTables');
-  const pairs = new Map<string, string>();
-  for (const [k, tuple] of mod.PAIRS.entries()) {
-    if (tuple[0]) pairs.set(k, tuple[0]);
-  }
-  const templates = new Map<string, string>();
-  for (const [k, row] of mod.TEMPLATE_TABLE.entries()) {
-    if (row.th) templates.set(k, row.th);
-  }
+  const mod = await import('../../data/i18nTables.th');
+  const pairs = new Map<string, string>(mod.PAIRS);
+  const templates = new Map<string, string>(mod.TEMPLATES);
   return {
     code: 'th',
     messages: thMessages,

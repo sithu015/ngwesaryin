@@ -96,8 +96,9 @@ describe('6-F1 guest labelled Guest, not Free', () => {
 
 describe('6-F2 English strings in EN mode', () => {
   it('Plans Guest card has a lang-conditional account note', () => {
-    expect(APP_SRC).toContain('No account needed');
-    expect(APP_SRC).toContain("'Account မလို'");
+    const plansSrc = readFileSync(new URL('../../components/PlansTab.tsx', import.meta.url), 'utf8');
+    expect(plansSrc).toContain('No account needed');
+    expect(plansSrc).toContain("'Account မလို'");
   });
 
   it('Premium modal copy buttons are lang-conditional on all three rows', () => {

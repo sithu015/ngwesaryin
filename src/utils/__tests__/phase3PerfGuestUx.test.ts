@@ -30,13 +30,34 @@ describe('Phase 3: Version Metadata Split & Bundle Slimming', () => {
     }
   });
 
-  it('VersionHistoryModal is lazy-loaded and heavy lazy tabs mount on first visit', () => {
+  it('VersionHistoryModal is lazy-loaded and only the active tab mounts', () => {
     const appSrc = readSrc('src/App.tsx');
+    const modalSrc = readSrc('src/components/VersionHistoryModal.tsx');
     expect(appSrc).toContain("lazyWithRetry(() => import('./components/VersionHistoryModal')");
-    expect(appSrc).toContain('visitedTabs.feedback');
+    expect(modalSrc).toContain("import('../data/versionHistory')");
+    expect(appSrc).toContain("activeTab === 'feedback' &&");
+    expect(appSrc).toContain("activeTab === 'shops' &&");
+    expect(appSrc).toContain("activeTab === 'vehicles' &&");
+    expect(appSrc).toContain("activeTab === 'settings' &&");
+    expect(appSrc).not.toContain("? '' : 'hidden'");
     expect(appSrc).toContain('visitedTabs.shops');
-    expect(appSrc).toContain('visitedTabs.vehicles');
-    expect(appSrc).toContain("['analytics', 'budgets', 'reports', 'budget', 'compare'].some((t) => visitedTabs[t])");
+    expect(appSrc).toContain("lazyWithRetry(() => import('./components/PlansTab')");
+    expect(appSrc).toContain("lazyWithRetry(() => import('./components/JournalView')");
+  });
+
+  it('Thai and Chinese locale packs load only their own translation table', () => {
+    const thPack = readSrc('src/locales/packs/th.ts');
+    const zhPack = readSrc('src/locales/packs/zh.ts');
+    expect(thPack).toContain("import('../../data/i18nTables.th')");
+    expect(zhPack).toContain("import('../../data/i18nTables.zh')");
+    expect(thPack).not.toContain("import('../../data/i18nTables')");
+    expect(zhPack).not.toContain("import('../../data/i18nTables')");
+    const i18nSrc = readSrc('src/utils/i18n.ts');
+    const i18nTextSrc = readSrc('src/utils/i18nText.ts');
+    expect(i18nSrc).not.toContain("locales/packs/th");
+    expect(i18nSrc).not.toContain("locales/packs/zh");
+    expect(i18nTextSrc).not.toContain("locales/packs/th");
+    expect(i18nTextSrc).not.toContain("locales/packs/zh");
   });
 });
 

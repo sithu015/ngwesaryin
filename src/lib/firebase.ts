@@ -16,6 +16,7 @@ import firebaseConfig from '@/firebase-applet-config.json';
 import { generateEntityId } from '../utils/identity';
 import { isPostgresEngine } from './dbEngine';
 import { getInMemoryAccessToken } from './postgresApiClient';
+import { getOwnPgUid } from '../utils/pgIdentity';
 import { dispatchCloudTxConfirmed } from '../utils/autoSync';
 import { newIdempotencyKey } from '../utils/queueDedupe';
 
@@ -557,19 +558,31 @@ async function safeSetDocInner(
     // Firestore: routed=false / a throw on an owned path means the
     // PG write did not land, and writing Firestore instead would
     // split the record across engines (PG reads never see it).
-    // Queue the retry at once (users 4-seg entities only — the
-    // users/{uid} root doc and sharedWallets writes have no queue
-    // entity here) and report unconfirmed. Non-owned paths keep
-    // the Firestore fallthrough below unchanged.
+    // Queue a full-document retry for owned user and shared-wallet paths.
+    // Partial updates stay unqueued: replaying them as upserts would drop fields.
     let pgOwned = false;
     const queueOwnedRetry = async (): Promise<void> => {
       const p = (docRef.path || '').split('/').filter(Boolean);
-      if (p.length === 4 && p[0] === 'users') {
-        try {
-          const { syncQueue } = await import('./syncQueue');
+      const fullUserDoc = p.length === 4 && p[0] === 'users' && data && typeof data === 'object' && !Array.isArray(data);
+      const fullSharedDoc =
+        p[0] === 'sharedWallets' &&
+        data &&
+        typeof data === 'object' &&
+        !Array.isArray(data) &&
+        ((p.length === 2 && Boolean(data.name || data.id || data.originalId)) ||
+          (p.length === 4 && p[2] === 'transactions' && data.amount != null && Boolean(data.type)));
+      if (!fullUserDoc && !fullSharedDoc) return;
+      try {
+        const { syncQueue } = await import('./syncQueue');
+        if (fullUserDoc) {
           syncQueue.enqueue(p[2] as any, p[3], 'upsert', p[1], data, { idempotencyKey });
-        } catch {}
-      }
+          return;
+        }
+        const targetUid = getOwnPgUid() || auth.currentUser?.uid || '';
+        if (!targetUid) return;
+        const entityId = p.length === 2 ? p[1] : `${p[1]}/${p[2]}/${p[3]}`;
+        syncQueue.enqueue('sharedWallets', entityId, 'upsert', targetUid, data, { idempotencyKey });
+      } catch {}
     };
     try {
       const { canRouteDocToPostgres, routeSetDocToPostgres, isPostgresOwnedPath } = await import('./postgresDocRouter');

@@ -45,6 +45,28 @@ export interface TenantContext {
   isolationLevel?: 'READ COMMITTED' | 'SERIALIZABLE';
 }
 
+export async function ensureApiRoleMembership(): Promise<void> {
+  const pool = getPool();
+  try {
+    const who = await pool.query<{
+      current_user: string;
+      is_member: boolean;
+      can_grant: boolean;
+    }>(
+      `SELECT current_user,
+              pg_has_role(current_user, 'ngwesaryin_app', 'MEMBER') AS is_member,
+              COALESCE((SELECT rolsuper OR rolcreaterole FROM pg_roles WHERE rolname = current_user), false) AS can_grant`,
+    );
+    const row = who.rows[0];
+    if (!row || row.is_member) return;
+    if (row.can_grant) {
+      await pool.query('GRANT ngwesaryin_app TO CURRENT_USER');
+    }
+  } catch {
+    // Role switch stays fail-closed if membership cannot be established.
+  }
+}
+
 export async function withTenantTx<T>(
   ctx: TenantContext,
   fn: (client: PoolClient) => Promise<T>,
@@ -70,6 +92,9 @@ async function withTenantTxOnce<T>(
   try {
     const iso = ctx.isolationLevel === 'SERIALIZABLE' ? 'SERIALIZABLE' : 'READ COMMITTED';
     await client.query(`BEGIN ISOLATION LEVEL ${iso}`);
+    // Drop superuser / table-owner privileges for this transaction so FORCE RLS applies.
+    // SET LOCAL ends with COMMIT or ROLLBACK. Failure is fatal: continuing as the login role would skip RLS.
+    await client.query('SET LOCAL ROLE ngwesaryin_app');
     await client.query(`SELECT set_config('app.current_user_id', $1, true)`, [ctx.userId || '']);
     await client.query(`SELECT set_config('app.is_admin', $1, true)`, [ctx.isAdmin ? 'true' : 'false']);
     await client.query(`SELECT set_config('app.service_bypass', $1, true)`, [ctx.serviceBypass ? 'true' : 'false']);

@@ -36,6 +36,19 @@ import {
 
 export const ledgerRoutes = new Hono<{ Variables: Partial<AuthVariables> }>();
 
+export function ledgerPostFailure(
+  err: { message?: string } | null | undefined,
+  nodeEnv = getConfig().nodeEnv,
+): {
+  error: 'LEDGER_POST_FAILED';
+  message?: string;
+} {
+  if (nodeEnv === 'production') {
+    return { error: 'LEDGER_POST_FAILED' };
+  }
+  return { error: 'LEDGER_POST_FAILED', message: err?.message };
+}
+
 // [v7.7.91] Queue-task idempotency (claim/replay/409) on the
 // mutating ledger routes only — GET state/events and the public
 // export/verify route stay outside it.
@@ -198,7 +211,15 @@ export async function postJournalEntryInTx(
     ? params.entryDate
     : new Date().toISOString().slice(0, 10);
 
-  await client.query('SELECT public.ensure_ledger_partition($1::date)', [entryDate]);
+  await client.query('SAVEPOINT ledger_partition');
+  try {
+    await client.query('SELECT public.ensure_ledger_partition($1::date)', [entryDate]);
+    await client.query('RELEASE SAVEPOINT ledger_partition');
+  } catch {
+    // Partition maintenance must not abort the user write. The insert
+    // still fails later if no partition or default table can accept it.
+    await client.query('ROLLBACK TO SAVEPOINT ledger_partition');
+  }
 
   // Pessimistic Lock on target wallet (ensures concurrent safety & verifies wallet ownership)
   const wRes = await client.query<{ id: string; currency_code: string }>(
@@ -505,9 +526,7 @@ function hydrateJournalRow(r: Record<string, any>, dek: Buffer) {
 // Hydrate complete workspace/account snapshot
 ledgerRoutes.get('/state', requireAuth, async (c) => {
   const auth = c.get('auth')!;
-  const targetWsOwner = (c.req.query('workspaceId') || '').trim() || auth.sub;
-
-  const snapshot = await withTenantTx({ userId: auth.sub, isAdmin: auth.isAdmin, serviceBypass: targetWsOwner !== auth.sub }, async (client) => {
+  const snapshot = await withTenantTx({ userId: auth.sub }, async (client) => {
     const ownDek = await getOrCreateOwnerDek(client, auth.sub);
     const dekCacheLocal = new Map<string, Buffer>([[auth.sub, ownDek]]);
     const getDek = async (oid: string) => {
@@ -930,7 +949,7 @@ ledgerRoutes.get('/state', requireAuth, async (c) => {
 //   If-None-Match: "ledger-<stamp>"    -> 304 when unchanged
 ledgerRoutes.get('/changes', requireAuth, async (c) => {
   const auth = c.get('auth')!;
-  const stamp = await withTenantTx({ userId: auth.sub, isAdmin: auth.isAdmin }, (client) =>
+  const stamp = await withTenantTx({ userId: auth.sub }, (client) =>
     computeWorkspaceStamp(client, auth.sub),
   );
   c.header('ETag', stampEtag(stamp));
@@ -950,7 +969,7 @@ ledgerRoutes.get('/changes', requireAuth, async (c) => {
 ledgerRoutes.get('/events', requireAuth, async (c) => {
   const auth = c.get('auth')!;
   const { stamp, sharedIds } = await withTenantTx(
-    { userId: auth.sub, isAdmin: auth.isAdmin },
+    { userId: auth.sub },
     async (client) => ({
       stamp: await computeWorkspaceStamp(client, auth.sub),
       sharedIds: await memberSharedWorkspaceIds(client, auth.sub),
@@ -1146,7 +1165,7 @@ ledgerRoutes.post('/transactions', requireAuth, async (c) => {
   const lockKey = resolveLedgerLockKey(auth.sub, body.workspaceOwnerId, body.sharedWorkspaceId);
 
   try {
-    const res = await withLedgerOwnerLock(lockKey, () => withTenantTx({ userId: auth.sub, isAdmin: auth.isAdmin, isolationLevel: 'SERIALIZABLE', serviceBypass: Boolean(body.workspaceOwnerId && body.workspaceOwnerId !== auth.sub) }, async (client) => {
+    const res = await withLedgerOwnerLock(lockKey, () => withTenantTx({ userId: auth.sub, isolationLevel: 'SERIALIZABLE', serviceBypass: Boolean(body.workspaceOwnerId && body.workspaceOwnerId !== auth.sub) }, async (client) => {
       const perm = body.type === 'income' ? 'canAddIncome' : 'canAddExpense';
       const scope = await resolveWalletScopeAndPermission(client, auth.sub, body.workspaceOwnerId, body.walletId, perm, { sharedWorkspaceId: body.sharedWorkspaceId, transactionId: txId });
       if (!scope.ok) return { forbidden: scope.code };
@@ -1230,7 +1249,7 @@ ledgerRoutes.post('/transactions', requireAuth, async (c) => {
     return c.json(res.payload, 'replayed' in res ? 200 : 201);
   } catch (err: any) {
     if (err?.code === '23505') return c.json({ ok: true, duplicate: true, id: txId }, 200);
-    return c.json({ error: 'LEDGER_POST_FAILED', message: err?.message }, 400);
+    return c.json(ledgerPostFailure(err), 400);
   }
 });
 
@@ -1307,7 +1326,7 @@ ledgerRoutes.put('/transactions/:id', requireAuth, async (c) => {
   if (!body) return c.json({ error: 'INVALID_BODY' }, 400);
 
   const lockKey = resolveLedgerLockKey(auth.sub, body.workspaceOwnerId, body.sharedWorkspaceId);
-  const out = await withLedgerOwnerLock(lockKey, () => withTenantTx({ userId: auth.sub, isAdmin: auth.isAdmin, isolationLevel: 'SERIALIZABLE', serviceBypass: Boolean(body.workspaceOwnerId && body.workspaceOwnerId !== auth.sub) }, async (client) => {
+  const out = await withLedgerOwnerLock(lockKey, () => withTenantTx({ userId: auth.sub, isolationLevel: 'SERIALIZABLE', serviceBypass: Boolean(body.workspaceOwnerId && body.workspaceOwnerId !== auth.sub) }, async (client) => {
     const ownerId = await normalizeWorkspaceOwnerId(client, auth.sub, body.workspaceOwnerId);
     rememberLedgerLockAlias(body.workspaceOwnerId, ownerId);
     const orig = await resolveLatestActiveEntryId(client, ownerId, targetId);
@@ -1426,7 +1445,7 @@ ledgerRoutes.post('/transactions/upsert', requireAuth, async (c) => {
 
   let res: any;
   try {
-  res = await withLedgerOwnerLock(lockKey, () => withTenantTx({ userId: auth.sub, isAdmin: auth.isAdmin, isolationLevel: 'SERIALIZABLE', serviceBypass: workspaceOwnerId !== auth.sub }, async (client) => {
+  res = await withLedgerOwnerLock(lockKey, () => withTenantTx({ userId: auth.sub, isolationLevel: 'SERIALIZABLE', serviceBypass: workspaceOwnerId !== auth.sub }, async (client) => {
     // [v7.7.64] Normalise BEFORE the existing-entry lookup, or an
     // owner named by Firebase uid misses their own entry entirely.
     // A shared write may carry no ownerUid: the resolver then finds
@@ -1591,7 +1610,7 @@ ledgerRoutes.delete('/transactions/:id', requireAuth, async (c) => {
 
   const lockKey = resolveLedgerLockKey(auth.sub, c.req.query('workspaceId'), c.req.query('sharedWorkspaceId'));
 
-  const out = await withLedgerOwnerLock(lockKey, () => withTenantTx({ userId: auth.sub, isAdmin: auth.isAdmin, isolationLevel: 'SERIALIZABLE', serviceBypass: workspaceOwnerId !== auth.sub }, async (client) => {
+  const out = await withLedgerOwnerLock(lockKey, () => withTenantTx({ userId: auth.sub, isolationLevel: 'SERIALIZABLE', serviceBypass: workspaceOwnerId !== auth.sub }, async (client) => {
     const workspaceOwnerId = await normalizeWorkspaceOwnerId(client, auth.sub, c.req.query('workspaceId'));
     rememberLedgerLockAlias(c.req.query('workspaceId'), workspaceOwnerId);
     const orig = await resolveLatestActiveEntryId(client, workspaceOwnerId, targetId);
@@ -1740,7 +1759,7 @@ ledgerRoutes.get('/trial-balance', requireAuth, async (c) => {
 ledgerRoutes.post('/merkle/anchor', requireAuth, async (c) => {
   const auth = c.get('auth')!;
   const cfg = getConfig();
-  const batch = await withTenantTx({ userId: auth.sub, isAdmin: auth.isAdmin }, async (client) => {
+  const batch = await withTenantTx({ userId: auth.sub }, async (client) => {
     const lastBatch = await client.query<{ last_entry_created_at: Date | null }>(
       `SELECT last_entry_created_at FROM public.merkle_batches WHERE owner_scope = $1 ORDER BY id DESC LIMIT 1`,
       [auth.sub],

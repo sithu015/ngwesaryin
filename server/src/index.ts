@@ -3,7 +3,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { getConfig } from './config.js';
-import { getPool, getRedis, withTenantTx } from './db.js';
+import { ensureApiRoleMembership, getPool, getRedis, withTenantTx } from './db.js';
 import { authRoutes } from './routes/auth.js';
 import { passkeyRoutes } from './routes/passkey.js';
 import { ledgerRoutes } from './routes/ledger.js';
@@ -13,6 +13,11 @@ import { classifyPgError } from './pgError.js';
 
 const cfg = getConfig();
 const app = new Hono();
+
+function exposeInternalError(err: { message?: string } | null | undefined): string | undefined {
+  if (cfg.nodeEnv === 'production') return undefined;
+  return err?.message;
+}
 
 const defaultCorsOrigin = Array.from(cfg.allowedOrigins)[0] || 'https://www.ngwesaryin.cc.cd';
 
@@ -70,7 +75,8 @@ app.get('/health', async (c) => {
       timestamp: new Date().toISOString(),
     });
   } catch (err: any) {
-    return c.json({ ok: false, error: err?.message || 'HEALTH_ERROR' }, 503);
+    const message = exposeInternalError(err);
+    return c.json(message ? { ok: false, error: message } : { ok: false, error: 'HEALTH_ERROR' }, 503);
   }
 });
 
@@ -135,9 +141,16 @@ app.onError((err, c) => {
     return c.json({ error: classified.error }, classified.status as 400 | 403 | 409 | 503);
   }
   console.error('[ngwesaryin-api] unhandled error:', err);
-  return c.json({ error: 'INTERNAL_SERVER_ERROR', message: err?.message }, 500);
+  const message = exposeInternalError(err);
+  return c.json(message ? { error: 'INTERNAL_SERVER_ERROR', message } : { error: 'INTERNAL_SERVER_ERROR' }, 500);
 });
 
-serve({ fetch: app.fetch, port: cfg.port, hostname: '0.0.0.0' }, () => {
-  console.log(`[ngwesaryin-api] listening on 0.0.0.0:${cfg.port}`);
-});
+export { app };
+
+if (!process.env.VITEST) {
+  void ensureApiRoleMembership().finally(() => {
+    serve({ fetch: app.fetch, port: cfg.port, hostname: '0.0.0.0' }, () => {
+      console.log(`[ngwesaryin-api] listening on 0.0.0.0:${cfg.port}`);
+    });
+  });
+}

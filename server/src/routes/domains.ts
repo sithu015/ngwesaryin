@@ -200,11 +200,14 @@ domainRoutes.post('/shared-wallets/share', async (c) => {
   } | null;
   if (!body?.walletId || !body?.name) return c.json({ error: 'INVALID_SHARED_WALLET' }, 400);
 
-  const sharedDocId = body.sharedDocId || `${auth.sub}_wallet_${body.walletId}`;
+  const canonicalSharedDocId = `${auth.sub}_wallet_${body.walletId}`;
+  const sharedDocId = String(body.sharedDocId || canonicalSharedDocId).trim();
+  if (!sharedDocId) return c.json({ error: 'INVALID_SHARED_WALLET' }, 400);
   const outcome = await withLedgerOwnerLock(resolveLedgerLockKey(auth.sub, null, sharedDocId), () =>
     withTenantTx({ userId: auth.sub, serviceBypass: true }, async (client) => {
     // Ownership guard: caller must own the wallet, and an existing shared
     // workspace with this id must already belong to the caller + wallet.
+    // A client id must be the caller's canonical id, or an id the caller already owns.
     const walletRes = await client.query<{ owner_id: string }>(
       'SELECT owner_id FROM public.wallets WHERE id = $1 AND owner_id = $2',
       [body.walletId, auth.sub],
@@ -221,6 +224,9 @@ domainRoutes.post('/shared-wallets/share', async (c) => {
       existingWalletId: existingRes.rows[0]?.wallet_id,
     });
     if (!decision.ok) return decision;
+    if (sharedDocId !== canonicalSharedDocId && existingRes.rows[0]?.owner_id !== auth.sub) {
+      return { ok: false as const, status: 403 as const, error: 'SHARED_WALLET_ID_FORBIDDEN' };
+    }
     const dek = await getOrCreateOwnerDek(client, auth.sub);
     const ownerEmailEnc = encryptSensitiveText(dek, body.ownerEmail || auth.email || '', true);
 

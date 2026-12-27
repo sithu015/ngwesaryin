@@ -25,8 +25,14 @@ export const pushRoutes = new Hono<{ Variables: Partial<AuthVariables> }>();
 // ----------------------------------------------------------------------------
 // Public Community Catalogs (Shops, Units, Broadcasts, Contact Info, Feedbacks)
 // ----------------------------------------------------------------------------
-publicRoutes.get('/shops', async (c) => {
-  const rows = await withTenantTx({ serviceBypass: true }, async (client) => {
+function publicShopItems(value: unknown): unknown[] | null {
+  if (!Array.isArray(value) || value.length > 500) return null;
+  return value;
+}
+
+publicRoutes.get('/shops', optionalAuth, async (c) => {
+  const auth = c.get('auth');
+  const rows = await withTenantTx({ userId: auth?.sub || null }, async (client) => {
     const r = await client.query(
       `SELECT id, name, phone, phones, city, state_region AS "stateRegion", township, ward, address, addresses,
               note, shop_category AS "shopCategory", custom_category AS "customCategory", sub_category AS "subCategory",
@@ -37,44 +43,97 @@ publicRoutes.get('/shops', async (c) => {
     );
     return r.rows;
   });
-  return c.json({ shops: rows });
+  const shops = auth?.sub
+    ? rows
+    : rows.map((shop) => {
+        const { phone: _phone, phones: _phones, kpayNumber: _kpay, ...publicFields } = shop;
+        return publicFields;
+      });
+  return c.json({ shops });
 });
 
 publicRoutes.post('/shops', requireAuth, async (c) => {
   const auth = c.get('auth')!;
   const body = (await c.req.json().catch(() => null)) as Record<string, any> | null;
-  if (!body?.id || !body?.name) return c.json({ error: 'INVALID_PUBLIC_SHOP' }, 400);
-  await withTenantTx({ userId: auth.sub, serviceBypass: true }, async (client) => {
+  const shopId = String(body?.id || '').trim();
+  if (!shopId) return c.json({ error: 'INVALID_PUBLIC_SHOP' }, 400);
+
+  const outcome = await withTenantTx({ userId: auth.sub, isAdmin: auth.isAdmin }, async (client) => {
+    const existingRes = await client.query<{
+      added_by_uid: string | null;
+      items: unknown;
+    }>('SELECT added_by_uid, items FROM public.public_shops WHERE id = $1 FOR UPDATE', [shopId]);
+    const existing = existingRes.rows[0];
+    const items = body?.items === undefined ? undefined : publicShopItems(body.items);
+    if (body?.items !== undefined && items === null) return { error: 'INVALID_PUBLIC_SHOP_ITEMS' as const };
+
+    if (!existing) {
+      if (!body?.name) return { error: 'INVALID_PUBLIC_SHOP' as const };
+      await client.query(
+        `INSERT INTO public.public_shops (
+           id, name, phone, phones, city, state_region, township, ward, address, addresses,
+           note, shop_category, custom_category, sub_category, added_by, added_by_uid,
+           kpay_number, general_notes, latitude, longitude, items
+         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)`,
+        [
+          shopId, String(body.name), body.phone || '', Array.isArray(body.phones) ? body.phones : [],
+          String(body.city || ''), body.stateRegion || null, body.township || null, body.ward || null,
+          body.address || null, Array.isArray(body.addresses) ? body.addresses : [],
+          body.note || null, body.shopCategory || null, body.customCategory || null, body.subCategory || null,
+          body.addedBy || auth.email || 'Member', auth.sub,
+          body.kpayNumber || null, body.generalNotes || null, body.latitude ?? null, body.longitude ?? null,
+          JSON.stringify(items || []),
+        ],
+      );
+      return { ok: true as const };
+    }
+
+    const ownsShop = existing.added_by_uid === auth.sub || Boolean(auth.isAdmin);
+    if (!ownsShop) {
+      const keys = Object.keys(body || {}).filter((key) => key !== 'id');
+      const previousItems = Array.isArray(existing.items) ? existing.items : [];
+      if (keys.length !== 1 || keys[0] !== 'items' || !items) {
+        return { error: 'PUBLIC_SHOP_FORBIDDEN' as const };
+      }
+      if (previousItems.length > 0 && items.length === 0) {
+        return { error: 'PUBLIC_SHOP_FORBIDDEN' as const };
+      }
+      await client.query(
+        `UPDATE public.public_shops SET items = $2::jsonb, updated_at = now() WHERE id = $1`,
+        [shopId, JSON.stringify(items)],
+      );
+      return { ok: true as const };
+    }
+
+    if (!body?.name) return { error: 'INVALID_PUBLIC_SHOP' as const };
     await client.query(
-      `INSERT INTO public.public_shops (
-         id, name, phone, phones, city, state_region, township, ward, address, addresses,
-         note, shop_category, custom_category, sub_category, added_by, added_by_uid,
-         kpay_number, general_notes, latitude, longitude, items
-       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)
-       ON CONFLICT (id) DO UPDATE
-         SET name = EXCLUDED.name, phone = EXCLUDED.phone, phones = EXCLUDED.phones,
-             city = EXCLUDED.city, state_region = EXCLUDED.state_region, township = EXCLUDED.township, ward = EXCLUDED.ward,
-             address = EXCLUDED.address, addresses = EXCLUDED.addresses, note = EXCLUDED.note,
-             shop_category = EXCLUDED.shop_category, custom_category = EXCLUDED.custom_category, sub_category = EXCLUDED.sub_category,
-             kpay_number = EXCLUDED.kpay_number, general_notes = EXCLUDED.general_notes,
-             latitude = EXCLUDED.latitude, longitude = EXCLUDED.longitude, items = EXCLUDED.items,
-             updated_at = now()`,
+      `UPDATE public.public_shops
+          SET name = $2, phone = $3, phones = $4, city = $5, state_region = $6, township = $7, ward = $8,
+              address = $9, addresses = $10, note = $11, shop_category = $12, custom_category = $13,
+              sub_category = $14, kpay_number = $15, general_notes = $16, latitude = $17, longitude = $18,
+              items = $19::jsonb, updated_at = now()
+        WHERE id = $1`,
       [
-        String(body.id), String(body.name), body.phone || '', Array.isArray(body.phones) ? body.phones : [],
+        shopId, String(body.name), body.phone || '', Array.isArray(body.phones) ? body.phones : [],
         String(body.city || ''), body.stateRegion || null, body.township || null, body.ward || null,
         body.address || null, Array.isArray(body.addresses) ? body.addresses : [],
         body.note || null, body.shopCategory || null, body.customCategory || null, body.subCategory || null,
-        body.addedBy || auth.email || 'Member', auth.sub,
         body.kpayNumber || null, body.generalNotes || null, body.latitude ?? null, body.longitude ?? null,
-        JSON.stringify(Array.isArray(body.items) ? body.items : []),
+        JSON.stringify(items || []),
       ],
     );
+    return { ok: true as const };
   });
+
+  if ('error' in outcome) {
+    const status = outcome.error === 'PUBLIC_SHOP_FORBIDDEN' ? 403 : 400;
+    return c.json({ error: outcome.error }, status);
+  }
   return c.json({ ok: true });
 });
 
 publicRoutes.get('/units', async (c) => {
-  const rows = await withTenantTx({ serviceBypass: true }, async (client) => {
+  const rows = await withTenantTx({}, async (client) => {
     const r = await client.query('SELECT id, value, added_by AS "addedBy", added_by_uid AS "addedByUid", created_at AS "createdAt" FROM public.public_units ORDER BY value ASC');
     return r.rows;
   });
@@ -85,7 +144,7 @@ publicRoutes.post('/units', requireAuth, async (c) => {
   const auth = c.get('auth')!;
   const body = (await c.req.json().catch(() => null)) as { id?: string; value?: string; addedBy?: string } | null;
   if (!body?.value) return c.json({ error: 'INVALID_UNIT' }, 400);
-  await withTenantTx({ serviceBypass: true }, async (client) => {
+  await withTenantTx({ userId: auth.sub }, async (client) => {
     await client.query(
       `INSERT INTO public.public_units (id, value, added_by, added_by_uid) VALUES ($1,$2,$3,$4) ON CONFLICT (value) DO NOTHING`,
       [String(body.id || encodeURIComponent(body.value!)), String(body.value).trim(), body.addedBy || auth.email || 'Member', auth.sub],
@@ -95,7 +154,7 @@ publicRoutes.post('/units', requireAuth, async (c) => {
 });
 
 publicRoutes.get('/system-messages', async (c) => {
-  const rows = await withTenantTx({ serviceBypass: true }, async (client) => {
+  const rows = await withTenantTx({}, async (client) => {
     const r = await client.query(
       `SELECT id, title, content, type, is_marquee AS "isMarquee", is_active AS "isActive", author_email AS "authorEmail", created_at AS "createdAt", updated_at AS "updatedAt"
          FROM public.system_messages WHERE is_active = true ORDER BY created_at DESC`,
@@ -106,7 +165,7 @@ publicRoutes.get('/system-messages', async (c) => {
 });
 
 publicRoutes.get('/contact-info', async (c) => {
-  const row = await withTenantTx({ serviceBypass: true }, async (client) => {
+  const row = await withTenantTx({}, async (client) => {
     const r = await client.query(`SELECT value FROM public.system_settings WHERE key = 'contactInfo'`);
     return r.rows[0]?.value || null;
   });
@@ -116,7 +175,7 @@ publicRoutes.get('/contact-info', async (c) => {
 publicRoutes.get('/feedbacks', optionalAuth, async (c) => {
   const auth = c.get('auth');
   const scope = c.req.query('scope') || 'all';
-  const rows = await withTenantTx({ serviceBypass: true }, async (client) => {
+  const rows = await withTenantTx({ userId: auth?.sub || null, isAdmin: Boolean(auth?.isAdmin) }, async (client) => {
     const q =
       auth?.isAdmin
         ? 'SELECT * FROM public.feedbacks ORDER BY created_at DESC LIMIT 100'
@@ -148,7 +207,7 @@ publicRoutes.post('/feedbacks', requireAuth, async (c) => {
   const body = (await c.req.json().catch(() => null)) as Record<string, any> | null;
   if (!body?.comment || !body?.rating) return c.json({ error: 'INVALID_FEEDBACK' }, 400);
   const id = String(body.id || `fb_${Date.now()}`);
-  await withTenantTx({ userId: auth.sub, serviceBypass: true }, async (client) => {
+  await withTenantTx({ userId: auth.sub }, async (client) => {
     const dek = await getOrCreateOwnerDek(client, auth.sub);
     const emailEnc = encryptSensitiveText(dek, auth.email || '');
     await client.query(
@@ -179,7 +238,7 @@ publicRoutes.post('/visitors', optionalAuth, async (c) => {
   const body = (await c.req.json().catch(() => ({}))) as Record<string, any>;
   if (!body?.id) return c.json({ ok: false }, 400);
 
-  await withTenantTx({ serviceBypass: true }, async (client) => {
+  await withTenantTx({ userId: auth?.sub || null }, async (client) => {
     await client.query(
       `INSERT INTO public.visitors (id, is_guest, owner_id, user_name, country, country_code, city, device, browser, geo_inferred)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
@@ -212,7 +271,7 @@ publicRoutes.post('/activation-codes/redeem', requireAuth, async (c) => {
   const cleanCode = String(body?.code || '').trim().toUpperCase();
   if (!cleanCode) return c.json({ error: 'CODE_REQUIRED' }, 400);
 
-  const outcome = await withTenantTx({ userId: auth.sub, serviceBypass: true, isolationLevel: 'SERIALIZABLE' }, async (client) => {
+  const outcome = await withTenantTx({ userId: auth.sub, isolationLevel: 'SERIALIZABLE' }, async (client) => {
     const codeRes = await client.query('SELECT * FROM public.activation_codes WHERE code = $1 FOR UPDATE', [cleanCode]);
     const row = codeRes.rows[0];
     if (!row) return { ok: false as const, error: 'INVALID_CODE' };

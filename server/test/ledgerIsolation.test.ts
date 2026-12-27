@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { app } from '../src/app.js';
 import { getPool, getRedis } from '../src/db.js';
 
@@ -14,7 +14,7 @@ async function register(label: string): Promise<Session> {
   const res = await app.request('/api/v2/auth/register', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ email, password: 'secret1', displayName: label }),
+    body: JSON.stringify({ email, password: 'correct-horse', displayName: label }),
   });
   const body = await res.json();
   expect(res.status, JSON.stringify(body)).toBe(201);
@@ -26,6 +26,10 @@ async function register(label: string): Promise<Session> {
 function authHeaders(token: string): Record<string, string> {
   return { authorization: `Bearer ${token}`, 'content-type': 'application/json' };
 }
+
+beforeAll(async () => {
+  await getRedis().flushdb();
+});
 
 afterAll(async () => {
   await getPool().end().catch(() => {});
@@ -52,7 +56,7 @@ describe('PostgreSQL /api/v2 authorization and ledger math', () => {
     const login = await app.request('/api/v2/auth/login', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ email: account.email, password: 'secret1' }),
+      body: JSON.stringify({ email: account.email, password: 'correct-horse' }),
     });
     const loginBody = await login.json();
     expect(login.status, JSON.stringify(loginBody)).toBe(200);

@@ -47,7 +47,7 @@ npm run dev
 
 The API listens on port 8790 by default. Routes are mounted at `/` and at `/api/v2`. `GET /health` checks PostgreSQL and Redis.
 
-Apply migrations in order: `001_ngwesaryin_enterprise_schema.sql`, `002_supabase_identity_provider.sql`, `003_v772_parity.sql`, `004_debt_fields_parity.sql`. `scripts/ci-setup.sh` creates the `anon` and `authenticated` roles when they are missing, then applies those files.
+Apply migrations in order: `001_ngwesaryin_enterprise_schema.sql`, `002_supabase_identity_provider.sql`, `003_v772_parity.sql`, `004_debt_fields_parity.sql`, `005_least_privilege_rls.sql`. `scripts/ci-setup.sh` creates the `anon` and `authenticated` roles when they are missing, then applies those files.
 
 ## Tests
 

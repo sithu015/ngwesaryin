@@ -52,6 +52,9 @@ export async function withTenantTx<T>(
   try {
     const iso = ctx.isolationLevel === 'SERIALIZABLE' ? 'SERIALIZABLE' : 'READ COMMITTED';
     await client.query(`BEGIN ISOLATION LEVEL ${iso}`);
+    // Drop superuser / table-owner privileges for this transaction so FORCE RLS applies.
+    // SET LOCAL ends with COMMIT or ROLLBACK. Failure is fatal: continuing as the login role would skip RLS.
+    await client.query('SET LOCAL ROLE ngwesaryin_app');
     await client.query(`SELECT set_config('app.current_user_id', $1, true)`, [ctx.userId || '']);
     await client.query(`SELECT set_config('app.is_admin', $1, true)`, [ctx.isAdmin ? 'true' : 'false']);
     await client.query(`SELECT set_config('app.service_bypass', $1, true)`, [ctx.serviceBypass ? 'true' : 'false']);

@@ -1246,7 +1246,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                     </p>
                     <label className="block mt-3">
                       <span className="block text-[11px] font-semibold text-slate-600 mb-1">
-                        {pick('စကားဝှက်အသစ် (အနည်းဆုံး ၆ လုံး)', 'New password (at least 6 characters)', lang)}
+                        {pick('စကားဝှက်အသစ် (အနည်းဆုံး ၈ လုံး)', 'New password (at least 8 characters)', lang)}
                       </span>
                       <span className="relative block">
                         <input

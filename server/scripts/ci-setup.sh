@@ -22,7 +22,8 @@ for migration in \
   "$ROOT/sql/001_ngwesaryin_enterprise_schema.sql" \
   "$ROOT/sql/002_supabase_identity_provider.sql" \
   "$ROOT/sql/003_v772_parity.sql" \
-  "$ROOT/sql/004_debt_fields_parity.sql"
+  "$ROOT/sql/004_debt_fields_parity.sql" \
+  "$ROOT/sql/005_least_privilege_rls.sql"
 do
   psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$migration"
 done

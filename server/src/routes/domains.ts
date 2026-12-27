@@ -187,7 +187,21 @@ domainRoutes.post('/shared-wallets/share', async (c) => {
   if (!body?.walletId || !body?.name) return c.json({ error: 'INVALID_SHARED_WALLET' }, 400);
 
   const sharedDocId = body.sharedDocId || `${auth.sub}_wallet_${body.walletId}`;
-  await withTenantTx({ userId: auth.sub, serviceBypass: true }, async (client) => {
+  const shareResult = await withTenantTx({ userId: auth.sub }, async (client) => {
+    const ownedWallet = await client.query(
+      'SELECT id FROM public.wallets WHERE owner_id = $1 AND id = $2',
+      [auth.sub, body.walletId],
+    );
+    if (!ownedWallet.rows[0]) return { forbidden: 'WALLET_NOT_OWNED' as const };
+
+    const existing = await client.query<{ owner_id: string }>(
+      'SELECT owner_id FROM public.shared_workspaces WHERE id = $1',
+      [sharedDocId],
+    );
+    if (existing.rows[0] && existing.rows[0].owner_id !== auth.sub) {
+      return { forbidden: 'SHARED_WALLET_NOT_OWNED' as const };
+    }
+
     const dek = await getOrCreateOwnerDek(client, auth.sub);
     const ownerEmailEnc = encryptSensitiveText(dek, body.ownerEmail || auth.email || '', true);
 
@@ -196,7 +210,7 @@ domainRoutes.post('/shared-wallets/share', async (c) => {
       [auth.sub, body.walletId, sharedDocId],
     );
 
-    await client.query(
+    const upserted = await client.query(
       `INSERT INTO public.shared_workspaces (
          id, wallet_id, owner_id, owner_name, owner_email_enc, owner_email_iv_tag, owner_email_blind_idx,
          name, name_en, currency_code, exchange_rate, color, icon
@@ -209,7 +223,9 @@ domainRoutes.post('/shared-wallets/share', async (c) => {
              exchange_rate = EXCLUDED.exchange_rate,
              status = 'active',
              version = public.shared_workspaces.version + 1,
-             updated_at = now()`,
+             updated_at = now()
+       WHERE public.shared_workspaces.owner_id = $3
+       RETURNING id`,
       [
         sharedDocId,
         body.walletId,
@@ -226,15 +242,19 @@ domainRoutes.post('/shared-wallets/share', async (c) => {
         body.icon || 'Users',
       ],
     );
+    if (!upserted.rows[0]) return { forbidden: 'SHARED_WALLET_NOT_OWNED' as const };
 
-    // Clear removed members & upsert requested members
+    // Clear removed members only inside a workspace owned by the caller.
     const cleanEmails = (body.members || []).map((m) => m.email.trim().toLowerCase()).filter(Boolean);
     const blindList = cleanEmails.map((em) => deriveBlindIndex(em, cfg.blindIndexPepper));
     await client.query(
-      `DELETE FROM public.shared_workspace_members
-        WHERE shared_workspace_id = $1
-          AND member_account_id IS DISTINCT FROM $2
-          AND NOT (member_email_blind_idx = ANY($3::text[]))`,
+      `DELETE FROM public.shared_workspace_members m
+        USING public.shared_workspaces sw
+        WHERE m.shared_workspace_id = sw.id
+          AND sw.id = $1
+          AND sw.owner_id = $2
+          AND m.member_account_id IS DISTINCT FROM $2
+          AND NOT (m.member_email_blind_idx = ANY($3::text[]))`,
       [sharedDocId, auth.sub, blindList],
     );
 
@@ -243,7 +263,10 @@ domainRoutes.post('/shared-wallets/share', async (c) => {
       if (!cleanEmail) continue;
       const blindIdx = deriveBlindIndex(cleanEmail, cfg.blindIndexPepper);
       const emEnc = encryptSensitiveText(dek, cleanEmail, true);
-      const acctMatch = await client.query<{ id: string }>('SELECT id FROM public.accounts WHERE email_blind_idx = $1', [blindIdx]);
+      const acctMatch = await client.query<{ id: string | null }>(
+        'SELECT security.account_id_for_email_blind($1) AS id',
+        [blindIdx],
+      );
       const memberUid = acctMatch.rows[0]?.id || null;
       await client.query(
         `INSERT INTO public.shared_workspace_members (
@@ -267,8 +290,10 @@ domainRoutes.post('/shared-wallets/share', async (c) => {
         ],
       );
     }
+    return { ok: true as const };
   });
 
+  if ('forbidden' in shareResult) return c.json({ error: shareResult.forbidden }, 403);
   return c.json({ ok: true, sharedDocId });
 });
 
@@ -301,49 +326,39 @@ domainRoutes.post('/shared-wallets/:sharedDocId/transfer-ownership', async (c) =
   const cfg = getConfig();
   const targetBlind = deriveBlindIndex(targetEmail, cfg.blindIndexPepper);
 
-  const outcome = await withTenantTx({ userId: auth.sub, serviceBypass: true, isolationLevel: 'SERIALIZABLE' }, async (client) => {
+  const outcome = await withTenantTx({ userId: auth.sub, isolationLevel: 'SERIALIZABLE' }, async (client) => {
     const swRes = await client.query('SELECT * FROM public.shared_workspaces WHERE id = $1 AND owner_id = $2 FOR UPDATE', [sharedDocId, auth.sub]);
     const sw = swRes.rows[0];
     if (!sw) return { ok: false as const, code: 'SHARED_WALLET_NOT_OWNED' };
 
-    const targetAccRes = await client.query('SELECT id, account_uuid FROM public.accounts WHERE email_blind_idx = $1', [targetBlind]);
-    const targetAcc = targetAccRes.rows[0];
-    if (!targetAcc || targetAcc.id === auth.sub) return { ok: false as const, code: 'TARGET_USER_INVALID' };
+    const targetAccRes = await client.query<{ id: string | null }>(
+      'SELECT security.account_id_for_email_blind($1) AS id',
+      [targetBlind],
+    );
+    const targetId = targetAccRes.rows[0]?.id || null;
+    if (!targetId || targetId === auth.sub) return { ok: false as const, code: 'TARGET_USER_INVALID' };
 
-    const newDek = await getOrCreateOwnerDek(client, targetAcc.id);
+    const newDek = await getOrCreateOwnerDek(client, targetId);
     const oldOwnerEmailEnc = encryptSensitiveText(newDek, auth.email || '', true);
+    const formerBlind = auth.email ? deriveBlindIndex(auth.email, cfg.blindIndexPepper) : null;
 
-    // Move wallet ownership & workspace ownership atomically
-    await client.query('UPDATE public.shared_workspaces SET owner_id = $2, updated_at = now() WHERE id = $1', [sharedDocId, targetAcc.id]);
-    await client.query(
-      `UPDATE public.wallets SET owner_id = $2, updated_at = now() WHERE owner_id = $1 AND id = $3`,
-      [auth.sub, targetAcc.id, sw.wallet_id],
+    const transferred = await client.query<{ ok: boolean }>(
+      `SELECT security.transfer_shared_wallet_ownership($1, $2, $3, $4, $5) AS ok`,
+      [sharedDocId, targetId, formerBlind, oldOwnerEmailEnc.enc, oldOwnerEmailEnc.ivTag],
     );
-    // Upgrade new owner membership & preserve former owner as editor member
-    await client.query(
-      `UPDATE public.shared_workspace_members SET role = 'owner' WHERE shared_workspace_id = $1 AND member_account_id = $2`,
-      [sharedDocId, targetAcc.id],
-    );
-    if (auth.email) {
-      await client.query(
-        `INSERT INTO public.shared_workspace_members (shared_workspace_id, member_account_id, member_email_blind_idx, member_email_enc, member_email_iv_tag, role, permissions, joined_at)
-         VALUES ($1, $2, $3, $4, $5, 'editor', '{"canView":true,"canAddIncome":true,"canEditIncome":true,"canDeleteIncome":true,"canAddExpense":true,"canEditExpense":true,"canDeleteExpense":true}'::jsonb, now())
-         ON CONFLICT (shared_workspace_id, member_email_blind_idx) DO UPDATE SET role = 'editor'`,
-        [sharedDocId, auth.sub, deriveBlindIndex(auth.email, cfg.blindIndexPepper), oldOwnerEmailEnc.enc, oldOwnerEmailEnc.ivTag],
-      );
-    }
+    if (!transferred.rows[0]?.ok) return { ok: false as const, code: 'SHARED_WALLET_NOT_OWNED' };
 
     await appendAuditLog(client, {
       actorId: auth.sub,
       actorEmail: auth.email,
       action: 'shared_ownership_transfer',
-      targetId: `${sharedDocId}->${targetAcc.id}`,
+      targetId: `${sharedDocId}->${targetId}`,
       result: 'success',
       detailSummary: `stepup=${stepUp.method}`,
       ip: extractClientIp(c),
     });
 
-    return { ok: true as const, newOwnerUid: targetAcc.id };
+    return { ok: true as const, newOwnerUid: targetId };
   });
 
   if (!outcome.ok) return c.json(outcome, 400);

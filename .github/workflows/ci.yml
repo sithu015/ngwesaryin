@@ -35,6 +35,97 @@ jobs:
       - name: Verify Cloudflare Pages _headers artifact
         run: test -s dist/_headers
 
+  server-postgres:
+    name: Server tests against Postgres
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ngwe_test
+          POSTGRES_PASSWORD: ngwe_test
+          POSTGRES_DB: ngwe_authz
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ngwe_test -d ngwe_authz"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://ngwe_test:ngwe_test@127.0.0.1:5432/ngwe_authz
+      REDIS_URL: redis://127.0.0.1:6379
+      PGPASSWORD: ngwe_test
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: server/package-lock.json
+
+      - name: Create PostgREST roles used by the schema
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client
+          PGPASSWORD=ngwe_test psql -h 127.0.0.1 -U ngwe_test -d ngwe_authz -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$
+          BEGIN
+            IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+              CREATE ROLE anon NOLOGIN;
+            END IF;
+            IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+              CREATE ROLE authenticated NOLOGIN;
+            END IF;
+            IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'ngwe_api') THEN
+              CREATE ROLE ngwe_api LOGIN PASSWORD 'ngwe_api' NOSUPERUSER NOCREATEDB NOCREATEROLE;
+            END IF;
+            IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'ngwe_norole') THEN
+              CREATE ROLE ngwe_norole LOGIN PASSWORD 'ngwe_norole' NOSUPERUSER NOCREATEDB NOCREATEROLE;
+            END IF;
+          END
+          $$;
+          GRANT CONNECT ON DATABASE ngwe_authz TO ngwe_api, ngwe_norole;
+          SQL
+
+      - name: Apply SQL migrations 001-005 and 014
+        run: |
+          for file in \
+            server/sql/001_ngwesaryin_enterprise_schema.sql \
+            server/sql/002_supabase_identity_provider.sql \
+            server/sql/003_v772_parity.sql \
+            server/sql/004_debt_fields_parity.sql \
+            server/sql/005_least_privilege_rls.sql \
+            server/sql/014_ensure_partition_coverage.sql
+          do
+            PGPASSWORD=ngwe_test psql -h 127.0.0.1 -U ngwe_test -d ngwe_authz -v ON_ERROR_STOP=1 -f "$file"
+          done
+          PGPASSWORD=ngwe_test psql -h 127.0.0.1 -U ngwe_test -d ngwe_authz -v ON_ERROR_STOP=1 <<'SQL'
+          GRANT CONNECT ON DATABASE ngwe_authz TO ngwe_api, ngwe_norole;
+          GRANT USAGE ON SCHEMA public, security TO ngwe_api, ngwe_norole;
+          GRANT ngwesaryin_app TO ngwe_api;
+          SQL
+
+      - name: Install server dependencies
+        working-directory: server
+        run: npm ci
+
+      - name: Run server tests
+        working-directory: server
+        run: npm test
+
   firestore-rules-emulator:
     name: Firestore Rules Emulator Suite
     runs-on: ubuntu-latest

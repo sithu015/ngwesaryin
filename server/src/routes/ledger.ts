@@ -411,7 +411,7 @@ async function resolveWalletScopeAndPermission(
        JOIN public.shared_workspace_members swm ON swm.shared_workspace_id = sw.id
       WHERE swm.member_account_id = $1
         AND sw.status = 'active'
-        AND (sw.wallet_id = $2 OR sw.id = $2 OR sw.owner_id || '_wallet_' || sw.wallet_id = $2 OR $2 LIKE '%' || sw.wallet_id)
+        AND (sw.wallet_id = $2 OR sw.id = $2 OR sw.owner_id || '_wallet_' || sw.wallet_id = $2)
       LIMIT 1`,
     [actorId, walletId],
   );
@@ -427,6 +427,63 @@ async function resolveWalletScopeAndPermission(
     return { ok: true, ownerId: actorId, sharedWorkspaceId: null };
   }
   return { ok: false, code: 'WORKSPACE_ACCESS_DENIED' };
+}
+
+type WalletPermission =
+  | 'canView'
+  | 'canAddIncome'
+  | 'canEditIncome'
+  | 'canDeleteIncome'
+  | 'canAddExpense'
+  | 'canEditExpense'
+  | 'canDeleteExpense';
+
+function editPermissionForType(type: unknown): 'canEditIncome' | 'canEditExpense' {
+  return type === 'income' ? 'canEditIncome' : 'canEditExpense';
+}
+
+function addPermissionForType(type: unknown): 'canAddIncome' | 'canAddExpense' {
+  return type === 'income' ? 'canAddIncome' : 'canAddExpense';
+}
+
+function deletePermissionForType(type: unknown): 'canDeleteIncome' | 'canDeleteExpense' {
+  return type === 'income' ? 'canDeleteIncome' : 'canDeleteExpense';
+}
+
+/** True when the actor owns the workspace or is an active member of one of its shared wallets. */
+async function actorMayAccessWorkspace(
+  client: PoolClient,
+  actorId: string,
+  workspaceOwnerId: string,
+): Promise<boolean> {
+  if (workspaceOwnerId === actorId) return true;
+  const member = await client.query(
+    `SELECT 1
+       FROM public.shared_workspaces sw
+       JOIN public.shared_workspace_members swm ON swm.shared_workspace_id = sw.id
+      WHERE sw.owner_id = $1
+        AND swm.member_account_id = $2
+        AND sw.status = 'active'
+      LIMIT 1`,
+    [workspaceOwnerId, actorId],
+  );
+  return member.rows.length > 0;
+}
+
+async function resolveAnyWalletPermission(
+  client: PoolClient,
+  actorId: string,
+  workspaceOwnerId: string,
+  walletId: string,
+  permissions: WalletPermission[],
+): Promise<{ ok: true; ownerId: string; sharedWorkspaceId: string | null } | { ok: false; code: string }> {
+  let last: { ok: false; code: string } = { ok: false, code: 'WORKSPACE_ACCESS_DENIED' };
+  for (const permission of permissions) {
+    const scope = await resolveWalletScopeAndPermission(client, actorId, workspaceOwnerId, walletId, permission);
+    if (scope.ok) return scope;
+    last = scope;
+  }
+  return last;
 }
 
 function hydrateJournalRow(r: Record<string, any>, dek: Buffer) {
@@ -471,9 +528,7 @@ function hydrateJournalRow(r: Record<string, any>, dek: Buffer) {
 // Hydrate complete workspace/account snapshot
 ledgerRoutes.get('/state', requireAuth, async (c) => {
   const auth = c.get('auth')!;
-  const targetWsOwner = (c.req.query('workspaceId') || '').trim() || auth.sub;
-
-  const snapshot = await withTenantTx({ userId: auth.sub, isAdmin: auth.isAdmin, serviceBypass: targetWsOwner !== auth.sub }, async (client) => {
+  const snapshot = await withTenantTx({ userId: auth.sub, isAdmin: auth.isAdmin }, async (client) => {
     const ownDek = await getOrCreateOwnerDek(client, auth.sub);
     const dekCacheLocal = new Map<string, Buffer>([[auth.sub, ownDek]]);
     const getDek = async (oid: string) => {
@@ -903,7 +958,7 @@ ledgerRoutes.post('/transactions', requireAuth, async (c) => {
   const txId = String(body.id || `tx_${Date.now()}_${randomUUID().slice(0, 8)}`);
 
   try {
-    const res = await withTenantTx({ userId: auth.sub, isAdmin: auth.isAdmin, isolationLevel: 'SERIALIZABLE', serviceBypass: Boolean(body.workspaceOwnerId && body.workspaceOwnerId !== auth.sub) }, async (client) => {
+    const res = await withTenantTx({ userId: auth.sub, isAdmin: auth.isAdmin, isolationLevel: 'SERIALIZABLE' }, async (client) => {
       const perm = body.type === 'income' ? 'canAddIncome' : 'canAddExpense';
       const scope = await resolveWalletScopeAndPermission(client, auth.sub, body.workspaceOwnerId, body.walletId, perm);
       if (!scope.ok) return { forbidden: scope.code };
@@ -911,7 +966,7 @@ ledgerRoutes.post('/transactions', requireAuth, async (c) => {
       const reqHash = sha256Hex(JSON.stringify(body));
       const existingIdem = await client.query<{ response_body: any; response_status: number }>(
         'SELECT response_body, response_status FROM public.idempotency_keys WHERE owner_id = $1 AND idempotency_key = $2',
-        [scope.ownerId, idemKeyHeader],
+        [auth.sub, idemKeyHeader],
       );
       if (existingIdem.rows[0]?.response_body) {
         return { replayed: true, payload: existingIdem.rows[0].response_body };
@@ -961,7 +1016,7 @@ ledgerRoutes.post('/transactions', requireAuth, async (c) => {
         `INSERT INTO public.idempotency_keys (owner_id, idempotency_key, endpoint, request_hash, response_status, response_body)
          VALUES ($1, $2, 'POST /ledger/transactions', $3, 201, $4)
          ON CONFLICT (owner_id, idempotency_key) DO NOTHING`,
-        [scope.ownerId, idemKeyHeader, reqHash, JSON.stringify(responsePayload)],
+        [auth.sub, idemKeyHeader, reqHash, JSON.stringify(responsePayload)],
       );
       return { payload: responsePayload };
     });
@@ -1038,20 +1093,49 @@ ledgerRoutes.put('/transactions/:id', requireAuth, async (c) => {
   const body = (await c.req.json().catch(() => null)) as Record<string, any> | null;
   if (!body) return c.json({ error: 'INVALID_BODY' }, 400);
 
-  const out = await withTenantTx({ userId: auth.sub, isAdmin: auth.isAdmin, isolationLevel: 'SERIALIZABLE', serviceBypass: Boolean(body.workspaceOwnerId && body.workspaceOwnerId !== auth.sub) }, async (client) => {
+  const out = await withTenantTx({ userId: auth.sub, isAdmin: auth.isAdmin, isolationLevel: 'SERIALIZABLE' }, async (client) => {
     const ownerId = body.workspaceOwnerId || auth.sub;
+    const requestedWalletId = typeof body.walletId === 'string' ? body.walletId.trim() : '';
+
+    // Cross-account callers must prove wallet permission before any journal row is read or decrypted.
+    if (ownerId !== auth.sub) {
+      if (!requestedWalletId) return { forbidden: 'WORKSPACE_ACCESS_DENIED' };
+      const gatePerms: WalletPermission[] =
+        body.type === 'income' || body.type === 'expense'
+          ? [editPermissionForType(body.type)]
+          : ['canEditIncome', 'canEditExpense'];
+      const gate = await resolveAnyWalletPermission(client, auth.sub, ownerId, requestedWalletId, gatePerms);
+      if (!gate.ok) return { forbidden: gate.code };
+    }
+
     const orig = await resolveLatestActiveEntryId(client, ownerId, targetId);
     if (!orig) return { notFound: true as const };
 
     const activeId = String(orig.id);
+    const perm = editPermissionForType(body.type || orig.legacy_type);
+    const scope = await resolveWalletScopeAndPermission(
+      client,
+      auth.sub,
+      ownerId,
+      requestedWalletId || orig.shared_workspace_id || orig.wallet_id,
+      perm,
+    );
+    if (!scope.ok) return { forbidden: scope.code };
+
+    // A caller who can edit one shared wallet must not receive another wallet's decrypted row.
+    const rowScope = await resolveWalletScopeAndPermission(
+      client,
+      auth.sub,
+      ownerId,
+      orig.shared_workspace_id || orig.wallet_id,
+      perm,
+    );
+    if (!rowScope.ok) return { forbidden: rowScope.code };
+
     if (body.expectedVersion != null && Number(orig.version) !== Number(body.expectedVersion)) {
       const dek = await getOrCreateOwnerDek(client, ownerId);
       return { conflict: true as const, current: hydrateJournalRow(orig, dek) };
     }
-
-    const perm = (body.type || orig.legacy_type) === 'income' ? 'canEditIncome' : 'canEditExpense';
-    const scope = await resolveWalletScopeAndPermission(client, auth.sub, ownerId, body.walletId || orig.wallet_id, perm);
-    if (!scope.ok) return { forbidden: scope.code };
 
     const nextId = body.newId && body.newId !== activeId
       ? String(body.newId)
@@ -1117,12 +1201,34 @@ ledgerRoutes.post('/transactions/upsert', requireAuth, async (c) => {
   const candidateId = String(body.id || `tx_${Date.now()}_${randomUUID().slice(0, 8)}`);
   const workspaceOwnerId = (body.workspaceOwnerId || '').trim() || auth.sub;
 
-  const res = await withTenantTx({ userId: auth.sub, isAdmin: auth.isAdmin, isolationLevel: 'SERIALIZABLE', serviceBypass: workspaceOwnerId !== auth.sub }, async (client) => {
+  const res = await withTenantTx({ userId: auth.sub, isAdmin: auth.isAdmin, isolationLevel: 'SERIALIZABLE' }, async (client) => {
+    if (workspaceOwnerId !== auth.sub) {
+      const gate = await resolveAnyWalletPermission(client, auth.sub, workspaceOwnerId, String(body.walletId), [
+        addPermissionForType(body.type),
+        editPermissionForType(body.type),
+      ]);
+      if (!gate.ok) return { forbidden: gate.code };
+    }
+
     const existing = await resolveLatestActiveEntryId(client, workspaceOwnerId, candidateId);
     if (existing) {
-      const perm = (body.type || existing.legacy_type) === 'income' ? 'canEditIncome' : 'canEditExpense';
-      const scope = await resolveWalletScopeAndPermission(client, auth.sub, workspaceOwnerId, body.walletId || existing.wallet_id, perm);
+      const perm = editPermissionForType(body.type || existing.legacy_type);
+      const scope = await resolveWalletScopeAndPermission(
+        client,
+        auth.sub,
+        workspaceOwnerId,
+        body.walletId || existing.shared_workspace_id || existing.wallet_id,
+        perm,
+      );
       if (!scope.ok) return { forbidden: scope.code };
+      const rowScope = await resolveWalletScopeAndPermission(
+        client,
+        auth.sub,
+        workspaceOwnerId,
+        existing.shared_workspace_id || existing.wallet_id,
+        perm,
+      );
+      if (!rowScope.ok) return { forbidden: rowScope.code };
 
       const activeId = String(existing.id);
       const nextId = `${candidateId.replace(/_v\d+$/, '')}_v${Number(existing.version || 1) + 1}`;
@@ -1220,12 +1326,17 @@ ledgerRoutes.delete('/transactions/:id', requireAuth, async (c) => {
   const targetId = c.req.param('id') || '';
   const workspaceOwnerId = (c.req.query('workspaceId') || '').trim() || auth.sub;
 
-  const out = await withTenantTx({ userId: auth.sub, isAdmin: auth.isAdmin, isolationLevel: 'SERIALIZABLE', serviceBypass: workspaceOwnerId !== auth.sub }, async (client) => {
+  const out = await withTenantTx({ userId: auth.sub, isAdmin: auth.isAdmin, isolationLevel: 'SERIALIZABLE' }, async (client) => {
+    // Membership is checked before the other owner's journal row is read.
+    if (!(await actorMayAccessWorkspace(client, auth.sub, workspaceOwnerId))) {
+      return { forbidden: 'WORKSPACE_ACCESS_DENIED' };
+    }
+
     const orig = await resolveLatestActiveEntryId(client, workspaceOwnerId, targetId);
     if (!orig) return { notFound: true as const };
 
     const activeId = String(orig.id);
-    const perm = orig.legacy_type === 'income' ? 'canDeleteIncome' : 'canDeleteExpense';
+    const perm = deletePermissionForType(orig.legacy_type);
     const scope = await resolveWalletScopeAndPermission(client, auth.sub, workspaceOwnerId, orig.shared_workspace_id || orig.wallet_id, perm);
     if (!scope.ok) return { forbidden: scope.code };
 

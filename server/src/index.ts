@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { serve } from '@hono/node-server';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
@@ -11,6 +12,18 @@ import { adminRoutes, publicRoutes, pushRoutes } from './routes/publicAndAdmin.j
 
 const cfg = getConfig();
 const app = new Hono();
+
+export function secretsMatch(provided: string, expected: string): boolean {
+  if (!expected) return false;
+  const left = createHash('sha256').update(provided).digest();
+  const right = createHash('sha256').update(expected).digest();
+  return timingSafeEqual(left, right);
+}
+
+function exposeInternalError(err: { message?: string } | null | undefined): string | undefined {
+  if (cfg.nodeEnv === 'production') return undefined;
+  return err?.message;
+}
 
 const defaultCorsOrigin = Array.from(cfg.allowedOrigins)[0] || 'https://www.ngwesaryin.cc.cd';
 
@@ -41,7 +54,8 @@ app.get('/health', async (c) => {
       timestamp: new Date().toISOString(),
     });
   } catch (err: any) {
-    return c.json({ ok: false, error: err?.message || 'HEALTH_ERROR' }, 503);
+    const message = exposeInternalError(err);
+    return c.json(message ? { ok: false, error: message } : { ok: false, error: 'HEALTH_ERROR' }, 503);
   }
 });
 
@@ -56,7 +70,7 @@ app.get('/crypto/public-key', (c) => {
 // Internal cron endpoint for daily Merkle anchoring (called by pg_cron / local host cron)
 app.post('/internal/merkle-anchor-all', async (c) => {
   const sec = c.req.header('x-internal-secret') || '';
-  if (!cfg.internalProxySecret || sec !== cfg.internalProxySecret) {
+  if (!secretsMatch(sec, cfg.internalProxySecret)) {
     return c.json({ error: 'FORBIDDEN' }, 403);
   }
   const accounts = await withTenantTx({ serviceBypass: true }, async (client) => {
@@ -92,9 +106,14 @@ app.route('/api/v2', v2);
 app.notFound((c) => c.json({ error: 'NOT_FOUND', path: c.req.path }, 404));
 app.onError((err, c) => {
   console.error('[ngwesaryin-api] unhandled error:', err);
-  return c.json({ error: 'INTERNAL_SERVER_ERROR', message: err?.message }, 500);
+  const message = exposeInternalError(err);
+  return c.json(message ? { error: 'INTERNAL_SERVER_ERROR', message } : { error: 'INTERNAL_SERVER_ERROR' }, 500);
 });
 
-serve({ fetch: app.fetch, port: cfg.port, hostname: '0.0.0.0' }, () => {
-  console.log(`[ngwesaryin-api] listening on 0.0.0.0:${cfg.port}`);
-});
+export { app };
+
+if (!process.env.VITEST) {
+  serve({ fetch: app.fetch, port: cfg.port, hostname: '0.0.0.0' }, () => {
+    console.log(`[ngwesaryin-api] listening on 0.0.0.0:${cfg.port}`);
+  });
+}

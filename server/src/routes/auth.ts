@@ -39,6 +39,11 @@ import {
 export const authRoutes = new Hono<{ Variables: Partial<AuthVariables> }>();
 
 const REFRESH_TTL_SECONDS = 30 * 24 * 60 * 60; // 30 days rotating
+export const MIN_PASSWORD_LENGTH = 8;
+
+function honoredAdmin(row: { is_admin?: boolean | null; email_verified?: boolean | null } | null | undefined): boolean {
+  return Boolean(row?.is_admin) && Boolean(row?.email_verified);
+}
 
 export async function issueSessionTokens(
   c: Context,
@@ -179,7 +184,7 @@ async function seedDefaultWalletIfEmpty(client: any, accountId: string) {
 
 const registerSchema = z.object({
   email: z.string().email().max(254),
-  password: z.string().min(6).max(128),
+  password: z.string().min(MIN_PASSWORD_LENGTH).max(128),
   displayName: z.string().max(120).optional(),
   preferredLang: z.enum(['my', 'en', 'th', 'zh']).optional(),
 });
@@ -211,7 +216,7 @@ authRoutes.post('/register', async (c) => {
            id, email_blind_idx, password_hash, email_verified, preferred_lang, is_admin, plan
          ) VALUES ($1, $2, $3, false, $4, $5, $6)
          RETURNING *`,
-        [accountId, emailBlind, passwordHash, parsed.data.preferredLang || 'my', isMaster, isMaster ? 'premium' : 'free'],
+        [accountId, emailBlind, passwordHash, parsed.data.preferredLang || 'my', false, isMaster ? 'premium' : 'free'],
       );
       const dek = await getOrCreateOwnerDek(client, accountId);
       const emailEnc = encryptSensitiveText(dek, cleanEmail, true);
@@ -252,7 +257,7 @@ authRoutes.post('/register', async (c) => {
         uuid: row.account_uuid,
         email: cleanEmail,
         plan: row.plan,
-        isAdmin: Boolean(row.is_admin),
+        isAdmin: honoredAdmin(row),
       },
       undefined,
       c.req.header('user-agent'),
@@ -262,7 +267,7 @@ authRoutes.post('/register', async (c) => {
       {
         accessToken: session.accessToken,
         expiresInSeconds: session.expiresInSeconds,
-        user: buildAccountResponse(row, created.dek, Boolean(row.is_admin), ['password'], []),
+        user: buildAccountResponse(row, created.dek, honoredAdmin(row), ['password'], []),
       },
       201,
     );
@@ -353,7 +358,7 @@ authRoutes.post('/login', async (c) => {
       uuid: result.row.account_uuid,
       email: cleanEmail,
       plan: result.row.plan,
-      isAdmin: Boolean(result.row.is_admin),
+      isAdmin: honoredAdmin(result.row),
     },
     undefined,
     c.req.header('user-agent'),
@@ -365,7 +370,7 @@ authRoutes.post('/login', async (c) => {
     user: buildAccountResponse(
       result.row,
       result.dek,
-      Boolean(result.row.is_admin),
+      honoredAdmin(result.row),
       result.providers,
       result.invitedWorkspaces,
     ),
@@ -414,7 +419,7 @@ async function exchangeVerifiedExternalIdentity(
         `INSERT INTO public.accounts (
            id, email_blind_idx, email_verified, preferred_lang, is_admin, plan
          ) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
-        [identity.uid, emailBlind, identity.emailVerified, identity.preferredLang, isMaster, isMaster ? 'premium' : 'free'],
+        [identity.uid, emailBlind, identity.emailVerified, identity.preferredLang, isMaster && identity.emailVerified, isMaster ? 'premium' : 'free'],
       );
       row = ins.rows[0];
     }
@@ -449,6 +454,18 @@ async function exchangeVerifiedExternalIdentity(
         ],
       );
       row = upd.rows[0];
+    }
+
+    if (identity.emailVerified && !row.email_verified) {
+      const verified = await client.query(
+        'UPDATE public.accounts SET email_verified = true, updated_at = now() WHERE id = $1 RETURNING *',
+        [row.id],
+      );
+      row = verified.rows[0] || row;
+    }
+    if (identity.emailVerified && cleanEmail === cfg.masterAdminEmail && !row.is_admin) {
+      const promoted = await client.query('UPDATE public.accounts SET is_admin = true, updated_at = now() WHERE id = $1 RETURNING *', [row.id]);
+      row = promoted.rows[0] || row;
     }
 
     await client.query(
@@ -497,7 +514,7 @@ async function exchangeVerifiedExternalIdentity(
       uuid: result.row.account_uuid,
       email: cleanEmail,
       plan: result.row.plan,
-      isAdmin: Boolean(result.row.is_admin),
+      isAdmin: honoredAdmin(result.row),
     },
     undefined,
     c.req.header('user-agent'),
@@ -509,7 +526,7 @@ async function exchangeVerifiedExternalIdentity(
     user: buildAccountResponse(
       result.row,
       result.dek,
-      Boolean(result.row.is_admin),
+      honoredAdmin(result.row),
       result.providers,
       result.invitedWorkspaces,
     ),
@@ -620,7 +637,7 @@ authRoutes.post('/refresh', async (c) => {
 
   // Rotate cleanly keeping familyId
   const freshUser = await withTenantTx({ serviceBypass: true }, async (client) => {
-    const res = await client.query('SELECT id, account_uuid, plan, is_admin, status FROM public.accounts WHERE id = $1', [
+    const res = await client.query('SELECT id, account_uuid, plan, is_admin, email_verified, status FROM public.accounts WHERE id = $1', [
       state.accountId,
     ]);
     return res.rows[0];
@@ -638,7 +655,7 @@ authRoutes.post('/refresh', async (c) => {
       uuid: freshUser.account_uuid,
       email: state.email,
       plan: freshUser.plan === 'premium' ? 'premium' : 'free',
-      isAdmin: Boolean(freshUser.is_admin),
+      isAdmin: honoredAdmin(freshUser),
     },
     familyId,
     c.req.header('user-agent'),
@@ -691,7 +708,7 @@ authRoutes.get('/me', requireAuth, async (c) => {
     return buildAccountResponse(
       row,
       dek,
-      Boolean(row.is_admin),
+      honoredAdmin(row),
       ids.rows.map((r) => r.provider),
       ws.rows,
     );
@@ -814,7 +831,7 @@ authRoutes.post('/password/set', requireAuth, async (c) => {
   const auth = c.get('auth')!;
   const body = (await c.req.json().catch(() => null)) as { newPassword?: string; currentPassword?: string } | null;
   const newPw = String(body?.newPassword || '');
-  if (newPw.length < 6 || newPw.length > 128) {
+  if (newPw.length < MIN_PASSWORD_LENGTH || newPw.length > 128) {
     return c.json({ error: 'INVALID_PASSWORD_LENGTH' }, 400);
   }
   const currentHash = await withTenantTx({ userId: auth.sub }, async (client) => {
@@ -986,7 +1003,7 @@ authRoutes.post('/account/trial-claim', requireAuth, async (c) => {
       user: buildAccountResponse(
         row,
         dek,
-        Boolean(row.is_admin),
+        honoredAdmin(row),
         ids.rows.map((r) => r.provider),
         ws.rows,
       ),

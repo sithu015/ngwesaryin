@@ -16,9 +16,9 @@ import {
 const SRC = (rel: string) => readFileSync(new URL(rel, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 
 describe('validateEmailAuthInput (v7.6.44)', () => {
-  it('a well-formed email + 6-char password passes in both modes', () => {
-    expect(validateEmailAuthInput('aung@gmail.com', 'secret', true)).toBeNull();
-    expect(validateEmailAuthInput('aung@gmail.com', 'secret', false)).toBeNull();
+  it('a well-formed email + 8-char password passes in both modes', () => {
+    expect(validateEmailAuthInput('aung@gmail.com', 'secret12', true)).toBeNull();
+    expect(validateEmailAuthInput('aung@gmail.com', 'secret12', false)).toBeNull();
   });
 
   it('a malformed email returns the invalid-email code in both modes', () => {
@@ -37,14 +37,18 @@ describe('validateEmailAuthInput (v7.6.44)', () => {
     expect(validateEmailAuthInput('aung@gmail.com', 'abcde', false)).toBeNull();
   });
 
-  it('a 6-char password passes in sign-up mode', () => {
-    expect(validateEmailAuthInput('aung@gmail.com', 'abcdef', true)).toBeNull();
+  it('a 7-char password returns the weak-password code in SIGN-UP mode', () => {
+    expect(validateEmailAuthInput('aung@gmail.com', 'abcdefg', true)).toBe('auth/weak-password');
+  });
+
+  it('an 8-char password passes in sign-up mode', () => {
+    expect(validateEmailAuthInput('aung@gmail.com', 'abcdefgh', true)).toBeNull();
   });
 
   it('empty values return null — the caller shows its own fill-in message', () => {
     expect(validateEmailAuthInput('', '', true)).toBeNull();
     expect(validateEmailAuthInput('aung@gmail.com', '', true)).toBeNull();
-    expect(validateEmailAuthInput('', 'abcdef', true)).toBeNull();
+    expect(validateEmailAuthInput('', 'abcdefgh', true)).toBeNull();
   });
 
   it('the returned codes map to Burmese mapper texts with a next action', () => {
@@ -52,7 +56,7 @@ describe('validateEmailAuthInput (v7.6.44)', () => {
     expect(invalid.title).toContain('Email');
     expect(invalid.message).toContain('yourname@gmail.com');
     const weak = getAuthErrorDetails({ code: 'auth/weak-password' }, 'my');
-    expect(weak.message).toContain('၆ လုံး');
+    expect(weak.message).toContain('၈ လုံး');
   });
 });
 
@@ -70,7 +74,7 @@ describe('LoginScreen email-form wiring (v7.6.44)', () => {
 
   it('required/type/minLength attributes stay for a11y', () => {
     expect(LOGIN).toContain('type="email"');
-    expect(LOGIN).toContain('minLength={6}');
+    expect(LOGIN).toContain('minLength={8}');
   });
 
   it('every field clears the shown error on change (no stale error)', () => {

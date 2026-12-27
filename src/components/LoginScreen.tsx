@@ -567,14 +567,14 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 <input
                   type={showPassword ? 'text' : 'password'}
                   required
-                  minLength={6}
+                  minLength={8}
                   autoComplete={isSignUp ? 'new-password' : 'current-password webauthn'}
                   value={password}
                   onChange={(e) => {
                     setPassword(e.target.value);
                       setErrorMsg(null);
                   }}
-                  placeholder={lang === 'my' ? 'အနည်းဆုံး ၆ လုံး' : 'At least 6 characters'}
+                  placeholder={lang === 'my' ? 'အနည်းဆုံး ၈ လုံး' : 'At least 8 characters'}
                   className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-violet-500 focus:outline-none"
                 />
                 <button

@@ -16,6 +16,10 @@ export function getInMemoryAccessToken(): string | null {
   return memoryAccessToken;
 }
 
+export function isAccessTokenRefreshInFlight(): boolean {
+  return inFlightRefresh !== null;
+}
+
 export function setInMemoryAccessToken(token: string | null): void {
   memoryAccessToken = token ? token.trim() : null;
 }

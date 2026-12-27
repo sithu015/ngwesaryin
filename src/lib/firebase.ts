@@ -15,7 +15,7 @@ import {
 import firebaseConfig from '@/firebase-applet-config.json';
 import { generateEntityId } from '../utils/identity';
 import { isPostgresEngine } from './dbEngine';
-import { getInMemoryAccessToken } from './postgresApiClient';
+import { getInMemoryAccessToken, isAccessTokenRefreshInFlight } from './postgresApiClient';
 
 export const FIRST_PARTY_AUTH_HOSTS = new Set([
   'www.ngwesaryin.cc.cd',
@@ -460,21 +460,43 @@ export function handleFirestoreError(
 
 import { recordFirestoreOp } from './quotaTracker';
 
+async function enqueueFailedPostgresUpsert(path: string | null, data: any): Promise<void> {
+  const parts = path ? path.split('/') : [];
+  const targetUid = parts.length === 4 && parts[0] === 'users' ? parts[1] : undefined;
+  const entityType = parts.length === 4 && parts[0] === 'users' ? parts[2] : undefined;
+  const entityId = parts.length === 4 && parts[0] === 'users' ? parts[3] : undefined;
+  if (!entityType || !entityId || !targetUid) return;
+  try {
+    const { syncQueue } = await import('./syncQueue');
+    syncQueue.enqueue(entityType as any, entityId, 'upsert', targetUid, data);
+  } catch {
+    // The write already failed; a queue load failure must not fall through to Firestore.
+  }
+}
+
 export async function safeSetDoc(
   docRef: any,
   data: any,
   options?: any
 ): Promise<boolean> {
-  if (docRef?.path && isPostgresEngine() && getInMemoryAccessToken()) {
-    try {
-      const { canRouteDocToPostgres, routeSetDocToPostgres } = await import('./postgresDocRouter');
-      if (canRouteDocToPostgres()) {
-        const routed = await routeSetDocToPostgres(docRef.path, data || {});
-        if (routed) return true;
+  // Postgres sessions must never write through Firestore. A missing
+  // access token, an in-flight refresh, or an unroutable path fails
+  // the write and leaves a retry on the offline queue.
+  if (docRef?.path && isPostgresEngine()) {
+    let routed = false;
+    if (getInMemoryAccessToken() && !isAccessTokenRefreshInFlight()) {
+      try {
+        const { canRouteDocToPostgres, routeSetDocToPostgres } = await import('./postgresDocRouter');
+        if (canRouteDocToPostgres()) {
+          routed = await routeSetDocToPostgres(docRef.path, data || {});
+        }
+      } catch {
+        routed = false;
       }
-    } catch {
-      // fall through
     }
+    if (routed) return true;
+    await enqueueFailedPostgresUpsert(docRef.path, data);
+    return false;
   }
   const path = docRef?.path || null;
   const parts = path ? path.split('/') : [];
@@ -566,17 +588,6 @@ export async function safeSetDoc(
 }
 
 export async function safeDeleteDoc(docRef: any): Promise<boolean> {
-  if (docRef?.path && isPostgresEngine() && getInMemoryAccessToken()) {
-    try {
-      const { canRouteDocToPostgres, routeDeleteDocToPostgres } = await import('./postgresDocRouter');
-      if (canRouteDocToPostgres()) {
-        const routed = await routeDeleteDocToPostgres(docRef.path);
-        if (routed) return true;
-      }
-    } catch {
-      // fall through
-    }
-  }
   const path = docRef?.path || null;
   const parts = path ? path.split('/') : [];
   const targetUid = parts.length === 4 && parts[0] === 'users' ? parts[1] : undefined;
@@ -649,6 +660,18 @@ export async function safeDeleteDoc(docRef: any): Promise<boolean> {
 
   const intentRecorded = await recordDeleteIntent();
 
+  if (path && isPostgresEngine()) {
+    if (!getInMemoryAccessToken() || isAccessTokenRefreshInFlight()) return false;
+    try {
+      const { canRouteDocToPostgres, routeDeleteDocToPostgres } = await import('./postgresDocRouter');
+      if (!canRouteDocToPostgres()) return false;
+      const routed = await routeDeleteDocToPostgres(path);
+      return routed;
+    } catch {
+      return false;
+    }
+  }
+
   try {
     // [v7.6.52] ONE transport (see safeSetDoc): REST-first for
     // transaction deletes (immune to the iOS WebKit deleteDoc hang),
@@ -696,7 +719,11 @@ export async function safeDeleteDoc(docRef: any): Promise<boolean> {
 
 
 export async function safeUpdateDoc(docRef: any, data: any): Promise<boolean> {
-  if (docRef?.path && isPostgresEngine() && getInMemoryAccessToken()) {
+  if (docRef?.path && isPostgresEngine()) {
+    if (!getInMemoryAccessToken() || isAccessTokenRefreshInFlight()) {
+      await enqueueFailedPostgresUpsert(docRef.path, data);
+      return false;
+    }
     try {
       const { canRouteDocToPostgres, routeSetDocToPostgres } = await import('./postgresDocRouter');
       if (canRouteDocToPostgres()) {
@@ -704,8 +731,10 @@ export async function safeUpdateDoc(docRef: any, data: any): Promise<boolean> {
         if (routed) return true;
       }
     } catch {
-      // fall through
+      // Postgres mode never falls through to Firestore.
     }
+    await enqueueFailedPostgresUpsert(docRef.path, data);
+    return false;
   }
   // Guard against quota exhaustion in safeUpdateDoc
   if (isQuotaExhausted()) {

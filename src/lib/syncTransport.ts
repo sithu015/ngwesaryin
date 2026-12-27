@@ -54,7 +54,7 @@ import {
 import type { SyncQueueItem } from './syncQueue';
 import { isUserDocEntityType } from '../utils/userDocSync';
 import { isPostgresEngine } from './dbEngine';
-import { getInMemoryAccessToken } from './postgresApiClient';
+import { getInMemoryAccessToken, isAccessTokenRefreshInFlight } from './postgresApiClient';
 
 export type SyncExecuteOutcome = 'confirmed' | 'local' | 'failed';
 
@@ -153,25 +153,31 @@ export async function executeSyncTask(
     return { outcome: 'failed', error: `${task.entityType} tasks cannot delete the user document` };
   }
 
-  // Dual-engine PostgreSQL routing for signed-in PG sessions
-  if (isPostgresEngine() && getInMemoryAccessToken()) {
+  // PostgreSQL sessions never fall through to Firestore. A missing
+  // token, an in-flight refresh, or an unroutable path stays queued.
+  if (isPostgresEngine()) {
+    if (!getInMemoryAccessToken() || isAccessTokenRefreshInFlight()) {
+      return { outcome: 'failed', error: 'POSTGRES_SESSION_UNAVAILABLE' };
+    }
     try {
       const { canRouteDocToPostgres, routeDeleteDocToPostgres, routeSetDocToPostgres } = await import('./postgresDocRouter');
-      if (canRouteDocToPostgres()) {
-        if (task.operation === 'delete') {
-          const routed = await routeDeleteDocToPostgres(path);
-          if (routed) return { outcome: 'confirmed', viaRest: true };
-        } else {
-          const payload =
-            isUserDocEntityType(task.entityType)
-              ? task.data || {}
-              : task.entityType === 'sharedWallets'
-                ? task.data || { id: task.entityId }
-                : task.data || { id: task.entityId, userId: effectiveUid };
-          const routed = await routeSetDocToPostgres(path, payload);
-          if (routed) return { outcome: 'confirmed', viaRest: true };
-        }
+      if (!canRouteDocToPostgres()) {
+        return { outcome: 'failed', error: 'POSTGRES_ROUTE_UNAVAILABLE' };
       }
+      if (task.operation === 'delete') {
+        const routed = await routeDeleteDocToPostgres(path);
+        if (routed) return { outcome: 'confirmed', viaRest: true };
+      } else {
+        const payload =
+          isUserDocEntityType(task.entityType)
+            ? task.data || {}
+            : task.entityType === 'sharedWallets'
+              ? task.data || { id: task.entityId }
+              : task.data || { id: task.entityId, userId: effectiveUid };
+        const routed = await routeSetDocToPostgres(path, payload);
+        if (routed) return { outcome: 'confirmed', viaRest: true };
+      }
+      return { outcome: 'failed', error: 'POSTGRES_ROUTE_UNAVAILABLE' };
     } catch (pgErr: any) {
       console.warn('[syncTransport] Postgres route failed:', pgErr?.message || pgErr);
       return {

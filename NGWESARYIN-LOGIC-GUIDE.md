@@ -1,6 +1,9 @@
 # NgweSarYin — System Logic & Architecture Guide
-**Version:** v7.5.24 (build 239)
+**Version:** v7.7.5 (build 419)
 **Purpose:** ဒီဖိုင်က App တစ်ခုလုံးရဲ့ အတွင်းပိုင်း Logic တွေ ဘယ်လို အလုပ်လုပ်နေလဲဆိုတာကို ရှင်းပြထားတာပါ။ ကုဒ်တွေ ပြင်တဲ့အခါ ဒီဖိုင်ကို အရင်ဖတ်ပါ။
+
+**Primary engine:** PostgreSQL `/api/v2`။ Production, preview, staging နှင့် local host များသည် `VITE_DB_ENGINE=firestore` မထားပါက PostgreSQL ကို သုံးသည် (`src/lib/dbEngine.ts`)။
+**Legacy engine:** Firestore။ `VITE_DB_ENGINE=firestore` မှသာ ရွေးသည်။ Firestore sync queue နှင့် security rules သည် legacy လမ်းကြောင်းအဖြစ် ကျန်ရှိသည်။
 
 ---
 
@@ -15,24 +18,38 @@ App ရဲ့ အခြေခံ အချက်အလက်တွေကို `
 ---
 
 ## 2. Authentication & Cloud Sync (ချိတ်ဆက်မှု အခြေခံ)
+### 2.0 Primary engine — PostgreSQL `/api/v2`
+* Client သည် `functions/api/v2` proxy မှတစ်ဆင့် database API ကို ခေါ်သည်။ Production host များသည် `ngwe-prod-api` သို့၊ ကျန် host များသည် `ngwe-api` သို့ သွားသည်။
+* API သည် `server/` ထဲက Hono app ဖြစ်သည်။ လမ်းကြောင်းများကို `/` နှင့် `/api/v2` နှစ်ခုလုံးတွင် တင်ထားသည်။
+* Register / login သည် Ed25519 access token ပြန်ပေးသည်။ Ledger ဖတ်/ရေးတိုင်း `Authorization: Bearer` လိုသည်။ Token မရှိလျှင် `401 AUTH_REQUIRED` ပြန်သည်။
+* စာရင်းငွေပမာဏကို PostgreSQL `NUMERIC(19,4)` ဖြင့် သိမ်းသည်။ `GET /api/v2/ledger/trial-balance` သည် server က ပုံစံချထားသော စာသား (`0.3000` ကဲ့သို့) ပြန်ပေးသည်။ JavaScript `Number` ဖြင့် ပြန်မပေါင်းရ။
+* တစ်ဦး၏ token ဖြင့် အခြားအကောင့်၏ စာရင်းကို မဖတ်ရ၊ မရေးရ။ `workspaceOwnerId` ဖြင့် အခြားပိုင်ရှင်၏ wallet သို့ ရေးရန် ကြိုးစားလျှင် ခွင့်မရှိပါက ပယ်သည်။
+* Schema ကို `server/sql/001` မှ `004` အထိ အစဉ်လိုက် အသုံးပြုသည်။
+
 ### 2.1 AuthContext (`src/context/AuthContext.tsx`)
-* **User Profile:** Login ဝင်တာနဲ့ User ရဲ့ Plan (Free/Premium) နဲ့ Expiry Date ကို Firestore ကနေ ဆွဲယူတယ်။
-* **Plan Check:** Premium သက်တမ်းကုန်ရင် `free` ပြောင်းတယ်။ (Auto-sync Plan က Boot တိုင်း Firestore နဲ့ LocalStorage ကို နှိုင်းယှဉ်တယ်)။
-* **syncDataToCloud:** Local က Data တွေကို Cloud ပေါ် တင်တယ်။ Redundant write မဖြစ်အောင် Signature နဲ့ စစ်တယ်။
-* **pullDataFromCloud:** Cloud ကနေ Data တွေ ဆွဲယူတယ်။ Shared Wallet တွေကိုပါ ပူးပေါင်းပေးတယ်။
+* PostgreSQL လမ်းကြောင်းတွင် session ကို `/api/v2/auth` က ထိန်းသည်။
+* **Legacy Firestore:** Login ဝင်တာနဲ့ User ရဲ့ Plan (Free/Premium) ကို Firestore ကနေ ဆွဲယူသည့် လမ်းကြောင်းသည် legacy ဖြစ်သည်။
+* **Plan Check:** Premium သက်တမ်းကုန်ရင် `free` ပြောင်းတယ်။
+* **syncDataToCloud / pullDataFromCloud:** Firestore legacy engine တွင်သာ Local နှင့် Firestore ကို ချိတ်သည်။
 
-### 2.2 Real-time Listeners (`src/hooks/useCloudListeners.ts`)
-* Firestore က `onSnapshot` သုံးပြီး Collection ၁၀ ခုကို Real-time နားထောင်တယ်။
+### 2.2 Real-time Listeners (`src/hooks/useCloudListeners.ts`) — legacy Firestore
+* Firestore engine တွင် `onSnapshot` သုံးပြီး Collection များကို Real-time နားထောင်တယ်။
 * `hasPendingWrites` စစ်ပြီး Cloud ရောက်ပြီးသား Data တွေကိုပဲ ယူတယ်။
+* PostgreSQL primary engine တွင် ဤ listener များသည် အဓိက စာရင်းအရင်းအမြစ် မဟုတ်ပါ။
 
-### 2.3 Sync Queue (`src/lib/syncQueue.ts`)
-* Network မကောင်းလို့ Write မဖြစ်ရင် ဒီထဲ ခေတ္တသိမ်းထားပြီး နောက်မှ ပြန်ပို့တယ်။
+### 2.3 Sync Queue (`src/lib/syncQueue.ts`) — legacy Firestore offline queue
+* Firestore legacy engine တွင် Network မကောင်းလို့ Write မဖြစ်ရင် queue ထဲ ခေတ္တသိမ်းထားပြီး နောက်မှ ပြန်ပို့တယ်။
+* Offline ဖြစ်နေချိန် (`navigator.onLine === false`) တွင် queue ကို မလုပ်ဆောင်ပါ။
+* တူညီသော id အတွက် delete ရှိနေလျှင် နောက်မှ upsert က ထို delete ကို အစားမထိုးရ (delete wins)။
+* အကောင့် scope ပြောင်းလျှင် queue ကို ပြန်ဖတ်သည်။ လုပ်ဆောင်နေဆဲ ရလဒ်သည် scope အသစ်၏ queue ကို မဖျက်ရ။
 
 ---
 
 ## 3. Wallet & Transaction Logic (ပိုက်ဆံနှင့် စာရင်း)
-### 3.1 Balance Calculation (`src/utils/walletBalance.ts`)
+### 3.1 Balance Calculation (`src/utils/walletBalance.ts`, `src/utils/monthBalance.ts`)
 * `syncWalletsWithTransactions`: ပိုက်ဆံအိတ်လက်ကျန်ကို Transaction တွေကနေ အလိုအလျောက် တွက်တယ်။
+* `calculateWalletLiveBalance` နှင့် Records လ၏ `computeMonthBalance` သည် ငွေပမာဏကို integer minor unit (NUMERIC နှင့် ကိုက်သော ၁၀၀၀၀ ပုံ) ဖြင့် ပေါင်းသည်။ `0.1 + 0.2` ကို JavaScript `Number` ဖြင့် ပေါင်းလျှင် `0.3` မဖြစ်သောကြောင့် ဖြစ်သည်။
+* လအလိုက် လက်ကျန်တွင် ယနေ့လက်ကျန်မှ ထိုလ၏ net နှင့် နောက်လများ၏ net ကို နှုတ်သည်။ Transfer နှင့် reconcile စာရင်းများကို မထည့်ပါ။
 * `isWalletMatch`: ပိုက်ဆံအိတ် ID တူမတူ စစ်တယ် (နာမည်တူရင် မှားနိုင်လို့ ID နဲ့ပဲ စစ်တယ်)။
 
 ### 3.2 Transaction Handling (`src/hooks/useTransactionHandlers.ts`)
@@ -89,7 +106,8 @@ App ရဲ့ အခြေခံ အချက်အလက်တွေကို `
 * `ngwe_lang_picker_seen` flag နဲ့ ပထမဆုံးအကြိမ် ရွေးခိုင်းတယ်။
 
 ### 6.2 Admin Panel (`src/components/AdminPanel.tsx`)
-* Real-time Data ကို `collectionGroup` နဲ့ ဆွဲတယ်။
+* PostgreSQL လမ်းကြောင်းတွင် admin API ကို `/api/v2/admin` က ပေးသည်။
+* **Legacy Firestore:** Real-time Data ကို `collectionGroup` နဲ့ ဆွဲသည့် လမ်းကြောင်းသည် legacy ဖြစ်သည်။
 * User တွေရဲ့ Premium Expire ကို `getUserEffectivePlan` နဲ့ စစ်တယ်။ ကုန်ရင် Free ပြတယ်။
 
 ---

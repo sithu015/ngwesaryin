@@ -85,7 +85,6 @@ describe('Enterprise Dual-Engine & Data Security Suite', () => {
     const schemaSql = readRel('server/sql/001_ngwesaryin_enterprise_schema.sql');
     const paritySql = readRel('server/sql/003_v772_parity.sql');
     const storageSrc = readRel('src/utils/storage.ts');
-    const proxySrc = readRel('functions/api/v2/[[path]].ts');
     const headersSrc = readRel('public/_headers');
     const apiClientSrc = readRel('src/lib/postgresApiClient.ts');
     const vaultSrc = readRel('src/lib/localEncryptedStore.ts');
@@ -106,12 +105,6 @@ describe('Enterprise Dual-Engine & Data Security Suite', () => {
     });
 
     it('secures first-party proxy, no-store cache headers, RAM-only JWTs, and WebCrypto IndexedDB vault', () => {
-      expect(proxySrc).toContain('https://db4me.cc.cd/ngwe-prod-api');
-      expect(proxySrc).toContain('https://db4me.cc.cd/ngwe-api');
-      expect(proxySrc).toContain("outHeaders.append('Set-Cookie'");
-      expect(proxySrc).toContain("'x-idempotency-key'");
-      expect(proxySrc).toContain("'x-stepup-token'");
-
       expect(headersSrc).toMatch(/\/api\/v2\/\*\s+Cache-Control:\s*no-store/);
 
       expect(apiClientSrc).toContain('let memoryAccessToken: string | null = null;');

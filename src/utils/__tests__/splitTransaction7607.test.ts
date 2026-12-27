@@ -29,7 +29,8 @@
 //   sync/merge (field carried by spread, no logic change).
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import type { Transaction } from '../../types';
+import type { Transaction, Wallet } from '../../types';
+import { calculateWalletLiveBalance } from '../walletBalance';
 import {
   defaultSplitRows,
   fillRemainderAmount,
@@ -76,7 +77,6 @@ const SHARED_SVC_SRC = readFileSync(
   new URL('../../lib/sharedWalletService.ts', import.meta.url),
   'utf8',
 );
-const WALLET_BALANCE_SRC = readFileSync(new URL('../walletBalance.ts', import.meta.url), 'utf8');
 
 function makeTx(overrides: Partial<Transaction> = {}): Transaction {
   return {
@@ -343,7 +343,28 @@ describe('totals that must NOT change', () => {
   });
 
   it('wallet balances sum t.amount directly', () => {
-    expect(WALLET_BALANCE_SRC).toContain('const amt = Number(t.amount) || 0;');
+    const wallet = {
+      id: 'cash',
+      name: 'Cash',
+      nameEn: 'Cash',
+      balance: 0,
+      initialBalance: 0,
+      color: '#000',
+      icon: 'Wallet',
+    } as Wallet;
+    const splitExpense = {
+      id: 'tx_split',
+      type: 'expense',
+      amount: 1000,
+      category: 'food',
+      date: '2026-10-01',
+      walletId: 'cash',
+      splits: [
+        { categoryId: 'food', amount: 400 },
+        { categoryId: 'drink', amount: 600 },
+      ],
+    } as Transaction;
+    expect(calculateWalletLiveBalance(wallet, [splitExpense])).toBe(-1000);
   });
 
   it('day totals in the transaction list sum t.amount directly', () => {

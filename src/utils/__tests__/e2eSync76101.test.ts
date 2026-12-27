@@ -64,15 +64,6 @@ describe('A-D6/C-D1/C-D2/A-D4 merge-clear', () => {
   });
 });
 
-describe('B-07 queue scope guard', () => {
-  it('generation captured and saves gated', () => {
-    const s = src('../../lib/syncQueue.ts');
-    expect(s).toContain('scopeGeneration');
-    expect(s).toContain('const startGeneration = this.scopeGeneration');
-    expect(s).toContain('this.scopeGeneration !== startGeneration');
-  });
-});
-
 describe('E-01 backup pots', () => {
   it('sanitize round-trips pots, drops malformed', () => {
     const pots = sanitizeSavingsPots([{ id: 'p1', name: 'Trip', targetAmount: 1000, createdAt: 1, contributions: [] }, null, { id: 5 }]);

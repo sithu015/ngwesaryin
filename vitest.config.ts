@@ -9,7 +9,12 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
-    include: ['src/**/*.test.ts', 'src/**/__tests__/**/*.test.ts'],
+    include: [
+      'src/**/*.test.ts',
+      'src/**/__tests__/**/*.test.ts',
+      'functions/**/*.test.ts',
+      'workers/**/*.test.ts',
+    ],
     setupFiles: ['./src/vitest.setup.ts'],
     globals: false,
   },

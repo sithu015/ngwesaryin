@@ -35,6 +35,92 @@ jobs:
       - name: Verify Cloudflare Pages _headers artifact
         run: test -s dist/_headers
 
+  backend-packages:
+    name: Server, Functions & Workers
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ngwe
+          POSTGRES_PASSWORD: ngwe
+          POSTGRES_DB: ngwe
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ngwe -d ngwe"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://ngwe:ngwe@127.0.0.1:5432/ngwe
+      REDIS_URL: redis://127.0.0.1:6379
+      COOKIE_SECURE: 'false'
+      NODE_ENV: test
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: server/package-lock.json
+
+      - name: Install frontend dependencies for functions and workers tests
+        run: npm ci
+
+      - name: Install server dependencies
+        working-directory: server
+        run: npm ci
+
+      - name: Generate server test keys
+        run: |
+          node --input-type=module <<'EOF'
+          import { generateKeyPairSync, randomBytes } from 'node:crypto';
+          import { appendFileSync } from 'node:fs';
+          const { privateKey, publicKey } = generateKeyPairSync('ed25519');
+          const priv = Buffer.from(privateKey.export({ type: 'pkcs8', format: 'pem' })).toString('base64');
+          const pub = Buffer.from(publicKey.export({ type: 'spki', format: 'pem' })).toString('base64');
+          appendFileSync(process.env.GITHUB_ENV, [
+            `ED25519_PRIVATE_KEY_B64=${priv}`,
+            `ED25519_PUBLIC_KEY_B64=${pub}`,
+            `KEK_V1_HEX=${randomBytes(32).toString('hex')}`,
+            `BLIND_INDEX_PEPPER_HEX=${randomBytes(32).toString('hex')}`,
+            '',
+          ].join('\n'));
+          EOF
+
+      - name: Apply PostgreSQL migrations
+        run: bash server/scripts/ci-setup.sh
+
+      - name: Typecheck server
+        working-directory: server
+        run: npx tsc -p tsconfig.json --noEmit
+
+      - name: Run server tests
+        working-directory: server
+        run: npm test
+
+      - name: Typecheck Cloudflare Pages functions
+        run: npx tsc -p functions/tsconfig.json --noEmit
+
+      - name: Typecheck push cron worker
+        run: npx tsc -p workers/push-cron/tsconfig.json --noEmit
+
+      - name: Run functions and workers tests
+        run: npx vitest run functions workers
+
   firestore-rules-emulator:
     name: Firestore Rules Emulator Suite
     runs-on: ubuntu-latest

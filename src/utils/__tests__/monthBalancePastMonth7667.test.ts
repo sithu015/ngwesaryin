@@ -14,82 +14,14 @@
 // in the starting balance); the current month is unchanged
 // (laterNet = 0 there).
 //
-// The repo has no test renderer (vitest node env), so this test
-// does two things: (1) it pins the fixed lines in the real
-// monthBalance block of TransactionsView.tsx — these pins FAIL
-// against the old formula; (2) it verifies the arithmetic through
-// the REAL exported helpers (isWalletMatch / convertTxToMMK /
-// convertToMMK / isTransferTransaction) on seeded multi-month
-// data, asserting the exact opening/closing values, including
-// values that DIFFER under the old formula.
-//
-// [Windows-path rule] No filesystem-path string comparisons in
-// this file: the source is read via new URL(..., import.meta.url).
-// Path handling must normalise separators first; the unit case
-// below pins the normaliser against a backslash path.
+// TransactionsView calls computeMonthBalance, so these assertions
+// run the same function the Records card uses. Values that differ
+// under the old formula (opening 70,000 / closing 100,000 for
+// October) must stay rejected.
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
-import {
-  buildWalletMap,
-  convertTxToMMK,
-  isTransferTransaction,
-  isWalletMatch,
-} from '../walletBalance';
-import { convertToMMK } from '../currency';
+import { buildWalletMap } from '../walletBalance';
+import { computeMonthBalance } from '../monthBalance';
 import type { Transaction, Wallet } from '../../types';
-
-const TX_SRC = readFileSync(
-  new URL('../../components/TransactionsView.tsx', import.meta.url),
-  'utf8',
-);
-
-function normalizePathSeparators(p: string): string {
-  return p.replace(/\\/g, '/');
-}
-
-/** The component's monthBalance loop, replicated verbatim in shape
- *  (same helpers, same skip order, same branch structure) so the
- *  arithmetic below is checked against the real conversion and
- *  matching behaviour rather than hand-computed constants alone. */
-function computeMonthBalance(
-  scopeWallets: Wallet[],
-  wallets: Wallet[],
-  walletMap: Map<string, Wallet>,
-  transactions: Transaction[],
-  balanceMonthPrefix: string,
-) {
-  let opening = 0;
-  let inflow = 0;
-  let outflow = 0;
-  for (const w of scopeWallets) {
-    let wIn = 0;
-    let wOut = 0;
-    let laterIn = 0;
-    let laterOut = 0;
-    for (const t of transactions) {
-      if (!t.date) continue;
-      if (!isWalletMatch(w, t.walletId)) continue;
-      if (isTransferTransaction(t)) continue;
-      const amt = convertTxToMMK(walletMap, wallets, t);
-      if (t.date.slice(0, 7) > balanceMonthPrefix) {
-        if (t.type === 'income') laterIn += amt;
-        else if (t.type === 'expense') laterOut += amt;
-      } else if (t.date.startsWith(balanceMonthPrefix)) {
-        if (t.type === 'income') wIn += amt;
-        else if (t.type === 'expense') wOut += amt;
-      }
-    }
-    const scopedNet = wIn - wOut;
-    const laterNet = laterIn - laterOut;
-    opening +=
-      convertToMMK(Number(w.balance) || 0, w.currency, w.exchangeRate) -
-      (scopedNet + laterNet);
-    inflow += wIn;
-    outflow += wOut;
-  }
-  const net = inflow - outflow;
-  return { opening, inflow, outflow, net, closing: opening + net };
-}
 
 const CASH: Wallet = {
   id: 'cash',
@@ -146,26 +78,6 @@ const TRANSACTIONS: Transaction[] = [
 ];
 
 describe('monthBalance past-month opening/closing (v7.6.67 top-up)', () => {
-  it('the monthBalance block subtracts later months too (fails on the old formula)', () => {
-    const start = TX_SRC.indexOf('const monthBalance = useMemo');
-    expect(start).toBeGreaterThan(-1);
-    const end = TX_SRC.indexOf(
-      '}, [balanceScopeWallets, transactions, balanceMonthPrefix, walletMap, wallets])',
-      start,
-    );
-    expect(end).toBeGreaterThan(start);
-    const block = TX_SRC.slice(start, end);
-    expect(block).toContain('laterNet');
-    expect(block).toContain('t.date.slice(0, 7) > balanceMonthPrefix');
-    expect(block).toContain('- (scopedNet + laterNet)');
-    expect(block).not.toContain('- (wIn - wOut)');
-    // The guards the fix must preserve: wallet matching,
-    // transfer exclusion and the shared converter, unchanged.
-    expect(block).toContain('isWalletMatch(w, t.walletId)');
-    expect(block).toContain('isTransferTransaction(t)');
-    expect(block).toContain('convertTxToMMK(walletMap, wallets, t)');
-  });
-
   it('scoped October shows the true 1-Oct opening and 31-Oct closing', () => {
     const wallets = [CASH, SSMT];
     const result = computeMonthBalance(
@@ -242,16 +154,5 @@ describe('monthBalance past-month opening/closing (v7.6.67 top-up)', () => {
       net: 0,
       closing: 100000,
     });
-  });
-
-  it('path separators are normalised (backslash-path unit case)', () => {
-    expect(
-      normalizePathSeparators(
-        'D:\\Ngwesaryin\\src\\components\\TransactionsView.tsx',
-      ),
-    ).toBe('D:/Ngwesaryin/src/components/TransactionsView.tsx');
-    expect(
-      normalizePathSeparators('/home/user/ngwesaryin/src/x.ts'),
-    ).toBe('/home/user/ngwesaryin/src/x.ts');
   });
 });

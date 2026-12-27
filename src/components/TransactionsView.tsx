@@ -19,7 +19,8 @@ import { syncQueue } from '../lib/syncQueue';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
 import { getCollaboratorPermissions } from '../utils/permissions';
-import { buildWalletMap, convertTxToMMK, getMatchingWalletIds, isWalletMatch, isTransferTransaction, isSharedWallet } from '../utils/walletBalance';
+import { buildWalletMap, getMatchingWalletIds, isWalletMatch, isTransferTransaction, isSharedWallet } from '../utils/walletBalance';
+import { computeMonthBalance } from '../utils/monthBalance';
 import { isReconcileTransaction } from '../utils/financialHealth'; // [v7.6.73] Reconcile lines stay visible in the list but never enter day/month totals.
 import { displayMenuUnit } from '../utils/shopMenuUpdate';
 import { OdometerText } from './motion/OdometerText';
@@ -723,47 +724,10 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
       ? (pickTpl('လက်ကျန် · {0}', 'Balance · {0}', lang, formatMonthPrefixLabel(selectedMonthPrefix, lang)))
       : (pick('လက်ကျန် · ဒီလ', 'Balance · This month', lang));
 
-  const monthBalance = useMemo(() => {
-    let opening = 0;
-    let inflow = 0;
-    let outflow = 0;
-    for (const w of balanceScopeWallets) {
-      let wIn = 0;
-      let wOut = 0;
-      let laterIn = 0;
-      let laterOut = 0;
-      for (const t of transactions) {
-        if (!t.date) continue;
-        if (!isWalletMatch(w, t.walletId)) continue;
-        if (isTransferTransaction(t)) continue;
-        // [v7.6.73] Reconcile lines are excluded here AND in
-        // calculateWalletLiveBalance (S-02): opening = balance -
-        // (scopedNet + laterNet) holds only because both agree.
-        if (isReconcileTransaction(t)) continue;
-        const amt = convertTxToMMK(walletMap, wallets, t);
-        // [v7.6.67] The wallet's stored balance is today's balance,
-        // so a past picked month's opening must subtract every LATER
-        // month's net too — otherwise closing always equals today's
-        // balance. Transactions dated before the scoped month enter
-        // neither sum: they are already reflected in the starting
-        // balance. Future-dated months count as later months.
-        if (t.date.slice(0, 7) > balanceMonthPrefix) {
-          if (t.type === 'income') laterIn += amt;
-          else if (t.type === 'expense') laterOut += amt;
-        } else if (t.date.startsWith(balanceMonthPrefix)) {
-          if (t.type === 'income') wIn += amt;
-          else if (t.type === 'expense') wOut += amt;
-        }
-      }
-      const scopedNet = wIn - wOut;
-      const laterNet = laterIn - laterOut;
-      opening += convertToMMK(Number(w.balance) || 0, w.currency, w.exchangeRate) - (scopedNet + laterNet);
-      inflow += wIn;
-      outflow += wOut;
-    }
-    const net = inflow - outflow;
-    return { opening, inflow, outflow, net, closing: opening + net };
-  }, [balanceScopeWallets, transactions, balanceMonthPrefix, walletMap, wallets]);
+  const monthBalance = useMemo(
+    () => computeMonthBalance(balanceScopeWallets, wallets, walletMap, transactions, balanceMonthPrefix),
+    [balanceScopeWallets, transactions, balanceMonthPrefix, walletMap, wallets],
+  );
 
   // [v7.5.55] Real sync refresh for the sync-detail modal: retry any
   // queued writes, then run the parent's full cloud refresh when provided.

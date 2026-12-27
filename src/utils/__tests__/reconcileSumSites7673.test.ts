@@ -14,7 +14,9 @@ import { readFileSync } from 'node:fs';
 import { computeMlCategoryTotals } from '../../components/MlReportBlock';
 import { buildStatementData } from '../statementData';
 import { getAnomalyAlerts } from '../anomalyAlerts';
-import type { Category, Transaction } from '../../types';
+import type { Category, Transaction, Wallet } from '../../types';
+import { buildWalletMap } from '../walletBalance';
+import { computeMonthBalance } from '../monthBalance';
 
 function src(rel: string): string {
   return readFileSync(new URL(rel, import.meta.url), 'utf8');
@@ -146,7 +148,41 @@ describe('sum-site source pins (v7.6.73)', () => {
     );
     const tv = src('../../components/TransactionsView.tsx');
     expect(tv).toContain('if (!isReconcileTransaction(t) && (!isTransferTransaction(t) || isSingleWalletFilter)) {');
-    expect(tv).toContain('if (isReconcileTransaction(t)) continue;');
+    const reconcileWallet = {
+      id: 'cash',
+      name: 'Cash',
+      nameEn: 'Cash',
+      balance: 1000,
+      color: '#000',
+      icon: 'Wallet',
+      currency: 'MMK',
+    } as Wallet;
+    const month = computeMonthBalance(
+      [reconcileWallet],
+      [reconcileWallet],
+      buildWalletMap([reconcileWallet]),
+      [
+        {
+          id: 'in',
+          type: 'income',
+          amount: 1000,
+          category: 'salary',
+          date: '2026-10-02',
+          walletId: 'cash',
+        } as Transaction,
+        {
+          id: 'rec',
+          type: 'expense',
+          amount: 50,
+          category: 'cat_reconcile',
+          date: '2026-10-03',
+          walletId: 'cash',
+        } as Transaction,
+      ],
+      '2026-10',
+    );
+    expect(month.outflow).toBe(0);
+    expect(month.closing).toBe(1000);
     expect(tv).toContain('!!t.source ||');
     expect(tv).toContain('· {t.source}');
     const rc = src('../../components/RecordsCalendar.tsx');

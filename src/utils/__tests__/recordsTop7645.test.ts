@@ -16,6 +16,9 @@ import {
   CURRENT_APP_VERSION,
   CURRENT_BUILD_NUMBER,
 } from '../../data/versionHistory';
+import type { Transaction, Wallet } from '../../types';
+import { buildWalletMap } from '../walletBalance';
+import { computeMonthBalance } from '../monthBalance';
 
 const VERSION_JSON = JSON.parse(
   readFileSync(new URL('../../../public/version.json', import.meta.url), 'utf8'),
@@ -51,9 +54,37 @@ describe('Records balance card wiring (v7.6.45 Part D)', () => {
   });
 
   it('the balance uses the Analytics converter over the Records wallet scope', () => {
-    expect(TX_SRC).toContain('convertTxToMMK(walletMap, wallets, t)');
+    const usd = {
+      id: 'usd',
+      name: 'USD',
+      nameEn: 'USD',
+      balance: 1,
+      color: '#000',
+      icon: 'Wallet',
+      currency: 'USD',
+      exchangeRate: 4500,
+    } as Wallet;
+    const month = computeMonthBalance(
+      [usd],
+      [usd],
+      buildWalletMap([usd]),
+      [
+        {
+          id: 'usd-in',
+          type: 'income',
+          amount: 1,
+          category: 'salary',
+          date: '2026-10-02',
+          walletId: 'usd',
+        } as Transaction,
+      ],
+      '2026-10',
+    );
+    expect(month.inflow).toBe(4500);
+    expect(month.opening).toBe(0);
+    expect(month.closing).toBe(4500);
     expect(TX_SRC).toContain('balanceScopeWallets');
-    expect(TX_SRC).toContain('monthBalance');
+    expect(TX_SRC).toContain('computeMonthBalance');
   });
 
   it('the eye masks only the card amounts and the Reports button needs onSelectTab', () => {

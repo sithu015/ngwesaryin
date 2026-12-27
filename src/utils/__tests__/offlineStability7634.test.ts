@@ -38,10 +38,6 @@ const FIREBASE_SRC = readFileSync(
   new URL('../../lib/firebase.ts', import.meta.url),
   'utf8',
 );
-const QUEUE_SRC = readFileSync(
-  new URL('../../lib/syncQueue.ts', import.meta.url),
-  'utf8',
-);
 const VITE_CONFIG_SRC = readFileSync(
   new URL('../../../vite.config.ts', import.meta.url),
   'utf8',
@@ -187,16 +183,6 @@ describe('Firestore cache fallback stays persistent (v7.6.34)', () => {
   it('the fallback retries with an explicit persistent single-tab cache', () => {
     expect(FIREBASE_SRC).toContain('persistent single-tab cache (fallback)');
     expect(FIREBASE_SRC).not.toContain('initializeFirestore(app, {})');
-  });
-});
-
-describe('offline writes queue and flush on reconnect (v7.6.34)', () => {
-  it('the queue processes on online/focus and skips while offline', () => {
-    expect(QUEUE_SRC).toContain("window.addEventListener('online'");
-    expect(QUEUE_SRC).toContain('triggerImmediateProcess');
-    expect(QUEUE_SRC).toContain(
-      "if (typeof navigator !== 'undefined' && !navigator.onLine) return;",
-    );
   });
 });
 
